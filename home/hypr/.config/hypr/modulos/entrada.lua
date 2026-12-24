@@ -1,34 +1,19 @@
----------------
----- INPUT ----
----------------
-
+-- Teclado, touchpad y gestos.
 hl.config({
     input = {
-        kb_layout  = "it",
-        kb_variant = "",
-        kb_model   = "",
-        kb_options = "",
-        kb_rules   = "",
+        kb_layout  = "it,es,us",              -- el primero es el del teclado físico
+        kb_options = "grp:alt_shift_toggle",  -- Alt+Shift pasa al siguiente
 
-        follow_mouse = 1,
-
-        sensitivity = 0, -- -1.0 - 1.0, 0 means no modification.
+        follow_mouse = 1,  -- el foco sigue al ratón
+        sensitivity  = 0,  -- velocidad del puntero, de -1.0 a 1.0
 
         touchpad = {
-            natural_scroll = false,
+            natural_scroll       = false,
+            tap_to_click         = true,
+            disable_while_typing = true,
         },
     },
 })
 
-hl.gesture({
-    fingers = 3,
-    direction = "horizontal",
-    action = "workspace"
-})
-
--- Example per-device config
--- See https://wiki.hypr.land/configuring/core/devices/ for more
-hl.device({
-    name        = "epic-mouse-v1",
-    sensitivity = -0.5,
-})
+-- Tres dedos en horizontal: cambiar de escritorio.
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
