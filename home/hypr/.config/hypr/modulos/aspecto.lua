@@ -29,10 +29,24 @@ hl.config({
             border_inactive = "rgba(565f89ff)",
         },
         groupbar = {
+            font_family      = "Noto Sans Mono",
+            font_size        = 13,
+            height           = 24,
+            gradients        = true,  -- fondo de color detrás del título
+            indicator_height = 0,     -- sin la línea fina: ya marca el fondo
+            rounding          = 0,
+            gradient_rounding = 0,
+            gaps_in          = 2,
+            gaps_out         = 2,
+            text_color          = "rgba(1a1b26ff)",
+            text_color_inactive = "rgba(c0caf5ff)",
             col = {
                 active   = "rgba(e0af68ff)",
-                inactive = "rgba(565f89ff)",
+                inactive = "rgba(414868ff)",
             },
         },
     },
+
+    -- Dentro de un grupo, las flechas recorren primero las pestañas, como en i3
+    binds = { movefocus_cycles_groupfirst = true },
 })

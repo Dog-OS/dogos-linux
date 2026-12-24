@@ -1,6 +1,10 @@
 -- Atajos de teclado, estilo i3. SUPER es la tecla Windows.
 local mod = "SUPER"
 
+-- Funciones propias. La tabla es global para poder llamarlas también desde fuera:
+--   hyprctl eval 'dogos.lado("d")'
+dogos = {}
+
 -- "uwsm app --" abre cada programa como unidad de systemd, separado de Hyprland.
 local function abrir(tecla, programa)
     hl.bind(tecla, hl.dsp.exec_cmd("uwsm app -- " .. programa))
@@ -21,12 +25,43 @@ hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + P", hl.dsp.window.pseudo())
-hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))  -- división horizontal o vertical
+hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))  -- gira la división: al lado o debajo
+
+-- SUPER+ALT+flecha: en qué lado de la ventana activa se abrirá la siguiente
+local lado_pendiente = false
+
+function dogos.lado(letra)
+    -- Desde un grupo, la ventana nueva entraría como pestaña: se evita solo esta vez.
+    lado_pendiente = true
+    hl.config({ group = { auto_group = false } })
+    hl.dispatch(hl.dsp.layout("preselect " .. letra))
+end
+
+hl.on("window.open", function()
+    if lado_pendiente then
+        lado_pendiente = false
+        hl.config({ group = { auto_group = true } })
+    end
+end)
+
+for dir, letra in pairs({ left = "l", right = "r", up = "u", down = "d" }) do
+    hl.bind(mod .. " + ALT + " .. dir, function() dogos.lado(letra) end)
+end
 
 ---- Grupos: varias ventanas en el mismo sitio, como pestañas ----
 hl.bind(mod .. " + G",           hl.dsp.group.toggle())
 hl.bind(mod .. " + Tab",         hl.dsp.group.next())
 hl.bind(mod .. " + SHIFT + Tab", hl.dsp.group.prev())
+
+-- Títulos en fila (pestañas) o en columna (apilados). Afecta a todos los grupos.
+function dogos.alternar_titulos()
+    local apilado = hl.get_config("group.groupbar.stacked")
+    hl.config({ group = { groupbar = { stacked = not apilado } } })
+    -- Recalcula el espacio; sin esto, los títulos quedan detrás de la barra.
+    hl.dispatch(hl.dsp.force_renderer_reload())
+end
+
+hl.bind(mod .. " + T", dogos.alternar_titulos)
 
 ---- Flechas: enfocar. Con SHIFT: mover ----
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
