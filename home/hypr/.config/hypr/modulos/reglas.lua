@@ -1,48 +1,24 @@
---------------------------------
----- WINDOWS AND WORKSPACES ----
---------------------------------
+-- Reglas de ventanas: qué hacer con cada una según su clase o título.
 
--- See https://wiki.hypr.land/configuring/core/rules/
-
--- Example window rules that are useful
-
-local suppressMaximizeRule = hl.window_rule({
-    -- Ignore maximize requests from all apps. You'll probably like this.
-    name  = "suppress-maximize-events",
+-- Ignora las peticiones de maximizar: el tamaño lo decide el mosaico.
+hl.window_rule({
+    name  = "ignorar-maximizar",
     match = { class = ".*" },
-
     suppress_event = "maximize",
 })
--- suppressMaximizeRule:set_enabled(false)
 
+-- Corrige problemas al arrastrar en programas X11.
 hl.window_rule({
-    -- Fix some dragging issues with XWayland
-    name  = "fix-xwayland-drags",
-    match = {
-        class      = "^$",
-        title      = "^$",
-        xwayland   = true,
-        float      = true,
-        fullscreen = false,
-        pin        = false,
-    },
-
+    name  = "arrastre-xwayland",
+    match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
     no_focus = true,
 })
 
--- Layer rules also return a handle.
--- local overlayLayerRule = hl.layer_rule({
---     name  = "no-anim-overlay",
---     match = { namespace = "^my-overlay$" },
---     no_anim = true,
--- })
--- overlayLayerRule:set_enabled(false)
-
--- Hyprland-run windowrule
+-- Selector de redes que se abre desde el icono de wifi de Waybar.
 hl.window_rule({
-    name  = "move-hyprland-run",
-    match = { class = "hyprland-run" },
-
-    move  = "20 monitor_h-120",
-    float = true,
+    name  = "selector-de-redes",
+    match = { class = "^dogos-red$" },
+    float  = true,
+    size   = "640 480",
+    center = true,
 })
