@@ -25,13 +25,19 @@
     "tooltip-format": "<tt>{calendar}</tt>"   // calendario al pasar el ratón
   },
 
-  "tray": { "icon-size": 16, "spacing": 8 },
+  "tray": {
+    "icon-size": 16,
+    "spacing": 8,
+    "ignore-list": ["nm-applet"]   // la red ya tiene su propio módulo
+  },
 
   // Los códigos \uXXXX son iconos de "Symbols Nerd Font"
   "network": {
     "format-wifi": "\uf1eb {signalStrength}%",
     "format-ethernet": "\uf0e8 cable",
     "format-disconnected": "\uf127 sin red",
+    "on-click": "uwsm app -- foot --app-id=dogos-red --title=Redes nmtui connect",
+    "on-click-right": "uwsm app -- nm-connection-editor",   // ajustes avanzados
     "tooltip-format-wifi": "{essid} · {ipaddr}",
     "tooltip-format-ethernet": "{ifname} · {ipaddr}"
   },
@@ -49,7 +55,10 @@
     "tooltip": false
   },
 
-  "hyprland/language": { "format": "{short}" },
+  "hyprland/language": {
+    "format": "{short}",
+    "on-click": "hyprctl switchxkblayout all next"   // igual que Alt+Shift
+  },
 
   "battery": {
     "states": { "warning": 25, "critical": 12 },   // clases CSS según el nivel
