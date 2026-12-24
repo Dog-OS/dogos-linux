@@ -2,3 +2,5 @@
 *.swp
 .env
 secrets/
+# Ajustes de Hyprland propios de cada equipo
+home/hypr/.config/hypr/local.lua
