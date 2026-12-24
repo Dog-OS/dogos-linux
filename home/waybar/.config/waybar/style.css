@@ -1,0 +1,31 @@
+/* DogOs · Waybar. Colores provisionales: la Fase 5 los generará desde theme/palette.toml */
+@define-color fondo   #1a1b26;
+@define-color texto   #c0caf5;
+@define-color apagado #565f89;
+@define-color acento  #e0af68;
+@define-color alerta  #f7768e;
+
+* {
+  font-family: "Noto Sans Mono", "Symbols Nerd Font";
+  font-size: 13px;
+  border: none;
+  border-radius: 0;   /* esquinas rectas: encajan con pixel art */
+  min-height: 0;
+}
+
+window#waybar { background: @fondo; color: @texto; }
+
+#workspaces button { padding: 0 8px; color: @texto; }
+#workspaces button.empty { color: @apagado; }
+#workspaces button.active { background: @acento; color: @fondo; }
+#workspaces button.urgent { background: @alerta; color: @fondo; }
+
+#window { padding: 0 12px; color: @apagado; }
+
+#clock { font-weight: bold; }
+
+#tray, #network, #pulseaudio, #backlight, #language, #battery { padding: 0 10px; }
+
+#network.disconnected, #pulseaudio.muted { color: @apagado; }
+#battery.warning:not(.charging) { color: @acento; }
+#battery.critical:not(.charging) { background: @alerta; color: @fondo; }

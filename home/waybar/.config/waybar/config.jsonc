@@ -1,0 +1,62 @@
+// DogOs · Waybar: barra mínima. La Fase 4 añadirá perros, clima y menú de apps.
+{
+  "layer": "top",        // por encima de las ventanas normales
+  "position": "top",
+  "height": 28,
+  "spacing": 0,          // la separación se controla en style.css
+  "reload_style_on_change": true,
+
+  "modules-left":   ["hyprland/workspaces", "hyprland/window"],
+  "modules-center": ["clock"],
+  "modules-right":  ["tray", "network", "pulseaudio", "backlight", "hyprland/language", "battery"],
+
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "persistent-workspaces": { "*": 5 }   // muestra siempre del 1 al 5
+  },
+
+  "hyprland/window": {
+    "format": "{title}",
+    "max-length": 40
+  },
+
+  "clock": {
+    "format": "{:%H:%M   %d/%m}",
+    "tooltip-format": "<tt>{calendar}</tt>"   // calendario al pasar el ratón
+  },
+
+  "tray": { "icon-size": 16, "spacing": 8 },
+
+  // Los códigos \uXXXX son iconos de "Symbols Nerd Font"
+  "network": {
+    "format-wifi": "\uf1eb {signalStrength}%",
+    "format-ethernet": "\uf0e8 cable",
+    "format-disconnected": "\uf127 sin red",
+    "tooltip-format-wifi": "{essid} · {ipaddr}",
+    "tooltip-format-ethernet": "{ifname} · {ipaddr}"
+  },
+
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "\uf026 mudo",
+    "format-icons": { "default": ["\uf027", "\uf028"] },
+    "on-click": "uwsm app -- pavucontrol",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+
+  "backlight": {
+    "format": "\uf185 {percent}%",
+    "tooltip": false
+  },
+
+  "hyprland/language": { "format": "{short}" },
+
+  "battery": {
+    "states": { "warning": 25, "critical": 12 },   // clases CSS según el nivel
+    "format": "{icon} {capacity}%",
+    "format-charging": "\uf0e7 {capacity}%",
+    "format-plugged": "\uf1e6 {capacity}%",
+    "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
+    "tooltip-format": "{timeTo}\n{power:.1f} W"
+  }
+}
