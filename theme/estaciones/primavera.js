@@ -1,6 +1,6 @@
 // Primavera: parque japonés con cerezos y un prado lleno de flores distintas.
-// Toby: hecho una rosca en la manta de picnic, junto a la cesta. Charlotte: despierta y contenta, en su
-// manta con la pelota; si están los dos, se echa entre las flores, al lado de él.
+// Toby: hecho una rosca en la manta de picnic, junto a la cesta. Charlotte: también en rosca, en su mantita
+// lila; sola, con la pelota, y si están los dos, entre las flores, al lado de él.
 const { P, W, H, LUZ, hex, rampa, nocturno, cielos, loma, terreno, astro, estrellas, cumulo, escala, mov, sombra, resplandor } = require("./comun");
 const o = require("./objetos"), jardin = require("./flores");
 
@@ -53,11 +53,11 @@ module.exports = function primavera(n, { toby, charlotte } = {}) {
   objetos.forEach((q) => q.dib());
   for (let i = 0; i < 170; i++) { const x = Math.round(250 + r() * 134), y = Math.round(190 + r() ** 0.8 * 25); if (claro(x, y) < 0.35) continue; b.pset(x, y, sakura[3 + ((r() * 3) | 0)]); if (r() < 0.4) b.pset(x + 1, y, sakura[3]); } // pétalos caídos
   if (charlotte) {
-    const [x, y] = toby ? [203, 181] : [284, 179], noche = n ? [12, 18, 34] : null;
-    if (!toby) { o.tela(b, [[272, 191], [346, 189], [358, 207], [260, 209]], o.cuadrosLila, t1, { s: 5 }); if (n) resplandor(b, 338, 202, 44); }
-    o.apoyo(b, "charlotte/contenta", x, y, noche || (toby ? [24, 52, 32] : [70, 44, 84]), 0.9); o.perro(b, "charlotte/contenta", x, y, t1);
-    if (toby) [[205, 210, "margarita"], [212, 212, "margarita"], [236, 211, "margarita"], [243, 209, "diente"]].forEach(([i, j, tipo], k) => f.planta(tipo, i, j, 26, 0.3 + k * 0.1, 0.4, 0, aire, k)?.pinta());
-    else { sombra(b, 333, 202, 4, 1.4, noche || [70, 44, 84], 0.45); o.pelota(b, 330, 198, t1); [[268, 203], [322, 204], [328, 193], [312, 206], [282, 193]].forEach(([i, j]) => { b.pset(i, j, sakura[4]); b.pset(i + 1, j, sakura[3]); }); if (n) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 346, 206, true, t1); } }
+    const [x, y] = toby ? [190, 181] : [280, 180], noche = n ? [12, 18, 34] : [70, 44, 84];
+    o.tela(b, toby ? [[184, 191], [239, 189], [247, 208], [173, 210]] : [[272, 191], [346, 189], [358, 207], [260, 209]], o.cuadrosLila, t1, { s: 5 }); if (n && !toby) resplandor(b, 338, 202, 44);
+    o.apoyo(b, "charlotte/rosca", x, y, noche, 0.9); o.perro(b, "charlotte/rosca", x, y, t1);
+    if (toby) [[178, 211, "margarita"], [185, 213, "margarita"], [243, 211, "margarita"], [250, 209, "diente"]].forEach(([i, j, tipo], k) => f.planta(tipo, i, j, 26, 0.3 + k * 0.1, 0.4, 0, aire, k)?.pinta());
+    else { sombra(b, 337, 202, 4, 1.4, noche, 0.45); o.pelota(b, 334, 198, t1); [[268, 203], [326, 204], [330, 193], [312, 207], [278, 193]].forEach(([i, j]) => { b.pset(i, j, sakura[4]); b.pset(i + 1, j, sakura[3]); }); if (n) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 348, 206, true, t1); } }
   }
   if (n) resplandor(b, 232, 162, 52, [255, 196, 116], 0.9);
   if (toby) { // unos 52 px por metro: manta de 1,6 m

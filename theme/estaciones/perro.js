@@ -1,4 +1,4 @@
-// Toby, el perro de DogOs: mestizo de schnauzer, sal y pimienta, en cuatro posturas de descanso.
+// Toby, el perro de DogOs: mestizo de schnauzer, sal y pimienta, en cuatro posturas de descanso y una despierto.
 // Se modela a 8x con volúmenes y mechones, y se reduce a su tamaño real en la escena
 // (unos 43 píxeles por metro). Los colores se midieron en fotos del perro de verdad.
 const P = require(process.env.CODIXEL || process.env.HOME + "/.claude/skills/codixel/core/pixel.js");
@@ -83,8 +83,8 @@ const POSES = {
   },
   // Otoño: también en rosca, con su jersey de lana
   abrigado() { return POSES.rosca(true); },
-  // Invierno: de frente, asomado a la puerta con la barbilla sobre las patas
-  asomado() {
+  // De frente, asomado con la barbilla sobre las patas
+  asomado(despierto) {
     const g = new P.Buf(25 * K, 20 * K);
     parte(g, [ell(12.5, 8.5, 9.4, 7.6)], [0, 0.42], { dir: 1.5, s: 51 });
     parte(g, [ell(12.5, 7.6, 5.6, 5)], cara, { dir: 1.57, s: 54 });
@@ -93,15 +93,21 @@ const POSES = {
     parte(g, [cap(7, 17.4, 6, 18, 2.3, 2)], claro, { dir: 1.6, s: 52 }); parte(g, [cap(18, 17.4, 19, 18, 2.3, 2)], [0.28, 0.9], { dir: 1.5, s: 53 });
     const b = reducir(g); pon(b, [[5, 19, 1], [7, 19, 1], [18, 19, 1], [20, 19, 1]]);
     pon(b, [[8, 6, 7], [9, 5, 8], [10, 6, 8], [9, 6, 8], [8, 7, 8], [15, 5, 8], [15, 6, 8], [14, 6, 8], [16, 6, 7], [16, 7, 7], [12, 4, 3], [12, 5, 3], [12, 6, 4], [12, 7, 5]]); // cejas y entrecejo
-    pon(b, [[8, 8, 0], [9, 9, 0], [10, 9, 0], [11, 8, 0], [9, 8, 3], [10, 8, 3], [13, 8, 0], [14, 9, 0], [15, 9, 0], [16, 8, 0], [14, 8, 3], [15, 8, 3]]);
-    pon(b, [[11, 11, 0], [12, 11, 0], [13, 11, 0], [11, 12, 1], [12, 12, 0], [13, 12, 1], [12, 13, 1], [11, 14, 2], [13, 14, 2], [12, 11, 3], [11, 10, "#594f40"], [12, 10, "#594f40"], [13, 10, "#594f40"]]); return b;
+    pon(b, despierto ? [[9, 8, 0], [10, 8, "#b9c2c8"], [9, 9, "#3b2618"], [10, 9, 0], [14, 8, 0], [15, 8, "#b9c2c8"], [14, 9, "#3b2618"], [15, 9, 0], ...[[8, 8, 5], [16, 8, 5], [8, 9, 6], [16, 9, 6], [9, 10, 6], [10, 10, 6], [14, 10, 6], [15, 10, 6], [11, 8, 6], [13, 8, 6]]] // ojos marrones, con el pelo más claro alrededor
+      : [[8, 8, 0], [9, 9, 0], [10, 9, 0], [11, 8, 0], [9, 8, 3], [10, 8, 3], [13, 8, 0], [14, 9, 0], [15, 9, 0], [16, 8, 0], [14, 8, 3], [15, 8, 3]]);
+    pon(b, [[11, 11, 0], [12, 11, 0], [13, 11, 0], [11, 12, 1], [12, 12, 0], [13, 12, 1], [12, 13, 1], [11, 14, 2], [13, 14, 2], [12, 11, 3], [11, 10, "#594f40"], [12, 10, "#594f40"], [13, 10, "#594f40"]]);
+    if (despierto) pon(b, [[11, 14, 1], [12, 14, "#3a1518"], [13, 14, 1], [11, 15, "#c4637a"], [12, 15, "#a94f66"], [13, 15, "#c4637a"], [11, 16, "#c4637a"], [12, 16, "#c4637a"], [13, 16, "#c4637a"], [12, 17, "#c4637a"]]);
+    return b;
   },
+  // Invierno: igual, pero despierto y con la lengua fuera
+  contento() { return POSES.asomado(true); },
 };
-// Al respirar, el lomo sube un píxel: se repite una fila de pelo en las columnas del centro
+// Al respirar, el lomo sube un píxel (se repite una fila de pelo); despierto, mueve la lengua
 const LOMO = { rosca: [11, 33, 8], abrigado: [11, 33, 8], estirado: [20, 35, 9] };
 function inspirar(s, nombre) {
   const [x0, x1, fila] = LOMO[nombre] || [0, 0, 0], b = new P.Buf(s.w, s.h); b.px.set(s.px);
   for (let x = x0; x < x1; x++) for (let y = 1; y <= fila; y++) b.pset(x, y - 1, s.get(x, y));
+  if (nombre === "contento") pon(b, [[11, 16, 7], [12, 17, 7], [13, 16, 7]]); // recoge un poco la lengua
   return b;
 }
 const hecho = {};

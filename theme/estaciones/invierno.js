@@ -1,4 +1,4 @@
-// Invierno: montañas nevadas. Cada perro tiene su caseta: Toby dormita en la puerta y Charlotte sale a saludar.
+// Invierno: montañas nevadas. Cada perro tiene su caseta: los dos salen a la puerta, despiertos y contentos.
 const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, pinoNevado, mov, copia, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
@@ -32,16 +32,18 @@ function invierno(n, { toby, charlotte } = {}) {
   const casa = (de, pose, hx, dx, dy, morro) => {
     sombra(b, hx + 46, hy - 1, 38, 5, nieve[0], 0.6);
     const { puerta } = o.caseta(b, hx, hy, t1, { luz: n, de }), dentro = (x, y) => P.clamp(0.62 + (y - (hy - 18)) / 26, 0.6, 1);
-    o.apoyo(b, pose, hx + dx, hy + dy, nieve[0], 0.9, hy); o.perro(b, pose, hx + dx, hy + dy, t1, { ver: puerta, luz: dentro });
-    casas.push({ y: hy, puerta, x: hx, medio: hx + morro[0], morro: [hx + morro[0], hy + morro[1]], ...(de === "toby" ? { ciclos: 7, fase: 0 } : { ciclos: 6, fase: 0.4 }) });
+    o.apoyo(b, pose, hx + dx, hy + dy, nieve[0], 0.9, hy);
+    const perro = (tono) => o.perro(b, pose, hx + dx, hy + dy, tono, { ver: puerta, luz: dentro }); perro(t1);
+    casas.push({ perro, y: hy, puerta, x: hx, medio: hx + morro[0], morro: [hx + morro[0], hy + morro[1]], ...(de === "toby" ? { ciclos: 7, fase: 0 } : { ciclos: 6, fase: 0.4 }) });
   };
   if (charlotte) casa("charlotte", "charlotte/contenta", toby ? 126 : 212, 9, -21, [24, -4]);
-  if (toby) casa("toby", "toby/asomado", 214, 10, -17, [22, -5]);
+  if (toby) casa("toby", "toby/contento", 214, 10, -17, [22, -5]);
   if (casas.length) {
     const huella = (x, y, cerca) => (cerca ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0]]).forEach(([a, d]) => P.blend(b, x + a, y + d, nieve[0], 0.75));
     if (casas.length > 1) for (let i = 0; i < 7; i++) huella(222 - i * 9 + (i % 2) * 2, Math.round(208 + Math.sin(i / 6 * Math.PI) * 3) + (i % 2) * 2, true); // van y vienen de una casa a la otra
     else for (let i = 0; i < 9; i++) huella(204 - i * 10 + (i % 2) * 3, 207 - i * 3.4 + (i % 2) * 2, i < 5);
-    if (n) { const fx = casas.at(-1).x - 9; resplandor(b, fx, hy - 4, 50); o.farolillo(b, fx, hy + 2, true, t1); for (const q of casas) resplandor(b, q.medio + 1, hy - 8, 30, [255, 186, 110], 0.7); }
+    if (n) { const fx = casas.at(-1).x - 9; resplandor(b, fx, hy - 4, 50); o.farolillo(b, fx, hy + 2, true, t1); for (const q of casas) resplandor(b, q.medio + 1, hy - 8, 30, [255, 186, 110], 0.7);
+      const lumbre = (v) => P.mix(t1(v), [v[0] * 0.92 + 14, v[1] * 0.7 + 8, v[2] * 0.48 + 6], 0.55 * mov.luz); for (const q of casas) q.perro(lumbre); } // otra vez, encima de la luz: así no se les borra la cara
   }
   [[12, 222, 126, 1], [54, 226, 76, 2], [368, 224, 142, 3], [329, 227, 74, 4]].forEach(([x, base, h, s]) =>
     pinoNevado(b, { x, base, h, rx: h * 0.3, cols: pino, bark: corteza, width: 3, seed: s * 31, light: LUZ, gain: 1.2 }, [nieve[2], nieve[5]]));

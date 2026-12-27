@@ -4,8 +4,8 @@
 const fs = require("fs"), path = require("path");
 const P = require(process.env.CODIXEL || process.env.HOME + "/.claude/skills/codixel/core/pixel.js");
 const DESTINO = path.join(__dirname, "../../home/fastfetch/.config/fastfetch");
-const POSTURA = { // las del paisaje
-  toby: { primavera: "rosca", verano: "estirado", otono: "abrigado", invierno: "asomado" },
+const POSTURA = { // casi siempre, las del paisaje
+  toby: { primavera: "rosca", verano: "estirado", otono: "abrigado", invierno: "contento" },
   charlotte: { primavera: "contenta", verano: "tendida", otono: "rosca", invierno: "contenta" },
 };
 const DIBUJO = { // Toby, oscuro, lleva un contorno claro para no perderse en el fondo; ella no lo necesita

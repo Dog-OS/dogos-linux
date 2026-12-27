@@ -13,7 +13,7 @@ function escena(nombre) {
   const base = (luz, aire) => { const k = [luz, aire.toby, aire.charlotte].join(); if (!bases.has(k)) { Object.assign(mov, { luz, aire }); bases.set(k, require("./" + e)(noche, hay)); } return bases.get(k); };
   const quieto = base(1, {}); // el agua y las partículas salen siempre de esta
   return (t) => {
-    const inspira = (q) => { const u = (t * RESPIRA[q][0] / T + RESPIRA[q][1]) % 1; return hay[q] && u > 0.1 && u < 0.5; }, aire = { toby: inspira("toby") && e !== "invierno", charlotte: inspira("charlotte") };
+    const inspira = (q) => { const u = (t * RESPIRA[q][0] / T + RESPIRA[q][1]) % 1; return hay[q] && u > 0.1 && u < 0.5; }, aire = { toby: inspira("toby"), charlotte: inspira("charlotte") };
     // El farol tiembla despacio: cambia de escalón como mucho cada medio segundo
     const s = t - t % 5, v = P.loopNoise(1.5, s * 0.3, s, T, 0.02, 2, 9), luz = noche ? (v < 0.42 ? 0.92 : v > 0.58 ? 1.08 : 1) : 1;
     const f = new P.Buf(W, H), b = base(luz, aire); f.px.set(b.px); (b === quieto ? b : Object.assign(b, { agua: quieto.agua })).vivo?.(f, t, T);
