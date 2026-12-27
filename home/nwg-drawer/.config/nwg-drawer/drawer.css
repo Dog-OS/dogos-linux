@@ -9,10 +9,12 @@ entry {
   background-color: mix(@fondo, @superficie, 0.35);
   color: @texto;
   border: 2px solid @apagado;
+  border-radius: 8px;
 }
 entry:focus { border-color: @acento; }
 
 button, image { background: none; border: none; box-shadow: none; color: @texto; }
+button { border-radius: 4px; }
 button:hover, button:focus { background-color: @superficie; }
 
 #category-button { margin: 0 6px; padding: 4px 10px; }

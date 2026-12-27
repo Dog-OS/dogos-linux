@@ -12,18 +12,21 @@ width=360
 height=240
 padding=12
 border-size=4
-border-radius=0
+border-radius=6
 max-icon-size=48
 
 # ---- Cuánto duran, en milisegundos. Si la app pide otro tiempo, se respeta
 default-timeout=6000
 max-visible=4
-max-history=20
+max-history=50
 
-# Clic: abre lo que avisa. Clic central: cierra todas. Clic derecho: la cierra
-on-button-left=invoke-default-action
-on-button-middle=dismiss-all
-on-button-right=dismiss
+# La campana de la barra las cuenta y las guarda hasta que las borres
+on-notify=exec ~/.local/bin/dogos-avisos llega "$id"
+
+# Clic: abre lo que avisa. Clic derecho: la borra. Clic central: borra todas
+on-button-left=exec ~/.local/bin/dogos-avisos abrir "$id"
+on-button-right=exec ~/.local/bin/dogos-avisos borrar "$id"
+on-button-middle=exec ~/.local/bin/dogos-avisos borrar
 
 [urgency=low]
 default-timeout=3000
@@ -49,4 +52,16 @@ icon-location=top
 max-icon-size=128
 default-timeout=1500
 history=0
+on-notify=none
+on-button-right=dismiss
 format=%s
+
+# ---- No molestar: van directas a la campana, menos las graves y las teclas de volumen
+[mode=no-molestar]
+invisible=1
+
+[mode=no-molestar urgency=critical]
+invisible=0
+
+[mode=no-molestar app-name=dogos-nivel]
+invisible=0

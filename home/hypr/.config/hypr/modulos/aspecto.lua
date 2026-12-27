@@ -20,7 +20,10 @@ hl.config({
     },
 
     decoration = {
-        rounding = 0,  -- esquinas rectas
+        -- Esquinas redondas. Cada programa cuenta el radio a su manera: para que en pantalla
+        -- todas midan 10 píxeles, aquí va 8, en mako 6, en fuzzel 7 y en CSS 8. Si cambias
+        -- uno, cambia todos.
+        rounding = 8,
         shadow   = { enabled = false },
         blur     = { enabled = false },
     },
@@ -42,8 +45,8 @@ hl.config({
             height           = 24,
             gradients        = true,  -- fondo de color detrás del título
             indicator_height = 0,     -- sin la línea fina: ya marca el fondo
-            rounding          = 0,
-            gradient_rounding = 0,
+            rounding          = 10,  -- este va en píxeles de pantalla, sin escala
+            gradient_rounding = 10,
             gaps_in          = 2,
             gaps_out         = 2,
             text_color          = color("fondo"),

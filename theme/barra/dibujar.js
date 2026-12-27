@@ -157,32 +157,49 @@ guardar("huella-mini", mapa(`
 // Aspa roja centrada en (cx, cy): "no hay" o "apagado"
 const aspa = (b, cx, cy, r) => { for (let i = -r; i <= r; i++) for (const d of [0, 1]) { pon(b, cx + i + d, cy + i, ALE); pon(b, cx - i + d, cy + i, ALE); } return b; };
 
-// Caja con barras que crecen: volumen y brillo, en la barra (5) y en los avisos grandes (10)
+// Barras que crecen: volumen y brillo, en la barra (5) y en los avisos grandes (10)
 const TINTA = { volumen: ["#5fbf8f", "#a5cf6b", "#f2c14e", "#ef8e4a"], brillo: ["#b9793a", "#e0a03f", "#ffd25e", "#fff0a8"] };
 const tono = (lista, q) => { const k = q * (lista.length - 1), i = Math.min(lista.length - 2, Math.floor(k)); return mez(col(lista[i]), col(lista[i + 1]), k - i); };
-const caja = (w, h, { barras, ancho, hueco, margen, base, paso, nivel, tinta }) => {
-  const b = lienzo(w, h), viva = nivel >= 0, L = viva ? "#f4e6c6" : APA, S = viva ? "#c9b48c" : mez(SUP, APA, 0.5);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const borde = !x || !y || x === w - 1 || y === h - 1; pon(b, x, y, borde ? (x === w - 1 || y === h - 1 ? S : L) : mez(FONDO, NEGRO, 0.25)); }
-  for (let k = 0; k < barras; k++) {
-    const c = tono(TINTA[tinta], k / (barras - 1)), T = k < nivel ? [mez(c, BLANCO, 0.4), c, mez(c, FONDO, 0.3)] : [OFF, OFF, OFF], alto = base + paso * k;
-    for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) pon(b, margen + k * (ancho + hueco) + x, h - 2 - y, T[y === alto - 1 || (!x && ancho > 2) ? 0 : x === ancho - 1 ? 2 : 1]);
+const barras = ({ cuantas, ancho, hueco, base, paso, nivel, tinta }) => {
+  const h = base + paso * (cuantas - 1), b = lienzo(cuantas * (ancho + hueco) - hueco, h);
+  for (let k = 0; k < cuantas; k++) {
+    const c = tono(TINTA[tinta], k / (cuantas - 1)), T = k < nivel ? [mez(c, BLANCO, 0.4), c, mez(c, FONDO, 0.3)] : [OFF, OFF, OFF], alto = base + paso * k;
+    for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) pon(b, k * (ancho + hueco) + x, h - 1 - y, T[y === alto - 1 || !x ? 0 : x === ancho - 1 ? 2 : 1]);
   }
   return b;
 };
-const cajita = (nivel) => caja(20, 13, { barras: 5, ancho: 2, hueco: 1, margen: 3, base: 2, paso: 2, nivel, tinta: "volumen" });
-for (let n = 0; n <= 5; n++) guardar(`volumen-${n}`, cajita(n), 32, 24);
-guardar("volumen-no", aspa(cajita(-1), 9, 6, 3), 32, 24);
+const barritas = (nivel) => barras({ cuantas: 5, ancho: 3, hueco: 1, base: 3, paso: 2, nivel, tinta: "volumen" });
+for (let n = 0; n <= 5; n++) guardar(`volumen-${n}`, barritas(n), 32, 24);
+guardar("volumen-no", aspa(barritas(-1), 5, 4, 3), 32, 24);
 
-// Wifi: solo las ondas, cada una de un color, con un punto en la base
+// Wifi: solo las ondas, cada una de un color, con un punto en la base. Curvas de dos celdas de
+// grosor y dos de hueco, con escalones que bajan parejos (7-3-2-1) y luz por el lado de fuera
+const ONDAS = `
+......3333333......
+...3333333333333...
+.33333.......33333.
+3333...........3333
+33...............33
+......2222222......
+....22222222222....
+...2222.....2222...
+...22.........22...
+.......11111.......
+......1111111......
+......11...11......
+...................
+........000........
+........000........`.trim().split("\n");
 const ondas = (nivel) => {
-  const b = lienzo(15, 15), C = ["#ffd25e", "#7fd6a4", "#55b7ea", "#a99bf0"];
-  for (let y = 0; y < 13; y++) for (let x = 0; x < 15; x++) {
-    const u = x - 7, v = 12 - y, r = Math.hypot(u, v), k = r < 1.6 ? 0 : r >= 3.6 && r < 5.5 ? 1 : r >= 7.2 && r < 9.1 ? 2 : r >= 10.8 && r < 12.6 ? 3 : -1;
-    if (k === 0 || (k > 0 && Math.abs(u) <= v * 0.95 + 0.3)) pon(b, x, y + 1, nivel < 0 || k > nivel ? OFF : C[k]);
-  }
+  const b = lienzo(19, 15), C = ["#ffd25e", "#7fd6a4", "#55b7ea", "#a99bf0"];
+  ONDAS.forEach((f, y) => [...f].forEach((k, x) => {
+    if (k === ".") return;
+    const c = nivel < 0 || k > nivel ? OFF : col(C[k]), fuera = y === 0 || (ONDAS[y - 1][x] !== k);   // celda que mira arriba
+    pon(b, x, y, c === OFF ? OFF : fuera ? mez(c, BLANCO, 0.35) : c);
+  }));
   return b;
 };
-[1, 2, 3].forEach((n) => icono(`wifi-${n}`, ondas(n))); icono("wifi-no", aspa(ondas(-1), 7, 7, 3));
+[1, 2, 3].forEach((n) => guardar(`wifi-${n}`, ondas(n), 32, 24)); guardar("wifi-no", aspa(ondas(-1), 9, 7, 4), 32, 24);
 icono("cable", `
 ...............
 ......aab......
@@ -199,9 +216,28 @@ icono("cable", `
 ...............`, { a: "#8fe0f5", b: "#3c86dc", l: "#fff6e6", w: "#f4e6c6", s: "#c9b48c", y: "#ffd25e", o: "#8a6a2c" });
 
 // Avisos grandes, al pulsar las teclas de volumen y brillo
-const AVISO = { barras: 10, ancho: 5, hueco: 2, margen: 6, base: 3, paso: 2 };
-for (let n = 0; n <= 10; n++) for (const tinta of ["volumen", "brillo"]) guardar(`../avisos/${tinta}-${n}`, caja(80, 25, { ...AVISO, nivel: n, tinta }), 128, 40);
-guardar("../avisos/volumen-no", aspa(caja(80, 25, { ...AVISO, nivel: -1, tinta: "volumen" }), 39, 12, 7), 128, 40);
+const AVISO = { cuantas: 10, ancho: 6, hueco: 2, base: 4, paso: 2 };
+for (let n = 0; n <= 10; n++) for (const tinta of ["volumen", "brillo"]) guardar(`../avisos/${tinta}-${n}`, barras({ ...AVISO, nivel: n, tinta }), 128, 40);
+guardar("../avisos/volumen-no", aspa(barras({ ...AVISO, nivel: -1, tinta: "volumen" }), 38, 11, 7), 128, 40);
+
+// Campana de las notificaciones: vacía, con avisos y en "no molestar"
+const CAMPANA = `
+......kk.......
+......ll.......
+....llmmmm.....
+...lmmmmmms....
+...lmmmmmms....
+...lmmmmmms....
+...lmmmmmms....
+...lmmmmmms....
+..llmmmmmmss...
+.llmmmmmmmmss..
+.ssssssssssss..
+...............
+.....kkkk......
+......kk.......`;
+const campana = (viva) => mapa(CAMPANA, viva ? { l: "#fff0a8", m: "#ffd25e", s: "#d99a35", k: "#b9793a" } : { l: APA, m: mez(SUP, APA, 0.6), s: mez(SUP, APA, 0.4), k: OFF });
+icono("campana", campana(false)); icono("campana-avisos", campana(true)); icono("campana-callada", aspa(campana(false), 6, 6, 4));
 
 // Música, micrófono y pantalla compartida
 icono("musica", `

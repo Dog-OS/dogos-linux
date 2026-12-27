@@ -1,7 +1,8 @@
 /* Barra "calle". Espacios: 12 al borde, 16 entre elementos, 24 entre grupos */
 #custom-menu { margin: 0 16px 0 12px; }
 #mpris, #privacy, #tray { margin-right: 24px; }
-#clock { margin-right: 8px; }
+#custom-avisos { margin-right: 16px; }
+#clock { margin-right: 12px; }
 #clock.fecha { margin-right: 24px; }
 #custom-clima, #network, #pulseaudio, #language { margin-right: 16px; }
 #battery { margin-right: 12px; }

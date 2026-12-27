@@ -63,13 +63,23 @@
     "on-click-right": "$HOME/.local/bin/dogos-weather elegir"     // ciudad
   },
 
+  // Campana: notificaciones sin revisar. Se actualiza con una señal; el intervalo es por si acaso
+  "custom/avisos": {
+    "exec": "$HOME/.local/bin/dogos-avisos barra",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 9,
+    "align": 0,
+    "tooltip": false,   // taparía el panel
+    "on-click": "$HOME/.local/bin/dogos-avisos panel",
+    "on-click-right": "$HOME/.local/bin/dogos-avisos silencio"
+  },
+
   // Avisos: solo aparecen cuando hacen falta
-  "mpris": {
-    "format": "{title}",
+  "mpris": {   // "format" lo pone cada tipo de barra: solo la nota o también el título
     "format-paused": "",
     "format-stopped": "",
-    "title-len": 14,   // más largo empujaría las casetas
-   
+    "title-len": 14,
     "tooltip-format": "{title}\n{artist} · {player}"   // clic: pausa
   },
   "privacy": {
@@ -114,7 +124,11 @@
 
   // El hueso va de fondo y el número a su derecha. "format" lo pone cada tipo de barra
   "battery": {
-    "states": { "n5": 100, "n4": 85, "n3": 65, "n2": 45, "warning": 25, "critical": 12 },
+    "states": { "n5": 100, "n4": 85, "n3": 65, "n2": 45, "warning": 20, "critical": 8 },
+    "events": {   // al bajar de nivel sin cargador
+      "on-discharging-warning":  "notify-send -a dogos-bateria -h string:x-canonical-private-synchronous:bateria 'Batería al 20%' 'Ve buscando el cargador.'",
+      "on-discharging-critical": "notify-send -a dogos-bateria -h string:x-canonical-private-synchronous:bateria -u critical 'Batería al 8%' 'Conecta el cargador ya: se apagará pronto.'"
+    },
     "tooltip-format": "Batería {capacity}%\n{timeTo}\n{power:.1f} W"
   }
 }

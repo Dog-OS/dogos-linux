@@ -1,0 +1,237 @@
+#!/usr/bin/python3 -I
+"""La campana de la barra: guarda las notificaciones sin revisar y deja borrarlas con calma.
+
+  dogos-avisos panel         abre la lista bajo la campana; otra vez, la cierra
+  dogos-avisos abrir ID      abre lo que avisa (la app decide qué hace) y la quita
+  dogos-avisos borrar [ID]   quita una, o todas
+  dogos-avisos silencio      activa o quita "no molestar" (las graves siguen saliendo)
+  dogos-avisos barra         número y estado para Waybar
+  dogos-avisos llega ID      lo llama mako con cada notificación
+
+mako guarda el historial pero no sabe vaciarlo ni a qué hora llegó cada una. Eso se apunta aquí,
+en memoria: al cerrar la sesión no queda nada escrito en el disco.
+"""
+import fcntl
+import html
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ESTADO = Path.home() / ".local/state/dogos"
+NOTAS = Path(os.environ["XDG_RUNTIME_DIR"]) / "dogos-avisos.json"
+MODO = "no-molestar"
+ANCHO = 368  # del contenido del panel, en píxeles lógicos
+
+
+def makoctl(*orden):
+    return subprocess.run(["makoctl", *orden], capture_output=True, text=True).stdout
+
+
+def avisar_barra():
+    subprocess.run(["pkill", "-RTMIN+9", "-x", "waybar"])
+
+
+def apuntar(cambio):
+    """Cambia las notas de una en una, aunque lleguen varias notificaciones a la vez."""
+    with open(NOTAS, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        try:
+            notas = json.load(f)
+        except ValueError:
+            notas = {"horas": {}, "borradas": []}
+        cambio(notas)
+        f.truncate(0)
+        json.dump(notas, f)
+    return notas
+
+
+def pendientes():
+    """Las que se ven y las que se fueron solas, de nueva a vieja, sin las borradas."""
+    notas = apuntar(lambda n: None)
+    todas = json.loads(makoctl("list", "-j") or "[]") + json.loads(makoctl("history", "-j") or "[]")
+    return [a | {"hora": notas["horas"].get(str(a["id"]), "")} for a in sorted(todas, key=lambda a: -a["id"])
+            if a["id"] not in notas["borradas"] and a["app_name"] != "dogos-nivel"]
+
+
+def callado():
+    return MODO in makoctl("mode").split()
+
+
+def llega(numero):
+    # mako reutiliza los números al reiniciarse: si llega, ya no está borrada
+    def cambio(n):
+        n["horas"][numero] = time.strftime("%H:%M")
+        n["borradas"] = [b for b in n["borradas"] if b != int(numero)][-200:]
+    apuntar(cambio)
+    avisar_barra()
+
+
+def borrar(numeros):
+    for numero in numeros:
+        makoctl("dismiss", "-n", str(numero), "--no-history")
+    apuntar(lambda n: n["borradas"].extend(numeros))
+    avisar_barra()
+
+
+def barra():
+    cuantas, mudo = len(pendientes()), callado()
+    print(json.dumps({
+        "text": str(cuantas) if cuantas else " ",  # sin texto, Waybar escondería la campana
+        "class": ["callada" if mudo else "avisos" if cuantas else "vacia"] + (["numero"] if cuantas else []),
+    }))
+
+
+def panel():
+    # Un segundo clic en la campana cierra el panel que ya está abierto
+    turno = open(NOTAS.with_name("dogos-avisos.panel"), "a+")
+    try:
+        fcntl.flock(turno, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        turno.seek(0)
+        os.kill(int(turno.read()), signal.SIGTERM)
+        return
+    turno.truncate(0)
+    turno.write(str(os.getpid()))
+    turno.flush()
+
+    import gi
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("GtkLayerShell", "0.1")
+    from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango
+
+    # Las que se ven pasan a la lista, para no salir dos veces. De una en una: "dismiss --all"
+    # deja dibujada la que está en la otra capa
+    for a in json.loads(makoctl("list", "-j") or "[]"):
+        makoctl("dismiss", "-n", str(a["id"]))
+    css = Gtk.CssProvider()
+    css.load_from_data(((ESTADO / "colores.css").read_text() + CSS.replace("ESTADO", str(ESTADO)).replace("ANCHO", str(ANCHO))).encode())
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+
+    # Ocupa toda la pantalla menos la barra, transparente: un clic fuera del panel lo cierra
+    ventana = Gtk.Window(name="fuera")
+    ventana.set_visual(ventana.get_screen().get_rgba_visual())
+    GtkLayerShell.init_for_window(ventana)
+    GtkLayerShell.set_namespace(ventana, "dogos-avisos")
+    GtkLayerShell.set_layer(ventana, GtkLayerShell.Layer.OVERLAY)
+    GtkLayerShell.set_keyboard_mode(ventana, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+    for borde in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.RIGHT, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT):
+        GtkLayerShell.set_anchor(ventana, borde, True)
+
+    def texto(contenido, clase, **lugar):
+        e = Gtk.Label(label=contenido, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=1, **lugar)
+        e.get_style_context().add_class(clase)
+        return e
+
+    def boton(contenido, clase, accion):
+        b = Gtk.Button(label=contenido, relief=Gtk.ReliefStyle.NONE, can_focus=False)
+        b.get_style_context().add_class(clase)
+        b.connect("clicked", lambda *_: (accion(), pintar(True)))
+        return b
+
+    caja = Gtk.EventBox(halign=Gtk.Align.END, valign=Gtk.Align.START, margin=8)
+    caja.connect("button-press-event", lambda *_: True)  # dentro del panel, el clic no cierra
+    ventana.add(caja)
+    antes = [None]
+
+    def pintar(obligado=False):
+        lista, mudo = pendientes(), callado()
+        if (lista, mudo) == antes[0] and not obligado:
+            return True
+        antes[0] = (lista, mudo)
+        if caja.get_child():
+            caja.get_child().destroy()
+        todo = Gtk.Box(name="panel", orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        arriba = Gtk.Box(spacing=8)
+        arriba.pack_start(texto("1 aviso" if len(lista) == 1 else f"{len(lista)} avisos" if lista else "Sin avisos", "titulo", hexpand=True), True, True, 0)
+        arriba.pack_end(boton("No molestar", "activo" if mudo else "normal", silencio), False, False, 0)
+        if lista:
+            arriba.pack_end(boton("Borrar todos", "normal", lambda: borrar([a["id"] for a in lista])), False, False, 0)
+        todo.pack_start(arriba, False, False, 0)
+        if lista:
+            fichas = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            for a in lista:
+                ficha = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                ficha.get_style_context().add_class("ficha")
+                linea = Gtk.Box(spacing=8)
+                linea.pack_start(texto(a["summary"] or a["app_name"] or "Aviso", a["urgency"], hexpand=True), True, True, 0)
+                linea.pack_end(boton("×", "quitar", lambda n=a["id"]: borrar([n])), False, False, 0)
+                linea.pack_end(Gtk.Label(label=a["hora"], name="hora", valign=Gtk.Align.START), False, False, 0)
+                ficha.pack_start(linea, False, False, 0)
+                if a["body"]:  # las apps pueden mandar etiquetas: aquí solo interesa el texto
+                    ficha.pack_start(texto(html.unescape(re.sub("<[^>]+>", "", a["body"])).strip(), "cuerpo"), False, False, 0)
+                fichas.pack_start(ficha, False, False, 0)
+            fichas.show_all()
+            alto = fichas.get_preferred_height_for_width(ANCHO)[1]
+            rollo = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, min_content_height=min(alto, 560))
+            rollo.add(fichas)
+            todo.pack_start(rollo, True, True, 0)
+        else:
+            todo.pack_start(Gtk.Box(name="toby", halign=Gtk.Align.CENTER), False, False, 0)
+            calma = texto("Todo tranquilo", "cuerpo")
+            calma.set_property("xalign", 0.5)
+            todo.pack_start(calma, False, False, 0)
+        caja.add(todo)
+        caja.show_all()
+        return True
+
+    ventana.connect("button-press-event", Gtk.main_quit)
+    ventana.connect("key-press-event", lambda _, tecla: tecla.keyval == Gdk.KEY_Escape and Gtk.main_quit())
+    pintar()
+    GLib.timeout_add(1000, pintar)  # por si llega otra con el panel abierto
+    ventana.show_all()
+    avisar_barra()
+    Gtk.main()
+
+
+def silencio():
+    makoctl("mode", "-t", MODO)
+    avisar_barra()
+
+
+CSS = """
+* { font-family: "Jersey 10"; font-size: 18.5px; color: @texto; background: none; border: none; box-shadow: none; text-shadow: none; padding: 0; margin: 0; min-height: 0; min-width: 0; outline: none; }
+#panel { background: @fondo; border: 4px solid @acento; border-radius: 8px; padding: 12px; min-width: ANCHOpx; }
+.titulo { font-size: 22px; }
+button { padding: 0 8px; border-radius: 4px; }
+button.normal { background: @superficie; }
+button.activo { background: @acento; }
+button.activo label { color: @fondo; }
+button:hover { background: @apagado; }
+button:hover label { color: @fondo; }
+button.quitar { padding: 0 6px; }
+button.quitar label { color: @apagado; }
+button.quitar:hover label { color: @fondo; }
+.ficha { background: alpha(@superficie, 0.45); border-radius: 4px; padding: 8px; }
+label.normal { color: @acento; }
+label.low, #hora { color: @apagado; }
+label.critical { color: @alerta; }
+#toby { min-width: 32px; min-height: 24px; background: url("ESTADO/barra/toby-duerme.svg") no-repeat; background-size: 32px 24px; }
+scrollbar { min-width: 8px; background: transparent; }
+scrollbar slider { min-width: 4px; background: @apagado; border-radius: 4px; }
+"""
+
+match sys.argv[1:]:
+    case ["panel"]:
+        panel()
+    case ["barra"]:
+        barra()
+    case ["silencio"]:
+        silencio()
+    case ["borrar"]:
+        borrar([a["id"] for a in pendientes()])
+    case ["borrar", numero] if numero.isdigit():
+        borrar([int(numero)])
+    case ["abrir", numero] if numero.isdigit():
+        makoctl("invoke", "-n", numero)
+        borrar([int(numero)])
+    case ["llega", numero] if numero.isdigit():
+        llega(numero)
+    case _:
+        sys.exit(__doc__.strip())
