@@ -42,6 +42,7 @@ mkinitcpio
 nano
 network-manager-applet
 networkmanager
+nodejs
 noto-fonts
 noto-fonts-emoji
 nwg-drawer

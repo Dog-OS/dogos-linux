@@ -1,7 +1,7 @@
 #!/bin/bash
 # Prueba una estación y su paleta en la sesión actual, sin tocar la configuración.
 #   probar-paisaje primavera|verano|otono|invierno [dia|noche]     probar-paisaje volver
-# Sin momento, usa la hora: día de 7 a 19.
+# Sin momento, usa la hora: día de 7 a 19. Con "antes" al final, enseña el dibujo anterior.
 # Provisional: lo sustituirá dogos-tema. Los menús de fuzzel aún no cambian de color.
 set -euo pipefail
 aqui=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
@@ -19,10 +19,14 @@ if [ "$tema" = volver ]; then
     rm -rf "$tmp"
     exit
 fi
-[[ $tema =~ ^[a-z]+$ && -f $aqui/temas/$tema.toml && $momento =~ ^(dia|noche)$ ]] || { sed -n '2,5p' "$0"; exit 1; }
+[[ $tema =~ ^[a-z]+$ && -f $aqui/temas/$tema.toml && $momento =~ ^(dia|noche)$ ]] || { sed -n '2,6p' "$0"; exit 1; }
 
 mkdir -p "$tmp/sprites"
-python3 "$aqui/paisajes.py" "$tmp" "$tema-$momento"
+if [ "${3:-}" = antes ] || ! command -v node >/dev/null; then
+    python3 "$aqui/paisajes.py" "$tmp" "$tema-$momento"
+else
+    node "$aqui/estaciones/escenas.js" "$tmp" "$tema-$momento"
+fi
 
 # Traduce los colores provisionales de la Fase 4 a los del tema
 python3 - "$aqui/temas/$tema.toml" "$momento" > "$tmp/colores.sed" <<'PY'
