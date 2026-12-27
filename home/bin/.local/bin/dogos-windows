@@ -19,14 +19,17 @@ hyprctl clients -j | jq -r '
         "[\(.workspace.name)] \(.class)  \(.title)" | tostring | gsub("[\\t\\n\\r]"; " ") ]
     | join("\t")' > "$dir/lista"
 
-# fuzzel solo amplía iconos SVG: se envuelve la captura PNG en uno.
+# Capturar a la escala de la pantalla evita reducir la imagen, que era lo más lento.
+escala=$(hyprctl monitors -j | jq '[.[] | select(.focused)][0].scale')
+
+# fuzzel solo amplía iconos SVG: se envuelve la captura JPEG en uno.
 miniatura() {
     local id=$1 ancho=$2 alto=$3
-    timeout 2 grim -T "$id" -s 0.5 -l 1 "$dir/$id.png" 2>/dev/null || return 0
+    timeout 1 grim -T "$id" -s "$escala" -t jpeg -q 60 "$dir/$id.jpg" 2>/dev/null || return 0
     {
         printf '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%s" height="%s">' "$ancho" "$alto"
-        printf '<image width="%s" height="%s" xlink:href="data:image/png;base64,' "$ancho" "$alto"
-        base64 -w0 "$dir/$id.png"
+        printf '<image width="%s" height="%s" xlink:href="data:image/jpeg;base64,' "$ancho" "$alto"
+        base64 -w0 "$dir/$id.jpg"
         printf '"/></svg>'
     } > "$dir/$id.tmp"
     mv "$dir/$id.tmp" "$dir/$id.svg"
