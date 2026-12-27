@@ -1,0 +1,9 @@
+nombre = "Noche nevada"
+[colores]
+fondo      = "#131c30"
+superficie = "#293a5a"
+apagado    = "#7f94b8"
+texto      = "#e6edf7"
+acento     = "#f3bd72"
+grupo      = "#8fd0e0"
+alerta     = "#ee8080"

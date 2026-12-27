@@ -1,0 +1,9 @@
+nombre = "Bosque con niebla"
+[colores]
+fondo      = "#18231f"
+superficie = "#30443b"
+apagado    = "#86a093"
+texto      = "#ece8d6"
+acento     = "#dcc48a"
+grupo      = "#8ecbb0"
+alerta     = "#e58a72"

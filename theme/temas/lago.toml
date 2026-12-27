@@ -1,0 +1,9 @@
+nombre = "Atardecer en el lago"
+[colores]
+fondo      = "#1c1b33"
+superficie = "#37325a"
+apagado    = "#948bb8"
+texto      = "#f3e3dc"
+acento     = "#f2a97e"
+grupo      = "#9fc6d8"
+alerta     = "#ef7a85"
