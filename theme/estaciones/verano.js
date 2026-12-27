@@ -60,7 +60,7 @@ module.exports = function verano(n, conPerro) {
   if (n) resplandor(b, mx + mw * 0.71 + 1, cima(mx + mw * 0.71) - 8, 9, [255, 214, 140], 0.9);
 
   // Mar en calma: ondas bajas en perspectiva, del azul profundo al turquesa transparente
-  const orilla = (x) => 190 - 30 * P.clamp(x / 384) ** 1.1 - 50 * P.clamp((x - 170) / 214) ** 1.9 + (P.fbm(x * 0.022, 4, 2, 7) - 0.5) * 9;
+  const orilla = (x) => 190 - 30 * P.clamp(x / 384) ** 1.1 - 13 * P.clamp((x - 170) / 214) ** 1.6 + (P.fbm(x * 0.022, 4, 2, 7) - 0.5) * 9;
   const mar = c(hex("#286a90 #3581a1 #4599ae #60b1b6 #8bcabe #bce2cb")), destello = n ? [150, 178, 206] : [244, 252, 244];
   for (let y = hor; y < 200; y++) for (let x = 0; x < W; x++) {
     if (y > orilla(x)) continue;
@@ -72,7 +72,7 @@ module.exports = function verano(n, conPerro) {
     if (br > 0.62) P.blend(b, x, y, destello, br > 0.86 ? 0.8 : 0.4);
   }
   for (let j = 1; j < 9; j++) for (let x = mx - 2; x < mx + mw + 2; x++) { const w = Math.round((P.fbm(x * 0.09, j, 2, 44) - 0.5) * (2 + j)), q = b.get(x + w, hor - Math.round(j * 1.5)); if (x + w > mx && cima(x + w) < hor - j * 1.5) P.blend(b, x, hor + j, P.unpack(q), 0.5 - j * 0.045); } // reflejo del Morro
-  o.canoa(b, 46, 132, t1, { farol: n }); if (n) resplandor(b, 72, 125, 26, [255, 196, 112], 0.8);
+  o.canoa(b, 46, 121, t1, { farol: n }); if (n) resplandor(b, 72, 114, 24, [255, 196, 112], 0.8);
 
   const arenoso = (l) => (n ? l.map((v) => nocturno(v, 1.02, 0.74)) : l), arena = arenoso(hex("#c4954f #d9ad60 #e9c477 #f2d58d #f9e4a8 #fdf0c6")), mojada = arenoso(hex("#a57c47 #bd935a #d2aa6d"));
   terreno(b, orilla, arena, { s: 80, sx: 0.034, sy: 0.11, relieve: 1.5, gain: 1.14, dither: 0.3 });
@@ -86,21 +86,23 @@ module.exports = function verano(n, conPerro) {
   }
   const sombraArena = c(hex("#8f6a45"))[0], r = P.rng(17);
   // Palmera al borde, con su sombra
-  sombra(b, 384, 196, 40, 6, sombraArena, 0.3);
-  palmera(b, 372, 202, 146, -34, 56, 9, c);
+  // a 160 px de alto la escala es 23 px/m: una palmera de 5,5 m
+  sombra(b, 376, 163, 26, 3, sombraArena, 0.35);
+  palmera(b, 362, 162, 124, -30, 50, 9, c);
+  P.grass(b, { x0: 344, x1: W, count: 46, ground: (x) => 162 + P.hash(Math.round(x * 5), 3) * 4, hmin: 2, hmax: 6, cols: c(hex("#4b6a3f #6d8f4e #97b061 #c2c983")), seed: 22 });
   P.grass(b, { x0: 338, x1: W, count: 120, ground: (x) => 214 - (x - 338) * 0.18 + P.hash(Math.round(x * 5), 8) * 9, hmin: 5, hmax: 14, cols: c(hex("#4b6a3f #6d8f4e #97b061 #c2c983")), seed: 12, density: (x) => (x - 338) / 26 });
   // Detalles de la arena: conchas, estrella de mar y huellas
   const concha = c(hex("#fff6ea #f0b7a0 #d98973"));
   [[52, 206], [118, 203], [176, 208], [214, 190]].forEach(([x, y]) => { b.pset(x, y, concha[0]); b.pset(x + 1, y, concha[1]); b.pset(x, y + 1, concha[1]); b.pset(x + 1, y + 1, concha[2]); });
   { const e = c(hex("#d8643f #f08a58 #ffb27c")), x = 148, y = 204; [[0, -3, 2], [0, -2, 1], [0, -1, 1], [-3, -1, 2], [-2, -1, 1], [-1, 0, 1], [0, 0, 2], [1, 0, 1], [2, -1, 1], [3, -1, 0], [-1, 1, 1], [-2, 2, 1], [1, 1, 0], [2, 2, 0], [-1, -1, 1], [1, -1, 1]].forEach(([i, j, k]) => b.pset(x + i, y + j, e[k])); sombra(b, x + 2, y + 3, 4, 1.5, sombraArena, 0.35); }
 
-  if (conPerro) {
-    o.tela(b, [[238, 166], [322, 160], [344, 206], [226, 213]], o.toalla, t1, { fleco: o.uno("#f7ecd2"), s: 3 });
-    sombra(b, 318, 187, 58, 19, n ? [16, 24, 46] : [92, 62, 74], 0.3); // la del parasol cae sobre toalla y arena
-    o.apoyo(b, "dormido", 252, 146, n ? [12, 18, 34] : [70, 48, 52]);
-    o.parasol(b, 296, 102, 330, 172, t1);
-    o.perro(b, "dormido", 252, 146, t1);
-    if (n) { resplandor(b, 236, 198, 62); o.farolillo(b, 236, 204, true, t1); }
+  if (conPerro) { // en esta fila hay unos 42 px por metro: toalla de 1,7 m y parasol de 2 m
+    o.tela(b, [[244, 195], [316, 193], [326, 208], [236, 210]], o.toalla, t1, { fleco: o.uno("#f7ecd2"), s: 3 });
+    sombra(b, 322, 201, 38, 7, n ? [16, 24, 46] : [92, 62, 74], 0.32); // la del parasol
+    o.apoyo(b, "estirado", 256, 187, n ? [12, 18, 34] : [70, 48, 52], 0.9);
+    o.parasol(b, 300, 123, 316, 192, t1, { rx: 38, ry: 22 });
+    if (n) resplandor(b, 238, 202, 50);
+    o.perro(b, "estirado", 256, 187, t1); if (n) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
   }
   return b;
 };

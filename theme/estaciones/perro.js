@@ -1,68 +1,111 @@
-// Convierte la foto de referencia del perro en sprites. Solo se usa al rehacerlos:
-// las escenas leen los PNG de sprites/. La foto es privada y no está en el repositorio.
-// Uso: node perro.js FOTO.png CARPETA     (foto de 720x1280, RGB)
+// El perro de DogOs: mestizo de schnauzer, sal y pimienta, en cuatro posturas de descanso.
+// Se modela a 8x con volúmenes y mechones, y se reduce a su tamaño real en la escena
+// (unos 43 píxeles por metro). Los colores se midieron en fotos del perro de verdad.
 const P = require(process.env.CODIXEL || process.env.HOME + "/.claude/skills/codixel/core/pixel.js");
-const path = require("path");
-const Y0 = 80; // la silueta se trazó sobre la foto recortada desde esta fila
 const hex = (s) => s.split(" ").map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+const K = 8, LUZ = [-0.6, -0.6, 0.5];
+const PELO = hex("#111215 #1d1f22 #2b2e31 #3b3e41 #4e5051 #636462 #7b7c78 #94948e #adaca5"), PARDO = hex("#2a251f #40382d #594f40");
+const LANA = hex("#4a1c26 #6e2831 #933a3c #b55248 #cf7159"), CREMA = hex("#7d6650 #a98d6c #cfb48c #ead7b2");
+const { cap, ell } = P, esc = (q) => (q.e ? ell(q.x * K, q.y * K, q.rx * K, q.ry * K, q.rot) : cap(q.ax * K, q.ay * K, q.bx * K, q.by * K, q.ra * K, q.rb * K));
 
-const SILUETA = [[52, 232], [62, 200], [98, 158], [125, 136], [160, 116], [197, 88], [245, 58], [300, 47], [360, 38], [425, 27], [482, 27], [522, 42], [552, 50], [582, 64], [607, 84], [626, 108], [636, 136], [652, 156], [652, 185], [645, 245], [636, 282], [618, 330], [606, 372], [596, 404], [572, 398], [548, 362], [520, 340], [462, 336], [462, 358], [500, 382], [530, 408], [538, 440], [512, 452], [492, 480], [482, 520], [490, 560], [484, 606], [470, 632], [464, 656], [432, 669], [392, 665], [356, 650], [326, 634], [288, 620], [262, 606], [244, 580], [234, 552], [222, 534], [204, 560], [182, 562], [184, 590], [197, 622], [194, 652], [170, 690], [140, 704], [110, 700], [92, 672], [79, 642], [82, 612], [106, 590], [114, 560], [104, 520], [98, 488], [82, 470], [42, 412], [6, 372], [2, 330], [22, 306], [50, 294], [48, 262]];
-const CABEZA = [[238, 330], [262, 300], [300, 288], [350, 286], [385, 300], [405, 328], [420, 362], [462, 358], [500, 382], [530, 408], [538, 440], [512, 452], [492, 480], [482, 520], [490, 560], [484, 606], [470, 632], [464, 656], [432, 669], [392, 665], [356, 650], [326, 634], [288, 620], [262, 606], [244, 580], [232, 540], [226, 480], [232, 400]];
-const OREJAS = [[[200, 350], [240, 330], [236, 400], [228, 480], [224, 534], [204, 560], [170, 560], [130, 520], [100, 480], [84, 440], [92, 390], [130, 352]], [[372, 296], [400, 288], [436, 300], [462, 334], [458, 356], [428, 362], [408, 330]]];
-const JERSEY = [[40, 262], [46, 232], [56, 196], [98, 150], [160, 108], [245, 50], [360, 30], [470, 18], [482, 60], [470, 120], [492, 190], [522, 260], [528, 330], [462, 334], [436, 300], [400, 288], [350, 286], [300, 288], [262, 300], [238, 330], [200, 350], [130, 352], [96, 384], [70, 344]];
-const FRIO = hex("#15161e #242731 #383d49 #525865 #707681 #9297a0 #b7babf #d9dadb"), CALIDO = hex("#1b191d #322d30 #4e4746 #6f655f #92867b #b5a897 #d5c9b6 #efe7d8");
-const LANA = hex("#4a1c26 #6e2831 #933a3c #b55248 #cf7159"), CREMA = hex("#7d6650 #a98d6c #cfb48c #ead7b2 #f6ead0");
-const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
-
-function dibujar(foto, ancho, { zona = SILUETA, jersey = false, retoque = true } = {}) {
-  const xs = zona.map((p) => p[0]), ys = zona.map((p) => p[1]), ax = Math.min(...xs), ay = Math.min(...ys);
-  const k = (Math.max(...xs) - ax) / ancho, alto = Math.ceil((Math.max(...ys) - ay) / k), N = 8;
-  const L = new Float32Array(ancho * alto).fill(-1), b = new P.Buf(ancho + 4, alto + 4), en = (x, y) => (y >= 0 && y < alto && x >= 0 && x < ancho ? L[y * ancho + x] : -1);
-  const centro = (x, y) => [ax + (x + 0.5) * k, ay + (y + 0.5) * k];
-  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
-    let n = 0, s = 0;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const px = ax + (x + (i + 0.5) / N) * k, py = ay + (y + (j + 0.5) / N) * k;
-      if (P.inPoly(px, py, zona) && P.inPoly(px, py, SILUETA)) { n++; s += lum(P.unpack(foto.get(Math.round(px), Math.round(py) + Y0))); }
-    }
-    if (n > N * N * 0.45) L[y * ancho + x] = s / n;
+// Una parte del cuerpo: volumen iluminado entre dos tonos y mechones en la dirección del pelo
+function parte(g, formas, [lo, hi], { pal = PELO, dir = 0, largo = 2.6, pelos = 1, s = 1, dibujo } = {}) {
+  const t = new P.Buf(g.w, g.h), n = 9, tono = (v) => P.ramp(pal, P.clamp(lo + (hi - lo) * v) );
+  P.solid(t, formas.map(esc), Array.from({ length: n }, (_, i) => P.rgb(i * 20, 0, 0)), { k: K * 0.7, light: LUZ, ambient: 0.16, cut: 0.4 });
+  const r = P.rng(s), v = (x, y) => { const c = t.get(x, y); return c >>> 24 ? (c & 255) / 160 : -1; };
+  let area = 0; for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { const q = v(x, y); if (q < 0) continue; area++; g.pset(x, y, dibujo ? dibujo(x / K, y / K, q) : tono(q)); }
+  if (dibujo) return;
+  for (let i = 0; i < (area / (K * K)) * 1.5 * pelos; i++) { // sal y pimienta: mechones claros y oscuros mezclados
+    const x = r() * g.w, y = r() * g.h, q = v(Math.round(x), Math.round(y)); if (q < 0) { i -= 0.985; continue; }
+    const a = dir + (r() - 0.5) * 0.7, l = largo * K * (0.6 + r() * 0.7), c = tono(q + (r() < 0.55 ? 0.27 : -0.24) * (0.6 + r()));
+    for (let k = 0; k < l; k++) { const px = Math.round(x + Math.cos(a) * k), py = Math.round(y + Math.sin(a) * k + (k / l) ** 2 * 3); if (v(px, py) < 0) break; const w = K * 0.42 * (1 - k / l * 0.5); for (let d = -w; d <= w; d++) if (v(px, Math.round(py + d)) >= 0) g.pset(px, Math.round(py + d), c); }
   }
-  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
-    const l = en(x, y); if (l < 0) continue;
-    const [px, py] = centro(x, y), cara = P.inPoly(px, py, CABEZA), oreja = OREJAS.some((o) => P.inPoly(px, py, o));
-    // Contraste local: realza mechones y párpados frente a la media de alrededor
-    let m = 0, c = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const v = en(x + i, y + j); if (v >= 0) { m += v; c++; } } m /= c;
-    let t = P.clamp((l - 8) / 165) ** 0.68 + (l - m) / 120;
-    if (cara) t = t * 0.92 + 0.03; if (oreja) t = t * 0.75 + 0.04;
-    if (jersey && P.inPoly(px, py, JERSEY) && !cara && !oreja) {
-      // Punto: franjas que rodean el lomo y se curvan con él; cuello vuelto junto a la cabeza
-      const u = px + ((py - 170) / 170) ** 2 * 46, f = ((u % 118) + 118) % 118, cuello = !P.inPoly(px - 14, py + 34, JERSEY) && px < 440 && py > 200;
-      const luz = P.clamp(0.98 - (px * 0.35 + py * 0.95 - 120) / 470 + (l - m) / 200 + ((x + y) % 2 ? 0.02 : -0.02), 0.05, 0.99);
-      b.pset(x + 2, y + 2, (cuello || f < 26 ? CREMA : LANA)[Math.floor(P.clamp(luz) * 4.99)]);
-      continue;
-    }
-    const azul = px > 150 && px < 330 && py > 120 && py < 250 && l < m - 9 && !P.inPoly(px, py, CABEZA) && py < 60 + px * 0.62; // correa del arnés
-    b.pset(x + 2, y + 2, azul ? [[38, 62, 112], [58, 92, 152]][(x + y) % 5 ? 0 : 1] : (cara ? CALIDO : FRIO)[P.band(P.clamp(t), 8, x, y, 0.15)]);
-  }
-  let r = P.cleanup(b, { tol: 30 });
-  if (retoque) { // lo que a este tamaño la foto ya no cuenta: trufa, párpados cerrados y cejas
-    const p = (px, py) => [Math.round((px - ax) / k - 0.5) + 2, Math.round((py - ay) / k - 0.5) + 2], q = (x, y, c) => { if (r.get(x, y) >>> 24) r.pset(x, y, c); };
-    const [nx, ny] = p(425, 628), negro = [18, 16, 20];
-    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) + Math.abs(j) < 4) q(nx + i, ny + j, j === 2 ? [42, 36, 40] : negro);
-    q(nx - 1, ny - 1, [128, 126, 134]); q(nx, ny - 1, [84, 82, 90]);
-    // Párpado cerrado: una línea curva hacia abajo; ceja clara y tupida encima
-    const ojo = (x, y, forma) => forma.forEach((h, i) => { q(x + i, y + h, negro); q(x + i, y + h - 1, CALIDO[3]); q(x + i, y + h + 1, CALIDO[2]); });
-    const [ex, ey] = p(280, 512), [fx, fy] = p(408, 492); ojo(ex, ey, [0, 1, 1, 1, 1, 1, 0]); ojo(fx, fy, [0, 1, 1, 0]);
-    [[-1, 0], [0, -1], [1, -2], [2, -2], [3, -3], [4, -3], [5, -3], [6, -3]].forEach(([i, h], n) => { q(ex + i, ey - 1 + h, CALIDO[n % 3 ? 6 : 5]); q(ex + i, ey - 2 + h, CALIDO[n % 3 ? 5 : 7]); });
-    [[-1, -2], [0, -2], [1, -2], [2, -2], [3, -1], [4, -1]].forEach(([i, h], n) => { q(fx + i, fy - 1 + h, CALIDO[n % 3 ? 6 : 5]); q(fx + i, fy - 2 + h, CALIDO[n % 3 ? 5 : 7]); });
-  }
-  return P.trim(r, 0);
 }
-module.exports = { dibujar };
-
-if (require.main === module) {
-  const foto = P.load(process.argv[2]), carpeta = process.argv[3];
-  const s = { dormido: dibujar(foto, 60), abrigado: dibujar(foto, 60, { jersey: true }) };
-  for (const [n, b] of Object.entries(s)) P.save(b, path.join(carpeta, `perro-${n}.png`));
-  console.log(Object.entries(s).map(([n, b]) => `${n} ${b.w}x${b.h}`).join(" · "));
+function reducir(g, extra = []) { // cada píxel final: color medio de su celda, llevado a la paleta
+  const w = g.w / K, h = g.h / K, b = new P.Buf(w, h), pal = [...PELO, ...extra];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let n = 0, s = [0, 0, 0]; for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const c = g.get(x * K + i, y * K + j); if (c >>> 24) { n++; P.unpack(c).forEach((q, k) => (s[k] += q)); } }
+    if (n < K * K * 0.5) continue; s = s.map((q) => q / n);
+    b.pset(x, y, pal.reduce((m, p) => { const d = (p[0] - s[0]) ** 2 + (p[1] - s[1]) ** 2 + (p[2] - s[2]) ** 2; return d < m[0] ? [d, p] : m; }, [1e9])[1]);
+  }
+  return b;
 }
+const pon = (b, lista) => lista.forEach(([x, y, c]) => b.pset(x, y, typeof c === "string" ? hex(c)[0] : PELO[c]));
+const lomo = [0.06, 0.74], claro = [0.36, 1], cara = [0.26, 0.9], negro = [0, 0.32];
+
+// Cabeza de perfil; (x, y) es el centro del cráneo, d = 1 mira a la izquierda y -1 a la derecha
+function cabeza(g, x, y, { baja = 0, s = 1, d = 1, tono = cara } = {}) {
+  const c = (ax, ay, bx, by, ra, rb) => cap(x + d * ax, y + ay, x + d * bx, y + by, ra, rb), a = (q) => (d > 0 ? q : Math.PI - q);
+  parte(g, [ell(x, y, 4.9, 4.4), c(-2, 1, -3.4, 1.5 + baja * 0.6, 3.3, 3)], tono, { dir: a(2.7), s });
+  parte(g, [c(-3.6, 1.4 + baja, -6.2, 1.8 + baja, 2.8, 2.4)], [0.3, 0.86], { dir: a(2.7), s: s + 1 });
+  parte(g, [c(-6.3, 3.6 + baja, -5.6, 6 + baja, 2.1, 1.4), c(-3.8, 3.6 + baja, -3, 5.6 + baja, 2, 1.2)], [0.46, 0.98], { dir: a(1.75), largo: 2, s: s + 2 }); // barba
+  parte(g, [c(1.6, -2.3, 3, 0.8, 1.7, 2), c(3, 0.8, 2.2, 3, 1.9, 1)], negro, { dir: a(1.4), s: s + 3 }); // oreja doblada, cae hacia la mejilla
+}
+function rasgos(b, x, y, baja = 0, d = 1) { // ceja tupida, párpado cerrado, trufa y boca
+  x = Math.round(x); y = Math.round(y); const p = (l) => pon(b, l.map(([i, j, c]) => [x + d * i, y + j, c]));
+  p([[-3, 0, 0], [-2, 1, 0], [-1, 1, 0], [0, 0, 0], [-2, 0, 3], [-1, 0, 3], [-1, -1, 4], [0, -1, 4]]);
+  p([[-5, 0, 8], [-4, -1, 8], [-3, -2, 7], [-2, -2, 8], [-1, -2, 6], [-5, -1, 7], [-4, -2, 6], [-6, 1, 7], [-4, 0, 6]]);
+  const n = 1 + baja; p([[-9, n - 1, 1], [-8, n - 1, 2], [-9, n, 0], [-8, n, 0], [-9, n + 1, 0], [-8, n + 1, 1], [-7, n + 2, 1], [-6, n + 3, 1], [-5, n + 3, 2]]);
+  p([[-7, n, "#594f40"], [-6, n - 1, "#594f40"], [-6, n + 1, "#6b6152"], [-5, n + 1, "#594f40"]]);
+}
+
+const POSES = {
+  // Verano: tendido boca abajo, patas estiradas y barbilla en la toalla
+  estirado() {
+    const g = new P.Buf(48 * K, 20 * K);
+    parte(g, [cap(37, 14, 45, 17, 2, 1.3)], claro, { dir: 0.3, s: 3 });
+    parte(g, [cap(39, 8.5, 42.6, 5.4, 1.3, 0.9)], [0.1, 0.7], { dir: -0.8, s: 4 });
+    parte(g, [ell(27, 11.5, 12, 5.9), ell(19, 11.4, 6, 5.6), ell(36, 12.2, 5.6, 5.3)], lomo, { dir: 0.15, s: 5 });
+    parte(g, [cap(22, 15.6, 34, 16.2, 1.7, 1.7)], [0.28, 0.8], { dir: 0.1, s: 6 });
+    parte(g, [cap(34.5, 13.8, 39, 16.6, 3, 1.7), cap(38, 17, 43.5, 17.8, 1.4, 1.1)], claro, { dir: 0.4, s: 7 });
+    parte(g, [cap(18, 14.6, 12, 17.3, 2.4, 1.5), cap(12, 17.4, 2.6, 18, 1.4, 1.3)], claro, { dir: 2.9, s: 8 });
+    parte(g, [cap(18, 9.6, 13.5, 9.6, 4.6, 4)], [0.08, 0.7], { dir: 2.9, s: 9 });
+    parte(g, [cap(16, 13, 9.5, 15.6, 2.6, 1.6)], [0, 0.4], { dir: 2.9, s: 10 });
+    cabeza(g, 12, 9, { baja: 2, s: 11 });
+    const b = reducir(g); rasgos(b, 12, 9, 2); pon(b, [[19, 6, "#3a5c98"], [19, 7, "#3a5c98"], [20, 8, "#263e70"], [20, 9, "#263e70"], [20, 10, "#3a5c98"], [21, 11, "#263e70"], [21, 12, "#263e70"]]); return b;
+  },
+  // Primavera: hecho una rosca, con el hocico sobre las patas traseras (como en su foto)
+  rosca() {
+    const g = new P.Buf(41 * K, 24 * K);
+    parte(g, [ell(20, 11.6, 15, 8.8), ell(11.5, 13.4, 8.6, 8)], [0.03, 0.64], { dir: 0.25, s: 61 });
+    parte(g, [cap(8, 19.6, 12, 21.2, 2.2, 1.6)], [0.2, 0.75], { dir: 0.3, s: 62 });
+    parte(g, [ell(29, 14.6, 8, 7.2)], [0.16, 0.86], { dir: 1, largo: 3.2, s: 63 }); // muslo, más claro
+    parte(g, [cap(35, 17.6, 30, 21, 1.8, 1.4)], [0.08, 0.6], { dir: 2.4, s: 64 }); // rabo recogido
+    parte(g, [cap(29, 20.2, 19, 21.2, 1.9, 1.6)], claro, { dir: 3, s: 65 });
+    parte(g, [ell(10.6, 13, 5.6, 5.4)], [0.06, 0.6], { dir: 0.9, s: 66 });
+    cabeza(g, 13.4, 13.6, { baja: 1.6, s: 67, d: -1, tono: [0.34, 0.96] });
+    const b = reducir(g); rasgos(b, 13, 14, 1, -1); pon(b, [[11, 5, "#3a5c98"], [10, 6, "#3a5c98"], [9, 7, "#3a5c98"], [8, 8, "#263e70"], [7, 9, "#3a5c98"], [6, 10, "#263e70"], [6, 11, "#263e70"], [5, 12, "#263e70"]]); return b;
+  },
+  // Otoño: echado sobre el pecho, cabeza alta y ojos cerrados al sol, con jersey de lana
+  echado() {
+    const g = new P.Buf(42 * K, 29 * K);
+    parte(g, [cap(36.4, 18, 39, 14.6, 1.4, 1)], [0.1, 0.7], { dir: -0.9, s: 4 });
+    parte(g, [ell(25, 19.4, 10.5, 7), ell(32, 20.6, 6, 6)], lomo, { dir: 0.15, s: 5 });
+    parte(g, [cap(17, 23, 9, 26, 2, 1.5)], [0.15, 0.7], { dir: 2.8, s: 41 });
+    parte(g, [cap(14.6, 10, 16.6, 17, 4.2, 6)], [0.08, 0.68], { dir: 1.5, s: 42 });
+    const punto = (x, y, q) => { const u = x + ((y - 18) / 7) ** 2 * 1.6, f = ((u % 5.2) + 5.2) % 5.2, l = P.clamp(q * 1.12); return P.ramp(f < 1.25 ? CREMA : LANA, P.clamp(l + ((Math.floor(x) + Math.floor(y)) % 2 ? 0.04 : -0.04))); };
+    parte(g, [ell(24, 18.6, 9.4, 7.3), cap(16.4, 15, 17.6, 19, 5.4, 6)], lomo, { dibujo: punto });
+    parte(g, [cap(13.4, 13.6, 20, 12.2, 1.7, 1.7)], lomo, { dibujo: (x, y, q) => P.ramp(CREMA, P.clamp(q * 1.1 + (Math.floor(x) % 2 ? 0.08 : -0.08))) }); // cuello vuelto
+    parte(g, [ell(32.6, 21, 5.2, 5.4)], [0.2, 0.82], { dir: 0.9, s: 43 });
+    parte(g, [cap(29, 26, 34.6, 26.4, 1.6, 1.5)], claro, { dir: 0.2, s: 44 });
+    parte(g, [cap(16.6, 23.6, 8.4, 26.6, 2.1, 1.6)], claro, { dir: 2.8, s: 45 });
+    cabeza(g, 13.4, 7, { s: 46 });
+    const b = reducir(g, [...LANA, ...CREMA]); rasgos(b, 13, 7, 0); return b;
+  },
+  // Invierno: de frente, asomado a la puerta con la barbilla sobre las patas
+  asomado() {
+    const g = new P.Buf(25 * K, 20 * K);
+    parte(g, [ell(12.5, 8.5, 9.4, 7.6)], [0, 0.42], { dir: 1.5, s: 51 });
+    parte(g, [ell(12.5, 7.6, 5.6, 5)], cara, { dir: 1.57, s: 54 });
+    parte(g, [cap(8.2, 4, 5.6, 7.4, 1.8, 1.9), cap(5.6, 7, 6, 9.4, 1.7, 1)], negro, { dir: 1.9, s: 55 }); parte(g, [cap(16.8, 4, 19.4, 7.4, 1.8, 1.9), cap(19.4, 7, 19, 9.4, 1.7, 1)], negro, { dir: 1.2, s: 56 });
+    parte(g, [ell(12.5, 12.4, 4, 3.3), cap(10, 14, 9.4, 16.4, 1.7, 1.1), cap(15, 14, 15.6, 16.4, 1.7, 1.1), cap(12.5, 14, 12.5, 17, 2, 1.3)], [0.36, 0.94], { dir: 1.57, s: 57 });
+    parte(g, [cap(7, 17.4, 6, 18, 2.3, 2)], claro, { dir: 1.6, s: 52 }); parte(g, [cap(18, 17.4, 19, 18, 2.3, 2)], [0.28, 0.9], { dir: 1.5, s: 53 });
+    const b = reducir(g); pon(b, [[5, 19, 1], [7, 19, 1], [18, 19, 1], [20, 19, 1]]);
+    pon(b, [[8, 6, 7], [9, 5, 8], [10, 6, 8], [9, 6, 8], [8, 7, 8], [15, 5, 8], [15, 6, 8], [14, 6, 8], [16, 6, 7], [16, 7, 7], [12, 4, 3], [12, 5, 3], [12, 6, 4], [12, 7, 5]]); // cejas y entrecejo
+    pon(b, [[8, 8, 0], [9, 9, 0], [10, 9, 0], [11, 8, 0], [9, 8, 3], [10, 8, 3], [13, 8, 0], [14, 9, 0], [15, 9, 0], [16, 8, 0], [14, 8, 3], [15, 8, 3]]);
+    pon(b, [[11, 11, 0], [12, 11, 0], [13, 11, 0], [11, 12, 1], [12, 12, 0], [13, 12, 1], [12, 13, 1], [11, 14, 2], [13, 14, 2], [12, 11, 3], [11, 10, "#594f40"], [12, 10, "#594f40"], [13, 10, "#594f40"]]); return b;
+  },
+};
+const hecho = {};
+module.exports = (nombre) => (hecho[nombre] ??= POSES[nombre]());
+module.exports.POSES = Object.keys(POSES);

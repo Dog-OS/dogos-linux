@@ -77,6 +77,9 @@ function pinoNevado(b, o, nieve) {
     b.pset(x, y, v > (g ? 0.66 : 0.7) ? manto[1] : v > (g ? 0.57 : 0.6) ? manto[0] : c);
   }
 }
+// Escala de una escena: con el horizonte en `hor` y la cámara a `ojo` metros del suelo, algo apoyado
+// en la fila y mide (y - hor) / ojo píxeles por metro. Todos los tamaños salen de aquí.
+const escala = (hor, ojo) => (y) => (y - hor) / ojo;
 // Dibuja a 4x y reduce quedándose con el color dominante de cada celda: bordes limpios en cosas pequeñas
 function fino(b, x0, y0, w, h, pinta, { k = 4, lleno = 0.45 } = {}) {
   const g = new P.Buf(w * k, h * k); pinta(g, k);
@@ -102,4 +105,4 @@ function resplandor(b, x0, y0, r, col = [255, 190, 104], fuerza = 1) {
     b.pset(x, y, P.mix(c, col.map((q) => Math.min(255, q * (0.3 + l * 1.15))), Math.min(1, a * 1.75)));
   }
 }
-module.exports = { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, fino, sombra, resplandor };
+module.exports = { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, escala, fino, sombra, resplandor };

@@ -1,10 +1,9 @@
 // Objetos de las escenas: perro, telas, parasol, cesta, faroles, canoa y caseta.
 // Todos reciben `t`, que convierte un color de día en el de la hora de la escena.
 const { P, W, H, hex, fino, sombra } = require("./comun");
-const path = require("path");
+const sprite = require("./perro");
 const uno = (s) => hex(s)[0];
 
-const sprite = (n) => P.load(path.join(__dirname, "sprites", `perro-${n}.png`));
 // Pega el perro; `luz(x, y)` oscurece por zonas (p. ej. dentro de la caseta) y `ver` recorta
 function perro(b, nombre, x0, y0, t, { luz, ver } = {}) {
   const s = sprite(nombre);
@@ -14,9 +13,9 @@ function perro(b, nombre, x0, y0, t, { luz, ver } = {}) {
   }
 }
 // Sombra de contacto: el borde inferior del perro proyectado sobre la tela
-function apoyo(b, nombre, x0, y0, col, a = 0.5) {
+function apoyo(b, nombre, x0, y0, col, a = 0.5, desde = 0) {
   const s = sprite(nombre);
-  for (let x = 0; x < s.w; x++) for (let y = 0; y < s.h; y++) if (s.get(x, y) >>> 24) for (const [i, j, k] of [[3, 2, 1], [5, 3, 0.55]]) if (!(s.get(x + i, y + j) >>> 24)) P.blend(b, x0 + x + i, y0 + y + j, col, a * k * 0.5);
+  for (let x = 0; x < s.w; x++) for (let y = 0; y < s.h; y++) if (s.get(x, y) >>> 24) for (const [i, j, k] of [[2, 1, 1], [3, 1, 0.8], [4, 2, 0.5]]) if (y0 + y + j >= desde && !(s.get(x + i, y + j) >>> 24)) P.blend(b, x0 + x + i, y0 + y + j, col, a * k * 0.5);
 }
 // Tela tendida en el suelo, en perspectiva: `dibujo(u, v)` da el color; los pliegues son bandas suaves
 function tela(b, [A, B, C, D], dibujo, t, { fleco, s = 1 } = {}) {
@@ -27,14 +26,14 @@ function tela(b, [A, B, C, D], dibujo, t, { fleco, s = 1 } = {}) {
     if (q) {
       const f = P.fbm(q[0] * 5 + s, q[1] * 2.2, 2, s), g = P.fbm(q[0] * 5 + s + 0.25, q[1] * 2.2 + 0.1, 2, s), k = g - f > 0.05 ? 0.86 : f - g > 0.05 ? 1.07 : 1;
       b.pset(x, y, t(dibujo(q[0], q[1]).map((v) => Math.min(255, v * k))));
-    } else if (dentro(x - 1, y - 2)) P.blend(b, x, y, t([60, 48, 50]), 0.45); // grosor y sombra
+    } else if (dentro(x - 1, y - 1)) P.blend(b, x, y, t([60, 48, 50]), 0.45); // grosor y sombra
     else if (fleco && (dentro(x + 2, y) || dentro(x - 2, y)) && y % 2) b.pset(x, y, t(fleco));
   }
 }
 const COLORES = "#d9483f #ef8a35 #f6c945 #4fa765 #2f8fb8 #7a5aa6 #e0608a".split(" ").map(uno);
 const toalla = (u, v) => { // franjas a lo ancho, con ribete
   const f = u * 9, i = Math.floor(f), r = f - i, base = [uno("#1f8f98"), uno("#f7ecd2"), uno("#f2b441"), uno("#f7ecd2"), uno("#dd5a4a"), uno("#f7ecd2"), uno("#f2b441"), uno("#f7ecd2"), uno("#1f8f98")][P.clamp(i, 0, 8)];
-  return v < 0.04 || v > 0.96 ? uno("#f7ecd2") : i % 2 === 0 && r > 0.44 && r < 0.56 ? P.mix(base, [255, 255, 255], 0.35) : base;
+  return v < 0.02 || v > 0.94 ? uno("#f7ecd2") : i % 2 === 0 && r > 0.44 && r < 0.56 ? P.mix(base, [255, 255, 255], 0.35) : base;
 };
 const escoces = (u, v) => { // manta de lana: verde botella y mostaza
   const a = (u * 6) % 1, d = (v * 4) % 1, h = (q) => q > 0.42 && q < 0.58, l = (q) => q < 0.08;
@@ -46,7 +45,7 @@ const cuadros = (u, v) => { // mantel de picnic: hilos que se cruzan
   const a = Math.floor(u * 11) % 2, c = Math.floor(v * 7) % 2; return a && c ? uno("#c23b40") : a || c ? uno("#e48d86") : uno("#fbf1e4");
 };
 function parasol(b, x, y, xb, yb, t, { rx = 54, ry = 30, giro = -0.2 } = {}) {
-  const palo = hex("#8d8a86 #cfcac0 #f4efe4"), m = 14, w = rx * 2 + m * 2, h = ry * 2 + m * 2, ca = Math.cos(giro), sa = Math.sin(giro);
+  const palo = hex("#8d8a86 #cfcac0 #f4efe4"), m = 10, w = rx * 2 + m * 2, h = ry * 2 + m * 2, ca = Math.cos(giro), sa = Math.sin(giro);
   for (let i = 0; i <= 120; i++) { const u = i / 120, px = Math.round(P.lerp(x, xb, u)), py = Math.round(P.lerp(y, yb, u)); [2, 1, 0].forEach((c, k) => b.pset(px + k - 1, py, t(u < 0.16 ? P.mix(palo[c], [70, 70, 90], 0.5) : palo[c]))); }
   const gajos = 9;
   fino(b, Math.round(x - w / 2), Math.round(y - h / 2), w, h, (g, k) => {
@@ -64,16 +63,12 @@ function parasol(b, x, y, xb, yb, t, { rx = 54, ry = 30, giro = -0.2 } = {}) {
   });
   const tx = Math.round(x + sa * ry), ty = Math.round(y - ca * ry); b.rect(tx - 1, ty - 3, tx + 1, ty + 1, t(palo[2])); b.pset(tx - 1, ty - 4, t(palo[1]));
 }
-function cesta(b, x, y, t) { // mimbre trenzado: tiras que pasan por encima y por debajo
-  const m = hex("#5a3a22 #7f5530 #a87440 #cb985a #e6c085"), A = 30, L = 17, p = (i, j, c) => b.pset(x + i, y + j, t(c));
-  for (let i = -13; i <= 13; i++) { const h = Math.round(Math.sqrt(1 - (i / 13.5) ** 2) * 14); for (let k = 0; k < 2; k++) p(A / 2 + i, -h - k, m[k ? 4 - (i > 3) - (i > 9) : 1 + (i < 0)]); }
-  for (let j = 0; j < L; j++) { const e = Math.round(j / 6); for (let i = e; i < A - e; i++) {
-    const col = Math.floor(i / 3), fila = Math.floor(j / 2), sobre = (col + fila) % 2, l = 3 - (i > A * 0.55) - (i > A * 0.82) - (j > L * 0.7);
-    p(i, j, m[P.clamp(j < 3 ? l + 1 : sobre ? l + (j % 2 ? 0 : 1) : l - 1, 0, 4)]);
-  } }
-  for (let i = 1; i < A - 1; i++) { p(i, 3, m[0]); }
-  for (let i = 17; i < 29; i++) for (let j = 0; j < 8 - Math.abs(i - 23) * 0.7; j++) p(i, j - 1, (Math.floor(i / 2) + Math.floor(j / 2)) % 2 ? uno("#f7ecd8") : uno("#5f93b5")); // servilleta
-  for (let k = 0; k < 13; k++) for (let d = 0; d < 4; d++) p(4 + k * 0.62 + d, -1 - k * 0.8 + d * 0.55, uno(k % 4 === 2 && d < 3 ? "#f0cf94" : ["#e0aa62", "#d09650", "#bb7e40", "#94602f"][d])); // pan
+function cesta(b, x, y, t) { // mimbre trenzado; (x, y) es la esquina superior izquierda del cuerpo
+  const m = hex("#5a3a22 #7f5530 #a87440 #cb985a #e6c085"), A = 21, L = 11, p = (i, j, c) => b.pset(x + i, y + j, t(c));
+  for (let k = 0; k <= 60; k++) { const a = Math.PI * k / 60, i = Math.round(A / 2 - Math.cos(a) * 8.6), h = Math.round(Math.sin(a) * 9); p(i, -h, m[a < 1.6 ? 4 : 2]); p(i, -h + 1, m[a < 1.6 ? 3 : 1]); }
+  for (let j = 0; j < L; j++) { const e = Math.round(j / 5); for (let i = e; i < A - e; i++) { const l = 3 - (i > A * 0.6) - (i > A * 0.85) - (j > L * 0.7), sobre = (Math.floor(i / 2) + Math.floor(j / 2)) % 2; p(i, j, m[P.clamp(j < 2 ? l + 1 : j === 2 ? 0 : sobre ? l + 1 : l - 1, 0, 4)]); } }
+  for (let i = 12; i < 20; i++) for (let j = 0; j < 5 - Math.abs(i - 15.5) * 0.6; j++) p(i, j, (i + j) % 2 ? uno("#f7ecd8") : uno("#5f93b5")); // servilleta
+  for (let k = 0; k < 8; k++) for (let d = 0; d < 3; d++) p(3 + Math.round(k * 0.5) + d, -1 - k, uno(k % 3 === 1 && d < 2 ? "#f0cf94" : ["#e0aa62", "#c98a49", "#94602f"][d])); // pan
 }
 function farolPiedra(b, x, y, t, encendido) { // tōrō: base, fuste, cámara de luz y tejado
   const g = hex("#4a4c50 #686a6c #898a88 #a9a9a2 #c8c7bb"), musgo = hex("#5b6f48 #7d9159"), fila = (j, w, k = 0) => { for (let i = -w; i <= w; i++) { const u = i / (w + 0.5), l = P.clamp(Math.round(3 - u * 1.6 + k + (P.fbm((x + i) * 0.4, (y - j) * 0.4, 2, 5) - 0.5) * 2), 0, 4); b.pset(x + i, y - j, t(g[l])); } };
@@ -114,18 +109,18 @@ function canoa(b, x0, y0, t, { farol } = {}) { // canoa caribeña de madera pint
   }
 }
 function caseta(b, x, y, t, { luz } = {}) { // caseta nórdica: tabla roja, ribete blanco y nieve en el tejado
-  const A = 64, alto = 40, pico = 28, F = 24, rojo = hex("#5d2228 #7e2f31 #9c3f3b #b55148"), blanco = hex("#b9bfcb #dfe2e6 #f6f3ec"), nieve = hex("#a9bcd6 #c9d7e8 #e6eef6 #fbfdfe");
-  const p = (i, j, c) => b.pset(x + i, y - j, t(c)), M = A / 2, tejado = (i) => alto + pico * (1 - Math.abs(i - M) / (M + 5));
-  for (let i = 0; i < F; i++) for (let j = 0; j < alto; j++) p(A + i, j + Math.round(i * 0.22), rojo[(j + 1) % 6 === 0 ? 0 : 1]); // pared lateral, en sombra
-  for (let j = 0; j < pico + 14; j++) for (let i = M; i < A + F + 12; i++) { // agua lateral del tejado: paralelogramo macizo
-    const e = (q) => M + (M + 5) * (1 - q / (pico + 6)); let k = -1; for (let q = 0; q <= F + 5; q++) { const h = j - q * 0.22; if (h >= 0 && h <= pico + 6 && Math.abs(i - q - e(h)) < 1) { k = h; break; } }
-    if (k >= 0) p(i, alto - 5 + j, nieve[k < 2.5 ? 0 : P.fbm(i * 0.09, j * 0.12, 2, 4) > 0.52 ? 2 : 1]);
+  const A = 46, alto = 25, pico = 20, F = 17, R = 14, recto = 9, rojo = hex("#5d2228 #7e2f31 #9c3f3b #b55148"), blanco = hex("#b9bfcb #dfe2e6 #f6f3ec"), nieve = hex("#a9bcd6 #c9d7e8 #e6eef6 #fbfdfe");
+  const p = (i, j, c) => b.pset(x + i, y - j, t(c)), M = A / 2, V = 4, tejado = (i) => alto + pico * (1 - Math.abs(i - M + 0.5) / (M + V));
+  for (let i = 0; i < F; i++) for (let j = 0; j < alto; j++) p(A + i, j + Math.round(i * 0.2), rojo[(j + 1) % 5 === 0 ? 0 : 1]); // pared lateral, en sombra
+  for (let j = 0; j < pico + 10; j++) for (let i = M; i < A + F + 9; i++) { // agua lateral del tejado
+    const e = (q) => M + (M + V) * (1 - q / (pico + 4)); let k = -1; for (let q = 0; q <= F + 4; q++) { const h = j - q * 0.2; if (h >= 0 && h <= pico + 4 && Math.abs(i - q - e(h)) < 1) { k = h; break; } }
+    if (k >= 0) p(i, alto - 4 + j, nieve[k < 2 ? 0 : P.fbm(i * 0.1, j * 0.14, 2, 4) > 0.52 ? 2 : 1]);
   }
-  for (let i = 0; i < A; i++) for (let j = 0; j < tejado(i) - 1; j++) p(i, j, i % 7 === 0 ? rojo[0] : i < 2 || i > A - 3 ? blanco[i < 2 ? 2 : 1] : rojo[P.clamp(2 + (P.fbm(i * 0.7, j * 0.1, 2, 8) > 0.55) - (i > A * 0.62) - (j > tejado(i) - 7), 0, 3)]);
-  const R = 23, puerta = (i, j) => { const dx = i - M + 0.5; return Math.abs(dx) < R && (j < 20 || dx * dx + (j - 20) ** 2 * 1.35 < R * R); };
-  for (let i = 0; i < A; i++) for (let j = 0; j < 46; j++) if (puerta(i, j)) b.pset(x + i, y - j, luz ? P.mix([92, 54, 34], [38, 24, 28], P.clamp(j / 34)) : t(P.mix(uno("#3a2628"), uno("#1d161d"), P.clamp(j / 30)))); else if (puerta(i - 2, j) || puerta(i + 2, j) || puerta(i, j - 2)) p(i, j, blanco[i < M ? 2 : 1]);
-  for (let i = -5; i < A + 5; i++) { const h = tejado(i), g = 6 + 2.4 * P.fbm(i * 0.12, 2, 2, 3); for (let j = -1; j < g; j++) p(i, h + j - 1, j < 0 ? rojo[0] : nieve[j < 1.5 ? 0 : i > M ? (j > g - 2 ? 2 : 1) : j > g - 2.4 ? 3 : 2]); if (i % 5 === 1 && P.hash(i, 3) < 0.7) for (let k = 0; k < 2 + P.hash(i, 5) * 4; k++) p(i, h - 3 - k, blanco[k ? 1 : 2]); }
-  for (let i = -5; i <= 5; i++) for (let j = -2; j <= 2; j++) if ((Math.abs(j) < 2 && Math.abs(i) < 5) || (Math.abs(i) >= 3 && Math.abs(j) === 2 && Math.abs(i) < 6)) p(M + i, 53 + j, blanco[j < 0 ? 1 : 2]); // hueso
-  return { puerta: (px, py) => py >= y || puerta(px - x, y - py) };
+  for (let i = 0; i < A; i++) for (let j = 0; j < tejado(i) - 1; j++) p(i, j, i % 6 === 0 ? rojo[0] : i === 1 || i === A - 1 ? blanco[i < 2 ? 2 : 1] : rojo[P.clamp(2 + (P.fbm(i * 0.7, j * 0.1, 2, 8) > 0.55) - (i > A * 0.62) - (j > tejado(i) - 6), 0, 3)]);
+  const puerta = (i, j) => { const dx = i - M + 0.5; return Math.abs(dx) < R && (j < recto || dx * dx + (j - recto) ** 2 * 1.15 < R * R); };
+  for (let i = 0; i < A; i++) for (let j = 0; j < 30; j++) if (puerta(i, j)) b.pset(x + i, y - j, luz ? P.mix([104, 62, 38], [40, 26, 30], P.clamp(j / 22)) : t(P.mix(uno("#3a2628"), uno("#1d161d"), P.clamp(j / 20)))); else if (puerta(i - 1, j) || puerta(i + 1, j) || puerta(i, j - 1)) p(i, j, blanco[i < M ? 2 : 1]);
+  for (let i = -V; i < A + V; i++) { const h = tejado(i), g = 4.4 + 1.8 * P.fbm(i * 0.14, 2, 2, 3); for (let j = -1; j < g; j++) p(i, h + j - 1, j < 0 ? rojo[0] : nieve[j < 1 ? 0 : i > M ? (j > g - 1.6 ? 2 : 1) : j > g - 1.8 ? 3 : 2]); if (i % 4 === 1 && P.hash(i, 3) < 0.7) for (let k = 0; k < 1 + P.hash(i, 5) * 3; k++) p(i, h - 3 - k, blanco[k ? 1 : 2]); }
+  [[-4, 1], [-4, -1], [4, 1], [4, -1], [-3, 1], [-3, 0], [-3, -1], [3, 1], [3, 0], [3, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0]].forEach(([i, j]) => p(M + i, 34 + j, blanco[j < 0 ? 1 : 2])); // hueso
+  return { ancho: A, puerta: (px, py) => py >= y || puerta(px - x, y - py) };
 }
 module.exports = { uno, sprite, perro, apoyo, tela, toalla, cuadros, escoces, parasol, cesta, farolPiedra, farolillo, canoa, caseta };

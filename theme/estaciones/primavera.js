@@ -1,85 +1,64 @@
-// Primavera: parque japonés con cerezos en flor y, delante, un cultivo de tulipanes como los de Holanda.
-// Con perro: dormido en una manta de picnic, junto a la cesta.
-const { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, sombra, resplandor } = require("./comun");
-const o = require("./objetos");
-
-const suave = (v) => { const u = P.clamp(v); return u * u * (3 - 2 * u); };
-// Tulipán por tamaño: a = luz, b = color, c = sombra. Copa cerrada con tres puntas
-const COPAS = [["b"], ["ab"], ["ab", "bc"], ["a.b", "abc", "bbc"], ["a.b.", "abbc", "abbc", ".bc."], ["a.b.c", "abbbc", "abbbc", "abbcc", ".bbc."], ["a..b.c", "ab.bbc", "abbbbc", "abbbcc", "abbbcc", ".bbcc."], ["a..b..c", "ab.bb.c", "abbbbbc", "abbbbcc", "abbbbcc", "abbbbcc", ".bbbcc."]];
-function pagoda(b, x, y, t) { // cinco pisos: cada tejado más pequeño, con los aleros hacia arriba
-  const teja = hex("#33404f #4a5a6b #6a7c8c").map(t), muro = hex("#7d3030 #a8433a #c95d49").map(t), cal = hex("#cfc6b6 #efe8d8").map(t);
-  b.rect(x - 11, y - 3, x + 12, y, cal[0]); b.rect(x - 11, y - 3, x + 12, y - 2, cal[1]);
-  let base = y - 3;
-  for (let i = 0; i < 5; i++) {
-    const m = 8 - i, a = 14 - i * 1.6, h = 7 - (i > 2);
-    for (let j = 0; j < h; j++) for (let k = -m; k <= m; k++) b.pset(x + k, base - j, k === -m || k === m || k === 0 ? muro[k < 0 ? 2 : 0] : j < 2 ? muro[k < m * 0.3 ? 2 : 1] : Math.abs(k) % 3 === 1 ? muro[1] : cal[k < m * 0.3 ? 1 : 0]);
-    base -= h;
-    for (let j = 0; j < 4; j++) { const w = Math.round(a - j * 2.3); for (let k = -w; k <= w; k++) b.pset(x + k, base - j + (j === 0 && Math.abs(k) > w - 3 ? -1 : 0), teja[j === 0 ? 0 : k < -w * 0.1 ? 2 : 1]); }
-    b.pset(x - Math.round(a) - 1, base - 2, teja[1]); b.pset(x + Math.round(a) + 1, base - 2, teja[0]); base -= 4;
-  }
-  for (let j = 0; j < 11; j++) b.pset(x, base - j, teja[j % 2 ? 2 : 1]); for (const j of [2, 4, 6]) { b.pset(x - 1, base - j, teja[1]); b.pset(x + 1, base - j, teja[0]); }
-}
+// Primavera: parque japonés con cerezos y un prado lleno de flores distintas.
+// Con perro: hecho una rosca en la manta de picnic, junto a la cesta.
+const { P, W, H, LUZ, hex, rampa, nocturno, cielos, loma, terreno, astro, estrellas, cumulo, escala, sombra, resplandor } = require("./comun");
+const o = require("./objetos"), jardin = require("./flores");
 
 module.exports = function primavera(n, conPerro) {
-  const t1 = (v) => (n ? nocturno(v, 1.14, 0.5) : v), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.06, 0.5)) : l), VX = 150, VY = 112;
+  const t1 = (v) => (n ? nocturno(v, 1.14, 0.5) : v), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.08, 0.5)) : l), VX = 170, HOR = 116, m = escala(HOR, 1.5);
   const cielo = n ? hex("#5a5f88 #454f78 #334065 #263253 #1c2545 #151b36") : hex("#f8e6dc #efe3dd #d8dfe4 #b9d5e4 #9bc8e2 #83badc");
-  cielos(b, cielo, 126); if (n) estrellas(b, 11, 130, 84);
-  astro(b, 52, 42, 10, n ? [243, 240, 230] : [255, 248, 224], n ? [128, 142, 190] : [255, 244, 220], n);
+  cielos(b, cielo, 122); if (n) estrellas(b, 11, 130, 80);
+  astro(b, 62, 42, 10, n ? [243, 240, 230] : [255, 248, 224], n ? [128, 142, 190] : [255, 244, 220], n);
   const nube = n ? hex("#39446a #455178 #536089 #66739b") : hex("#d3cfdc #e6e1e6 #f4eeec #fffaf4");
-  [[262, 44, 66, 3], [20, 92, 46, 7]].forEach(([x, y, a, s]) => cumulo(b, x, y, a, nube, s));
+  [[206, 50, 78, 3], [16, 86, 46, 7], [132, 78, 42, 15]].forEach(([x, y, a, s]) => cumulo(b, x, y, a, nube, s));
   const aire = cielo[1], leja = (l, k) => l.map((v) => P.mix(v, aire, k)), r = P.rng(4);
-  // Monte Fuji: cono cóncavo con nieve en la cumbre
-  const FX = 208, fuji = (x) => { const d = Math.abs(x - FX); return 128 - 74 * Math.exp(-Math.max(0, d - 5) / 46) + (d < 7 ? P.fbm(x * 0.5, 2, 2, 4) * 2 : 0); };
-  const barranco = (x, y) => { const d = (x - FX) / (y - 40), q = P.fbm(d * 9, y * 0.02, 3, 6); return q * 2.4 - Math.abs(x - FX) * 0.012; };
-  const opF = { height: barranco, light: LUZ, relief: 4.4, ambient: 0.4, gain: 1.2, y1: 132 };
-  P.surface(b, { ...opF, cols: leja(c(hex("#536a92 #6881a6 #7f97b8 #9bb0c9")), 0.34), mask: (x, y) => y >= fuji(x) });
-  P.surface(b, { ...opF, gain: 1.34, cols: leja(c(hex("#a5b8d2 #c9d6e5 #e8eef3 #fdfdfb")), 0.14), mask: (x, y) => y >= fuji(x) && y < 82 + (P.fbm((x - FX) / (y - 40) * 7, 1, 3, 9) - 0.5) * 38 });
-  const verde = c(rampa(6, { hue: 104, shift: 38, sat: 0.36, light: [0.2, 0.62] })), bosque = c(hex("#2f5244 #42694f #5b835c #7c9f6d"));
-  const sakura = c(hex("#9c5877 #c27e9b #dd9fb6 #eebccb #f8d8df #fff0f0")), corteza = c(hex("#33252b #503b3d #6f5551 #8d7267"));
-  terreno(b, loma(124, 7, 70, 2), leja(bosque, 0.5), { s: 50, relieve: 4 });
-  for (let i = 0; i < 46; i++) { const x = r() * W; P.conifer(b, { x: Math.round(x), base: loma(124, 7, 70, 2)(x) + 3, h: 7 + r() * 6, rx: 2.6, cols: bosque, bark: corteza, haze: 0.42, hazeCol: aire, seed: i + 60, bare: 0, light: LUZ }); }
-  terreno(b, loma(131, 4, 90, 5), leja(verde, 0.24), { s: 51, relieve: 4 });
-  pagoda(b, 104, 134, (v) => P.mix(t1(v), aire, 0.14));
-  const cerezo = (x, base, h, haze, s) => P.branchTree(b, { x, base, trunk: h * 0.34, width: Math.max(1, h * 0.055), depth: h > 30 ? 4 : 3, spread: 0.62, up: 0.1, clumpR: [h * 0.12, h * 0.21], cols: sakura, bark: corteza, haze, hazeCol: aire, seed: s, light: LUZ, cell: h > 30 ? 1.9 : 1.5, gain: 1.22 });
-  [[76, 22, 3], [128, 20, 5], [150, 24, 8], [174, 19, 12], [196, 23, 15], [220, 20, 18], [242, 25, 22], [60, 25, 26], [264, 21, 41], [284, 24, 44], [306, 20, 47]].forEach(([x, h, s]) => cerezo(x, 135, h, 0.2, s));
+  const verde = c(rampa(6, { hue: 100, shift: 34, sat: 0.36, light: [0.2, 0.6] })), bosque = c(hex("#2f5244 #42694f #5b835c #7c9f6d")), sakura = c(hex("#9c5877 #c27e9b #dd9fb6 #eebccb #f8d8df #fff0f0")), corteza = c(hex("#33252b #503b3d #6f5551 #8d7267"));
+  // Colinas suaves, cada una más cercana y con más color
+  [[loma(103, 13, 120, 2), 0.62, 5], [loma(111, 8, 84, 9), 0.42, 7]].forEach(([l, h, alto], i) => {
+    for (let x = -4; x < W + 4; x += 3 + r() * 3) { const a = alto * (0.7 + r() * 0.7); P.tree(b, { x: Math.round(x), base: Math.round(l(x)) + 2, h: a, rx: a * 0.42, ry: a * 0.36, clumps: 8, clumpR: [1, 2], trunk: 0.4, cols: r() < 0.3 ? sakura.slice(0, 5) : bosque, bark: corteza, haze: h, hazeCol: aire, seed: Math.round(x * 9 + i * 700), light: LUZ, branches: false }); }
+    terreno(b, l, leja(i ? verde : bosque, h - 0.06), { s: 50 + i, relieve: 4 });
+  });
+  // Arboleda de cerezos al fondo del prado: a 9 px por metro, árboles de 3 a 5 m
+  const cerezo = (x, base, h, haze, s, cols = sakura) => P.branchTree(b, { x, base, trunk: h * 0.34, width: Math.max(1, h * 0.05), depth: h > 30 ? 4 : 3, spread: 0.6, up: 0.12, clumpR: [h * 0.11, h * 0.2], cols, bark: corteza, haze, hazeCol: aire, seed: s, light: LUZ, cell: 1.8, gain: 1.22 });
+  [[104, 24, 3], [150, 27, 8], [196, 23, 15], [238, 28, 22], [276, 25, 41], [312, 29, 44], [22, 27, 60], [64, 23, 64]].forEach(([x, h, s]) => cerezo(x, 126, h, 0.32, s));
+  [[6, 38, 71], [84, 40, 5], [128, 33, 90], [176, 36, 12], [218, 31, 18], [262, 38, 31], [300, 33, 47]].forEach(([x, h, s], i) => cerezo(x, 131, h, 0.12, s, i === 2 || i === 4 ? verde.slice(1) : sakura));
 
-  // Cultivo: surcos que se juntan en el horizonte. Cada planta se dibuja, de lejos a cerca
-  const frente = (x) => 219 - 50 * suave((x - 176) / 120) + (P.fbm(x * 0.05, 3, 2, 6) - 0.5) * 4;
-  const FLOR = ["#7b2f6e #a4508f #c981b0", "#c0395a #e0647c #f49aa4", "#cfc3c4 #f1e9e4 #fffdf6", "#b8322f #dc4b3c #f58466", "#c97a1c #eda332 #fbce6a", "#c8a01f #f2cb3f #fdec95", "#c9566f #ee8a94 #fbc0bb", "#4b2a5e #6f4486 #9a70b0", "#c24a26 #ea7038 #fba56c", "#cfc3c4 #f1e9e4 #fffdf6", "#b22a48 #d84a62 #f08a92", "#c8a01f #f2cb3f #fdec95"].map((h) => { const l = hex(h); return n ? l.map((v) => nocturno(v, 1.2, 0.3)) : l; });
-  const tierra = c(hex("#4f4034 #6d5943 #8a7455")), hojaT = c(hex("#24483a #356548 #4d8354 #78a565")).map(P.col), ANCHO = 0.5, SURCO = 0.12;
-  for (let y = 132; y < H; y++) for (let x = 0; x < W; x++) {
-    const s = (x - VX) / (y - VY), m = ((s % ANCHO) + ANCHO) % ANCHO, d = (y - 132) / 84;
-    b.pset(x, y, m < SURCO ? P.mix(tierra[P.band(P.clamp(0.35 + (m / SURCO) * 0.3 + (P.fbm(x * 0.2, y * 0.35, 2, 5) - 0.5) * 0.9), 3, x, y, 0.2)], aire, 0.2 * (1 - d)) : P.mix(verde[1], aire, 0.2 * (1 - d)));
+  // Suelo en perspectiva: las manchas se aplastan hacia el horizonte
+  const claro = (x, y) => P.clamp(1.25 - Math.hypot((x - 312) / 92, (y - 207) / 21) ** 2.2); // hierba corta bajo el cerezo
+  for (let y = 128; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = 60 / (y - HOR), X = (x - VX) / (y - HOR), v = P.fbm(X * 3 + 9, d * 2.2, 3, 5), w = P.fbm(X * 11, d * 9, 2, 8);
+    if (y < 129 + P.fbm(x * 0.06, 2, 2, 3) * 3) continue;
+    b.pset(x, y, P.mix(verde[P.band(P.clamp(0.2 + v * 0.72 + (w - 0.5) * 0.3 + claro(x, y) * 0.1), 6, x, y, 0.3)], aire, 0.3 * P.clamp((150 - y) / 22)));
   }
-  for (let y = 133, fila = 0; y < H + 14; y += Math.max(1, (y - VY) * 0.082), fila++) {
-    const e = (y - VY) / 104, paso = 0.05 + 0.026 * P.clamp(e * 1.6);
-    for (let i = Math.floor((-VX / (y - VY)) / ANCHO) - 1; i * ANCHO < (W - VX) / (y - VY); i++) for (let m = SURCO + 0.02; m < ANCHO - 0.01; m += paso) {
-      const h1 = P.hash(fila, i * 37 + Math.round(m * 200), 3), h2 = P.hash(fila, i * 41 + Math.round(m * 170), 8);
-      const x = Math.round(VX + (i * ANCHO + m + (h1 - 0.5) * paso) * (y - VY)), py = Math.round(y + (h2 - 0.5) * 2 * e), tam = P.clamp(Math.round(7.4 * e - 0.4 + h2 * 0.7), 1, 7);
-      if (x < -5 || x > W + 5 || y > frente(x) + 4) continue;
-      const copa = COPAS[tam], cols = FLOR[((i % 12) + 12) % 12], tallo = Math.round(e * 10 + h1 * e * 5), w = copa[copa.length - 1].length, alto = copa.length, cx = x + (w >> 1), haze = 0.22 * (1 - e);
-      if (tam > 2) { // hojas largas a los lados del tallo
-        for (let j = 0; j < tallo; j++) b.pset(cx, py - j, hojaT[1]);
-        for (const l of [-1, 1]) for (let j = 0; j < tallo * 0.85; j++) { const q = Math.round(l * Math.sin(j / tallo * 2.2) * tam * 0.55); b.pset(cx + q, py - j, hojaT[l < 0 ? 2 + (j > tallo * 0.5) : 1]); if (tam > 4) b.pset(cx + q - l, py - j, hojaT[l < 0 ? 2 : 0]); }
-      }
-      copa.forEach((f, j) => [...f].forEach((q, k) => { if (q === ".") return; const v = cols[q === "a" ? 2 : q === "b" ? 1 : 0]; b.pset(x + k, py - tallo - alto + j + 1, haze > 0.05 ? P.mix(v, aire, haze) : v); }));
+  // Prado: cada especie crece en manchas, como cuando se siembra sola
+  const f = jardin(b, c, n), ESPECIES = ["tulipan", "margarita", "amapola", "aciano", "diente", "lavanda"], PESO = [0.13, 0.03, 0.02, 0.0, 0.03, 0.03];
+  const girasoles = [[8, 206, 1], [30, 200, 2], [52, 205, 3], [18, 190, 4], [42, 186, 5], [68, 191, 6], [4, 178, 7], [60, 174, 8], [84, 178, 9], [28, 172, 10], [100, 170, 11]].map(([x, y, s]) => ({ y, dib: () => f.girasol(x, y, m(y), s * 17, 0.82) }));
+  const objetos = [...girasoles,
+    { y: 187, dib: () => { sombra(b, 252, 188, 11, 2, verde[0], 0.45); o.farolPiedra(b, 246, 188, t1, n); } },
+    { y: 186.5, dib: () => f.jazmin(304, 189, 54, 20, 5, LUZ) }, { y: 188.5, dib: () => f.jazmin(262, 190, 14, 7, 8, LUZ) },
+    { y: 185, dib: () => { sombra(b, 366, 189, 44, 4, verde[0], 0.45); P.branchTree(b, { x: 358, base: 188, trunk: 54, width: 7, depth: 5, spread: 0.66, up: 0.1, decay: 0.72, lean: -0.1, clumpR: [8, 13], tipClumps: 4, cols: sakura, bark: corteza, seed: 6, light: LUZ, cell: 2.5, gain: 1.22 }); } },
+    { y: 192, dib: () => f.jazmin(378, 196, 28, 15, 12, LUZ) }].sort((p, q) => p.y - q.y);
+  for (let y = 131, fila = 0; y < H + 20; y += Math.max(0.9, (y - HOR) * 0.05), fila++) {
+    while (objetos.length && objetos[0].y <= y) objetos.shift().dib();
+    const px = m(y), paso = Math.max(1.8, px * 0.125), haze = 0.3 * P.clamp((150 - y) / 22);
+    for (let x0 = -4; x0 < W + 4; x0 += paso) {
+      const h1 = P.hash(fila, Math.round(x0 * 7), 3), h2 = P.hash(fila, Math.round(x0 * 5), 8), h3 = P.hash(fila, Math.round(x0 * 3), 14), x = Math.round(x0 + (h2 - 0.5) * paso), py = Math.round(y + (h3 - 0.5) * 2);
+      const X = (x - VX) / (y - HOR), d = 60 / (y - HOR), hierba = claro(x, Math.min(y, 214));
+      let mejor = -1, tipo; ESPECIES.forEach((e, k) => { const v = P.fbm(X * 2.6 + k * 17, d * 2.1 + k * 5, 2, 30 + k) + PESO[k]; if (v > mejor) { mejor = v; tipo = e; } });
+      if (h1 > P.clamp((mejor - 0.585) * 6.5, 0.05, 0.74) * (1 - hierba)) { if (px > 14 && h3 < 0.75) { const l = Math.round(px * (0.05 + h2 * 0.09) * (1 - hierba * 0.6)); for (let j = 0; j < l; j++) b.pset(x + Math.round((h3 - 0.4) * j * 0.5), py - j, verde[P.clamp(1 + Math.round(j / l * 2 + h2), 1, 4)]); } continue; }
+      if (tipo === "diente" && h2 < 0.4) tipo = "vilano"; if (h3 > 0.95) tipo = "margarita";
+      const tono = Math.floor(P.fbm(X * 4 + 70, d * 3.4, 2, 77) * 23), s = f.planta(tipo, x, py, px, h2 * 5 % 1, h3, haze, aire, tono); if (s) s.pinta();
     }
   }
-  // Prado del parque, con el cerezo grande y el farol de piedra
-  terreno(b, frente, verde, { s: 66, relieve: 4.4, sx: 0.03, sy: 0.09, gain: 1.02 });
-  P.grass(b, { x0: 190, x1: W, count: 520, ground: (x) => frente(x) + 2 + P.hash(Math.round(x * 9), 3) * 46, hmin: 2, hmax: 6, cols: verde.slice(1), seed: 9 });
-  sombra(b, 372, 204, 60, 11, verde[0], 0.4);
-  P.branchTree(b, { x: 358, base: 203, trunk: 52, width: 7, depth: 5, spread: 0.66, up: 0.1, decay: 0.72, lean: -0.1, clumpR: [8, 13], tipClumps: 4, cols: sakura, bark: corteza, seed: 6, light: LUZ, cell: 2.5, gain: 1.22 });
-  const suelo = (k, x0, x1) => { for (let i = 0; i < k; i++) { const x = Math.round(x0 + r() * (x1 - x0)), y = Math.round(frente(x) + 4 + r() ** 0.8 * 40), p = sakura[3 + ((r() * 3) | 0)]; b.pset(x, y, p); if (r() < 0.5) b.pset(x + 1, y, p); } };
-  suelo(190, 236, W); sombra(b, 232, 203, 13, 3, verde[0], 0.45);
-  o.farolPiedra(b, 226, 204, t1, n); if (n) resplandor(b, 226, 175, 56, [255, 196, 116], 0.95);
-  if (conPerro) {
-    o.tela(b, [[262, 168], [345, 165], [366, 210], [246, 213]], o.cuadros, t1, { s: 5 });
-    sombra(b, 353, 183, 13, 4, n ? [14, 20, 40] : [90, 40, 60], 0.35); o.cesta(b, 326, 170, t1);
-    o.apoyo(b, "dormido", 262, 149, n ? [12, 18, 34] : [84, 36, 48]); o.perro(b, "dormido", 262, 149, t1);
-    [[258, 204], [330, 200], [338, 196], [316, 207], [256, 190], [290, 158]].forEach(([x, y]) => { b.pset(x, y, sakura[4]); b.pset(x + 1, y, sakura[3]); });
-    if (n) { resplandor(b, 340, 201, 54); o.farolillo(b, 340, 207, true, t1); }
+  objetos.forEach((q) => q.dib());
+  for (let i = 0; i < 170; i++) { const x = Math.round(250 + r() * 134), y = Math.round(190 + r() ** 0.8 * 25); if (claro(x, y) < 0.35) continue; b.pset(x, y, sakura[3 + ((r() * 3) | 0)]); if (r() < 0.4) b.pset(x + 1, y, sakura[3]); } // pétalos caídos
+  if (n) resplandor(b, 232, 162, 52, [255, 196, 116], 0.9);
+  if (conPerro) { // unos 52 px por metro: manta de 1,6 m
+    o.tela(b, [[272, 191], [346, 189], [358, 207], [260, 209]], o.cuadros, t1, { s: 5 });
+    sombra(b, 346, 199, 9, 2, n ? [14, 20, 40] : [90, 40, 60], 0.4); o.cesta(b, 322, 187, t1);
+    o.apoyo(b, "rosca", 274, 181, n ? [12, 18, 34] : [84, 36, 48], 0.9); if (n) resplandor(b, 338, 202, 44);
+    o.perro(b, "rosca", 274, 181, t1); [[268, 203], [318, 204], [330, 202], [300, 206], [282, 193]].forEach(([x, y]) => { b.pset(x, y, sakura[4]); b.pset(x + 1, y, sakura[3]); });
+    if (n) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 344, 207, true, t1); }
   }
-  for (let k = 0; k < 46; k++) { const x = 90 + r() * 280, y = 56 + r() * 140; b.pset(x, y, sakura[4 + (k % 2)]); if (k % 3 === 0) b.pset(x + 1, y + (k % 2), sakura[3]); } // pétalos en el aire
+  for (let k = 0; k < 40; k++) { const x = 90 + r() * 280, y = 56 + r() * 130; b.pset(x, y, sakura[4 + (k % 2)]); if (k % 3 === 0) b.pset(x + 1, y + (k % 2), sakura[3]); } // pétalos en el aire
   return b;
 };
