@@ -2,7 +2,7 @@
 // 4, avisos que van y vienen; 5, lo que está siempre
 {
   "height": 32,
-  "battery": { "format": "{capacity}" },
+  "battery": { "format": "{capacity}%" },
   "modules-left":   ["custom/menu", "hyprland/workspaces#apps"],
   "modules-center": ["hyprland/workspaces"],
   "modules-right":  ["mpris", "privacy", "tray", "clock", "clock#fecha", "custom/clima", "network", "pulseaudio", "hyprland/language", "battery"]

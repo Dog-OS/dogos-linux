@@ -46,7 +46,7 @@
     "calendar": { "first-day-of-week": 1, "format": { "today": "<b><u>{}</u></b>" } }
   },
   "clock#fecha": {
-    "format": "{:L%a %e %b}",   // la L traduce: dom 27 dic
+    "format": "{:L%a %d/%m/%y}",   // la L traduce: dom 27/12/26
     "locale": "es_ES.UTF-8",    // debe existir (locale-gen); si no, el reloj desaparece
     "align": 0,
     "tooltip-format": "<tt>{calendar}</tt>",
@@ -101,7 +101,7 @@
 
   "pulseaudio": {
     "format": " ",
-    "states": { "n1": 33, "n2": 66, "n3": 150 },
+    "states": { "n0": 0, "n1": 20, "n2": 40, "n3": 60, "n4": 80, "n5": 150 },   // barras encendidas
     "tooltip-format": "Volumen {volume}%\n{desc}",
     "on-click": "uwsm app -- pavucontrol",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"

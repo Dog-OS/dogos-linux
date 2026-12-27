@@ -1,7 +1,7 @@
 // Barra "minima": fina y casi solo texto. La red aparece solo si falla
 {
   "height": 24,
-  "battery": { "format": "{capacity} %" },
+  "battery": { "format": "{capacity}%" },
   "network": { "format-wifi": "", "format-ethernet": "" },
   "modules-left":   ["custom/menu", "hyprland/window"],
   "modules-center": ["hyprland/workspaces"],

@@ -39,20 +39,24 @@ tooltip label { color: @texto; padding: 4px 8px; }
 #workspaces.apps .taskbar-window.active { border-bottom-color: @acento; }
 
 /* ---- Iconos de 24x24 centrados en los 32 de alto */
-#custom-menu, #network, #pulseaudio, #backlight { min-width: 24px; background-size: 24px 24px; background-position: 0 4px; }
+#custom-menu, #network { min-width: 24px; background-size: 24px 24px; background-position: 0 4px; }
 #custom-menu { background-image: url("../../.local/state/dogos/barra/huella.svg"); }
 #network.n1 { background-image: url("../../.local/state/dogos/barra/wifi-1.svg"); }
 #network.n2 { background-image: url("../../.local/state/dogos/barra/wifi-2.svg"); }
 #network.n3 { background-image: url("../../.local/state/dogos/barra/wifi-3.svg"); }
 #network.ethernet { background-image: url("../../.local/state/dogos/barra/cable.svg"); }
 #network.disconnected, #network.disabled { background-image: url("../../.local/state/dogos/barra/wifi-no.svg"); }
+#pulseaudio { min-width: 32px; background-size: 32px 24px; background-position: 0 4px; }
+#pulseaudio.n0 { background-image: url("../../.local/state/dogos/barra/volumen-0.svg"); }
 #pulseaudio.n1 { background-image: url("../../.local/state/dogos/barra/volumen-1.svg"); }
 #pulseaudio.n2 { background-image: url("../../.local/state/dogos/barra/volumen-2.svg"); }
 #pulseaudio.n3 { background-image: url("../../.local/state/dogos/barra/volumen-3.svg"); }
+#pulseaudio.n4 { background-image: url("../../.local/state/dogos/barra/volumen-4.svg"); }
+#pulseaudio.n5 { background-image: url("../../.local/state/dogos/barra/volumen-5.svg"); }
 #pulseaudio.muted { background-image: url("../../.local/state/dogos/barra/volumen-no.svg"); }
 
 /* ---- Batería: hueso con carne de 32x24 y el número a 8 px */
-#battery { background-size: 32px 24px; background-position: 0 4px; padding-left: 40px; min-width: 16px; }
+#battery { background-size: 32px 24px; background-position: 0 4px; padding-left: 40px; min-width: 24px; }
 #battery.critical { background-image: url("../../.local/state/dogos/barra/carne-0.svg"); }
 #battery.charging.critical { background-image: url("../../.local/state/dogos/barra/carne-0-carga.svg"); }
 #battery.warning { background-image: url("../../.local/state/dogos/barra/carne-1.svg"); }
