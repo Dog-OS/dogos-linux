@@ -64,7 +64,7 @@ function rasgosPerfil(b, x, y, baja = 0, dormida = false) {
 
 const POSES = {
   // Echada de lado, relajada, con las patas recogidas junto al cuerpo
-  echada() {
+  echada(despierta) {
     const g = new P.Buf(58 * K, 20 * K);
     parte(g, [cap(47, 11, 52, 11.6, 2.6, 2.2), cap(52, 11.8, 56, 14.4, 2.2, 0.9), ...flecos([[50, 13, 2.4, 2.4], [53, 13.4, 2, 2.2]])], { tono: [0.36, 0.98], dir: 0.3, largo: 4, s: 21 });
     parte(g, [cap(27, 11.6, 20, 13.8, 2, 1.4), cap(20, 14, 16, 15, 1.4, 1.2)], { tono: [0.1, 0.66], dir: 2.8, s: 22 }); // patas de abajo
@@ -73,12 +73,12 @@ const POSES = {
     parte(g, [cap(25.6, 13, 18, 16, 2.4, 1.6), cap(18, 16.2, 12.6, 17.4, 1.6, 1.4), ...flecos([[24, 15, 0.8, 2]])], { tono: [0.5, 1.06], dir: 2.7, s: 25 });
     parte(g, [cap(41, 13.4, 46, 16.4, 3.2, 1.8), cap(46, 16.8, 50.6, 17.8, 1.6, 1.4), ...flecos([[40, 15.6, -0.6, 2]])], { tono: [0.5, 1.06], dir: 0.5, s: 26 });
     parte(g, [cap(23, 9.8, 19.4, 11, 5.2, 4.6), ...flecos([[21, 14.4, -0.6, 2], [18.4, 6.8, -1.4, -1.2]])], { tono: [0.46, 1.05], dir: 2, largo: 3.2, s: 27 });
-    perfil(g, 14.6, 11.2, { baja: 1.2, s: 28 }); const b = reducir(g); rasgosPerfil(b, 14, 11, 1, true);
+    perfil(g, 14.6, 11.2, { baja: 1.2, s: 28 }); const b = reducir(g); rasgosPerfil(b, 14, 11, 1, !despierta);
     sobre(b, [[31, 12, "#f0d9cf"], [32, 12, "#ecc9bf"], [33, 12, "#ecc9bf"], [34, 12, "#ecc9bf"], [35, 12, "#f0d9cf"], [32, 13, "#ecc9bf"], [33, 13, "#e3b9ae"], [34, 13, "#e3b9ae"], [35, 13, "#ecc9bf"], [33, 14, "#ecc9bf"], [34, 14, "#ecc9bf"], [12, 18, B(1)], [15, 17, M(6)], [51, 18, B(1)], [48, 17, M(6)]]);
     tapar(b); monoLado(b, 18, 6); return b;
   },
   // Tendida: dormida de lado, con las cuatro patas estiradas y la barriga al aire
-  tendida() {
+  tendida(despierta) {
     const g = new P.Buf(56 * K, 25 * K);
     parte(g, [cap(47, 8.6, 52, 7.6, 2.6, 2), cap(52, 7.8, 54.4, 10, 2, 0.9), ...flecos([[49, 9.6, 1.6, 2.8], [51.6, 9.4, 1.6, 2.8]])], { tono: [0.36, 0.98], dir: 0.4, largo: 4, s: 21 });
     parte(g, [cap(27, 14, 22, 20, 2, 1.4), cap(22, 20.4, 20.6, 22.4, 1.4, 1.2)], { tono: [0.12, 0.72], dir: 2, s: 22 }); // patas de abajo
@@ -87,23 +87,23 @@ const POSES = {
     parte(g, [cap(25, 14, 17.6, 18.6, 2.4, 1.6), cap(17.6, 18.8, 14.6, 20.4, 1.6, 1.3), ...flecos([[23.4, 16, 0.6, 2.4], [21, 17.4, 0.6, 2]])], { tono: [0.5, 1.06], dir: 2.4, s: 25 });
     parte(g, [cap(43.4, 13, 40.4, 18.4, 3.2, 1.8), cap(40.4, 19, 38.4, 21.2, 1.6, 1.3), ...flecos([[44.6, 15, 0.4, 2.8], [43, 17, 0.4, 2.2]])], { tono: [0.5, 1.06], dir: 2, s: 26 });
     parte(g, [cap(23, 10.4, 19.4, 11.6, 5.2, 4.4), ...flecos([[20, 15, -0.4, 2.4], [22.4, 15.2, 0.2, 2.2]])], { tono: [0.46, 1.05], dir: 2, largo: 3.2, s: 27 });
-    perfil(g, 15.4, 12, { baja: 0.4, s: 28 }); const b = reducir(g); rasgosPerfil(b, 15, 12, 0, true);
+    perfil(g, 15.4, 12, { baja: 0.4, s: 28 }); const b = reducir(g); rasgosPerfil(b, 15, 12, 0, !despierta);
     sobre(b, [[33, 14, PIEL[0]], [34, 14, PIEL[0]], [35, 14, PIEL[1]], [34, 15, PIEL[1]], [35, 15, PIEL[1]], [36, 14, PIEL[0]], [15, 21, B(1)], [17, 20, M(6)], [38, 22, B(1)], [21, 23, B(0)], [48, 23, B(0)]]);
     tapar(b); monoLado(b, 19, 7); return b;
   },
   // Hecha una rosca, tapada con su propia cola
-  rosca() {
+  rosca(despierta) {
     const g = new P.Buf(44 * K, 27 * K);
     parte(g, [ell(22, 13, 16.4, 9.6), ell(12.5, 15.2, 9, 8.4), ...flecos([[7, 8.4, -1.8, 1.4], [5, 12, -1.6, 2], [14, 5, -2, -0.4]])], { manchas: [[20, 7, 7.4, 6], [34, 10, 6, 7]], huecos: [[27.4, 5, 1.8, 5, 0.3]], tono: [0.26, 0.98], dir: 0.5, largo: 3.6, s: 41 });
     parte(g, [ell(31.5, 16.4, 8, 7)], { manchas: [[36, 13, 4, 5]], tono: [0.36, 1.02], dir: 1.1, largo: 3.4, s: 42 });
     parte(g, [cap(38.4, 18.6, 32, 22.8, 2.6, 2.9), cap(32, 22.8, 21, 23.6, 2.9, 1.4), ...flecos([[33, 21, -2.6, -1.6], [28, 21.6, -2.6, -1.2], [24, 22.4, -3, -0.6]])], { tono: [0.44, 1.06], dir: 3, largo: 4, s: 43 });
     parte(g, [ell(10.6, 14.4, 6, 5.8)], { tono: [0.4, 1.02], dir: 1, largo: 3.2, s: 44 });
     const h = new P.Buf(g.w, g.h); perfil(h, 30, 15.4, { baja: 1.8, s: 45 }); for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { const c = h.get(g.w - 1 - x, y); if (c >>> 24) g.pset(x, y, c); }
-    const b = reducir(g), m = new P.Buf(44, 27); for (let y = 0; y < 27; y++) for (let x = 0; x < 44; x++) m.pset(x, y, b.get(43 - x, y)); rasgosPerfil(m, 30, 15, 2, true);
+    const b = reducir(g), m = new P.Buf(44, 27); for (let y = 0; y < 27; y++) for (let x = 0; x < 44; x++) m.pset(x, y, b.get(43 - x, y)); rasgosPerfil(m, 30, 15, 2, !despierta);
     monoLado(m, 34, 10); for (let y = 0; y < 27; y++) for (let x = 0; x < 44; x++) b.pset(x, y, m.get(43 - x, y)); return b;
   },
   // De frente, echada y sonriendo, con sus lazos
-  contenta() {
+  contenta(_, descansa, despierta) {
     const g = new P.Buf(37 * K, 29 * K);
     parte(g, [cap(30, 13, 33.6, 9.6, 2.2, 1.9), ...flecos([[33, 9.4, 2.2, 2.6], [31.6, 11.4, 2.8, 2.4], [33.6, 8.6, 1.2, -2]])], { tono: [0.4, 1], dir: 1, s: 60 }); // cola
     parte(g, [ell(23.4, 14.6, 9, 8.4)], { manchas: [[24.4, 9, 7.6, 5.6], [31, 16, 3, 4]], tono: [0.26, 0.9], dir: 0.7, largo: 3.2, s: 61 });
@@ -111,9 +111,11 @@ const POSES = {
     parte(g, [cap(9.8, 20.4, 8.4, 24, 2.7, 2.3), cap(8.2, 25, 8, 25.8, 2.5, 2.2)], { tono: [0.54, 1.08], dir: 1.7, s: 63 });
     parte(g, [cap(22.2, 20.4, 23.6, 24, 2.7, 2.3), cap(23.8, 25, 24, 25.8, 2.5, 2.2)], { tono: [0.42, 1.02], dir: 1.4, s: 64 });
     parte(g, [ell(16, 16, 5.6, 5), ...flecos([[12.6, 18.6, -0.2, 3], [15, 19.8, 0, 3], [17.4, 19.8, 0, 3], [19.6, 18.6, 0.2, 3]])], { tono: [0.52, 1.06], dir: 1.57, largo: 3.4, s: 65 }); // pechera
-    deFrente(g, 16, 9.4, { s: 70 }); const b = reducir(g); rasgosFrente(b, 16, 9, { lengua: true }); mono(b, 9, 3); mono(b, 23, 3);
+    deFrente(g, 16, 9.4, { s: 70 }); const b = reducir(g); rasgosFrente(b, 16, 9, descansa ? { ojos: despierta ? "abiertos" : "cerrados" } : { lengua: true }); mono(b, 9, 3); mono(b, 23, 3);
     sobre(b, [[7, 27, B(1)], [9, 27, B(1)], [23, 27, B(1)], [25, 27, B(1)], [8, 23, M(6)], [24, 23, M(6)], [9, 25, M(6)], [23, 25, B(3)]]); return b;
   },
+  // La misma, sin la lengua: dormida, para la pantalla de bloqueo
+  descansa(despierta) { return POSES.contenta(true, true, despierta); },
 };
 // Al respirar, el lomo sube un píxel, como el de Toby. Despierta, menea la cola y recoge un poco la lengua
 const LOMO = { echada: [24, 46, 9], tendida: [24, 46, 9], rosca: [12, 36, 9] };
@@ -127,5 +129,6 @@ function inspirar(s, nombre) {
   return b;
 }
 const hecho = {};
-module.exports = (nombre, aire = false) => { const s = (hecho[nombre] ??= POSES[nombre]()); return aire ? (hecho[nombre + "+"] ??= inspirar(s, nombre)) : s; };
+// "rosca" duerme; "rosca-despierto" es la misma postura con los ojos abiertos
+module.exports = (nombre, aire = false) => { const [pose, ojos] = nombre.split("-"), s = (hecho[nombre] ??= POSES[pose](!!ojos)); return aire ? (hecho[nombre + "+"] ??= inspirar(s, pose)) : s; };
 module.exports.POSES = Object.keys(POSES);

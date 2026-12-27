@@ -1,0 +1,25 @@
+/* DogOs · pestañas y barras de Firefox con los colores de la estación. Lo escribe dogos-tema */
+:root {
+  --toolbox-background-color: #@fondo@ !important;
+  --toolbox-background-color-inactive: #@fondo@ !important;
+  --toolbox-text-color: #@texto@ !important;
+  --toolbox-text-color-inactive: #@apagado@ !important;
+  --toolbar-background-color: #@superficie@ !important;
+  --toolbar-text-color: #@texto@ !important;
+  --tab-background-color-selected: #@superficie@ !important;
+  --tab-text-color-selected: #@texto@ !important;
+  --tab-loading-fill: #@acento@ !important;
+  --toolbar-field-background-color: #@fondo*0.6+superficie*0.4@ !important;
+  --toolbar-field-background-color-focus: #@fondo@ !important;
+  --toolbar-field-text-color: #@texto@ !important;
+  --toolbar-field-text-color-focus: #@texto@ !important;
+  --panel-background-color: #@fondo@ !important;
+  --panel-text-color: #@texto@ !important;
+  --panel-border-color: #@superficie@ !important;
+  --color-accent-primary: #@acento@ !important;
+  --color-accent-primary-hover: #@acento*0.85+texto*0.15@ !important;
+  --focus-outline-color: #@acento@ !important;
+  --link-color: #@acento@ !important;
+}
+/* La pestaña en uso, con la misma raya que el resto del escritorio */
+.tab-background[selected] { box-shadow: inset 0 2px 0 #@acento@ !important; outline: none !important; }

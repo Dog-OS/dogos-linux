@@ -1,0 +1,28 @@
+/* DogOs · el paisaje al abrir una pestaña. Lo escribe dogos-tema */
+@-moz-document url("about:home"), url("about:newtab") {
+  :root, body {
+    --newtab-primary-action-background: #@acento@ !important;
+    --newtab-primary-element-text-color: #@fondo@ !important;
+    --newtab-background-color-secondary: #@fondo@ !important;
+    --newtab-text-primary-color: #@texto@ !important;
+    --color-accent-primary: #@acento@ !important;
+    --button-background-color-primary: #@acento@ !important;
+    --button-text-color-primary: #@fondo@ !important;
+  }
+  /* 384x216 celdas en 1536 píxeles lógicos: 5 de pantalla por celda, como el fondo del escritorio */
+  body {
+    background: url("dogos-fondo.png") center bottom / max(100%, 1536px) auto no-repeat fixed !important;
+    image-rendering: pixelated !important;
+  }
+  /* Los nombres de los accesos caen sobre flores o nieve: un fondo oscuro los hace legibles */
+  .top-site-outer .title .title-label {
+    width: fit-content !important;
+    margin-inline: auto !important;
+    padding: 1px 2px !important;
+    border-radius: 4px !important;
+    background: #@fondo@d9 !important;
+    color: #@texto@ !important;
+  }
+  /* La palabra "Firefox" es blanca: sobre la nieve se perdía */
+  .logo-and-wordmark .wordmark { filter: drop-shadow(0 0 2px #@fondo@) drop-shadow(0 0 5px #@fondo@) !important; }
+}

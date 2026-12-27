@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "DogOs",
+  "version": "1.0",
+  "description": "Los colores y el paisaje de la estación. Lo escribe dogos-tema",
+  "theme": {
+    "images": { "theme_ntp_background": { "100": "fondo-1.png", "200": "fondo-2.png" } },
+    "colors": {
+      "frame": "#@fondo@",
+      "frame_inactive": "#@fondo@",
+      "toolbar": "#@superficie@",
+      "toolbar_text": "#@texto@",
+      "toolbar_button_icon": "#@acento@",
+      "tab_text": "#@texto@",
+      "tab_background_text": "#@apagado@",
+      "background_tab": "#@fondo*0.6+superficie*0.4@",
+      "bookmark_text": "#@texto@",
+      "omnibox_background": "#@fondo@",
+      "omnibox_text": "#@texto@",
+      "button_background": "#@superficie@",
+      "ntp_background": "#@fondo@",
+      "ntp_text": "#@texto@",
+      "ntp_link": "#@acento@"
+    },
+    "properties": { "ntp_background_alignment": "bottom", "ntp_background_repeat": "no-repeat", "ntp_logo_alternate": 1 }
+  }
+}

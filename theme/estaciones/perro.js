@@ -42,9 +42,9 @@ function cabeza(g, x, y, { baja = 0, s = 1, d = 1, tono = cara } = {}) {
   parte(g, [c(-6.3, 3.6 + baja, -5.6, 6 + baja, 2.1, 1.4), c(-3.8, 3.6 + baja, -3, 5.6 + baja, 2, 1.2)], [0.46, 0.98], { dir: a(1.75), largo: 2, s: s + 2 }); // barba
   parte(g, [c(1.6, -2.3, 3, 0.8, 1.7, 2), c(3, 0.8, 2.2, 3, 1.9, 1)], negro, { dir: a(1.4), s: s + 3 }); // oreja doblada, cae hacia la mejilla
 }
-function rasgos(b, x, y, baja = 0, d = 1) { // ceja tupida, párpado cerrado, trufa y boca
+function rasgos(b, x, y, baja = 0, d = 1, despierto = false) { // ceja tupida, ojo, trufa y boca
   x = Math.round(x); y = Math.round(y); const p = (l) => pon(b, l.map(([i, j, c]) => [x + d * i, y + j, c]));
-  p([[-3, 0, 0], [-2, 1, 0], [-1, 1, 0], [0, 0, 0], [-2, 0, 3], [-1, 0, 3], [-1, -1, 4], [0, -1, 4]]);
+  p(despierto ? [[-2, 0, "#e8eef4"], [-1, 0, 0], [-2, 1, 0], [-1, 1, "#3b2618"], [-3, 0, 6], [0, 0, 6], [0, 1, 5], [-1, -1, 4], [0, -1, 4]] : [[-3, 0, 0], [-2, 1, 0], [-1, 1, 0], [0, 0, 0], [-2, 0, 3], [-1, 0, 3], [-1, -1, 4], [0, -1, 4]]);
   p([[-5, 0, 8], [-4, -1, 8], [-3, -2, 7], [-2, -2, 8], [-1, -2, 6], [-5, -1, 7], [-4, -2, 6], [-6, 1, 7], [-4, 0, 6]]);
   const n = 1 + baja; p([[-9, n - 1, 1], [-8, n - 1, 2], [-9, n, 0], [-8, n, 0], [-9, n + 1, 0], [-8, n + 1, 1], [-7, n + 2, 1], [-6, n + 3, 1], [-5, n + 3, 2]]);
   p([[-7, n, "#594f40"], [-6, n - 1, "#594f40"], [-6, n + 1, "#6b6152"], [-5, n + 1, "#594f40"]]);
@@ -52,7 +52,7 @@ function rasgos(b, x, y, baja = 0, d = 1) { // ceja tupida, párpado cerrado, tr
 
 const POSES = {
   // Verano: tendido boca abajo, patas estiradas y barbilla en la toalla
-  estirado() {
+  estirado(despierto) {
     const g = new P.Buf(48 * K, 20 * K);
     parte(g, [cap(37, 14, 45, 17, 2, 1.3)], claro, { dir: 0.3, s: 3 });
     parte(g, [cap(39, 8.5, 42.6, 5.4, 1.3, 0.9)], [0.1, 0.7], { dir: -0.8, s: 4 });
@@ -63,10 +63,10 @@ const POSES = {
     parte(g, [cap(18, 9.6, 13.5, 9.6, 4.6, 4)], [0.08, 0.7], { dir: 2.9, s: 9 });
     parte(g, [cap(16, 13, 9.5, 15.6, 2.6, 1.6)], [0, 0.4], { dir: 2.9, s: 10 });
     cabeza(g, 12, 9, { baja: 2, s: 11 });
-    const b = reducir(g); rasgos(b, 12, 9, 2); pon(b, [[19, 6, "#3a5c98"], [19, 7, "#3a5c98"], [20, 8, "#263e70"], [20, 9, "#263e70"], [20, 10, "#3a5c98"], [21, 11, "#263e70"], [21, 12, "#263e70"]]); return b;
+    const b = reducir(g); rasgos(b, 12, 9, 2, 1, despierto); pon(b, [[19, 6, "#3a5c98"], [19, 7, "#3a5c98"], [20, 8, "#263e70"], [20, 9, "#263e70"], [20, 10, "#3a5c98"], [21, 11, "#263e70"], [21, 12, "#263e70"]]); return b;
   },
   // Primavera: hecho una rosca, con el hocico sobre las patas traseras (como en su foto)
-  rosca(jersey) {
+  rosca(despierto, jersey) {
     const g = new P.Buf(41 * K, 24 * K);
     parte(g, [ell(20, 11.6, 15, 8.8), ell(11.5, 13.4, 8.6, 8)], [0.03, 0.64], { dir: 0.25, s: 61 });
     if (jersey) { // las franjas del punto giran con el lomo, desde el centro de la rosca
@@ -79,10 +79,10 @@ const POSES = {
     parte(g, [cap(29, 20.2, 19, 21.2, 1.9, 1.6)], claro, { dir: 3, s: 65 });
     parte(g, [ell(10.6, 13, 5.6, 5.4)], [0.06, 0.6], { dir: 0.9, s: 66 });
     cabeza(g, 13.4, 13.6, { baja: 1.6, s: 67, d: -1, tono: [0.34, 0.96] });
-    const b = reducir(g, jersey ? [...LANA, ...CREMA] : []); rasgos(b, 13, 14, 1, -1); if (!jersey) pon(b, [[11, 5, "#3a5c98"], [10, 6, "#3a5c98"], [9, 7, "#3a5c98"], [8, 8, "#263e70"], [7, 9, "#3a5c98"], [6, 10, "#263e70"], [6, 11, "#263e70"], [5, 12, "#263e70"]]); return b;
+    const b = reducir(g, jersey ? [...LANA, ...CREMA] : []); rasgos(b, 13, 14, 1, -1, despierto); if (!jersey) pon(b, [[11, 5, "#3a5c98"], [10, 6, "#3a5c98"], [9, 7, "#3a5c98"], [8, 8, "#263e70"], [7, 9, "#3a5c98"], [6, 10, "#263e70"], [6, 11, "#263e70"], [5, 12, "#263e70"]]); return b;
   },
   // Otoño: también en rosca, con su jersey de lana
-  abrigado() { return POSES.rosca(true); },
+  abrigado(despierto) { return POSES.rosca(despierto, true); },
   // De frente, asomado con la barbilla sobre las patas
   asomado(despierto) {
     const g = new P.Buf(25 * K, 20 * K);
@@ -111,6 +111,7 @@ function inspirar(s, nombre) {
   return b;
 }
 const hecho = {};
-module.exports = (nombre, aire = false) => { const s = (hecho[nombre] ??= POSES[nombre]()); return aire ? (hecho[nombre + "+"] ??= inspirar(s, nombre)) : s; };
+// "rosca" duerme; "rosca-despierto" es la misma postura con los ojos abiertos
+module.exports = (nombre, aire = false) => { const [pose, ojos] = nombre.split("-"), s = (hecho[nombre] ??= POSES[pose](!!ojos)); return aire ? (hecho[nombre + "+"] ??= inspirar(s, pose)) : s; };
 module.exports.POSES = Object.keys(POSES);
 module.exports.taller = { P, K, LUZ, hex, cap, ell, esc, reducirA }; // para dibujar otros perros igual: charlotte.js

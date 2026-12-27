@@ -81,9 +81,9 @@ function pinoNevado(b, o, nieve) {
 // en la fila y mide (y - hor) / ojo píxeles por metro. Todos los tamaños salen de aquí.
 const escala = (hor, ojo) => (y) => (y - hor) / ojo;
 // Movimiento. Sin animar vale lo de aquí y las escenas salen fijas. animar.js lo cambia:
-// `luz` hace temblar los faroles, `aire` dice qué perros están inspirando y `activo` pide a la escena que
+// `luz` hace temblar los faroles, `aire` dice qué perros están inspirando y `ojos`, para la pantalla de bloqueo, los pone a todos dormidos o despiertos y `activo` pide a la escena que
 // no pinte lo que se mueve y devuelva en `b.vivo` cómo pintarlo en cada fotograma.
-const mov = { activo: false, luz: 1, aire: {} };
+const mov = { activo: false, luz: 1, aire: {}, ojos: null };
 const perros = (quien) => ({ toby: quien === "toby" || quien === "dos", charlotte: quien === "charlotte" || quien === "dos" }); // del nombre de la escena
 const copia = (b) => { const c = new P.Buf(b.w, b.h); c.px.set(b.px); return c; };
 // Pasa a `b` los píxeles de `nuevo` que nada tapaba: los que siguen igual en `final` que en `antes`

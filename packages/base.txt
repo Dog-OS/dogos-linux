@@ -13,6 +13,7 @@ dunst
 efibootmgr
 fastfetch
 firefox
+firefox-i18n-es-es
 foot
 fuzzel
 fwupd

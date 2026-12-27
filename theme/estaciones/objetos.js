@@ -2,7 +2,8 @@
 // Todos reciben `t`, que convierte un color de día en el de la hora de la escena.
 const { P, W, H, hex, mov, fino, sombra } = require("./comun");
 const PERROS = { toby: require("./perro"), charlotte: require("./charlotte") };
-const sprite = (nombre, aire = {}) => { const [quien, pose] = nombre.split("/"); return PERROS[quien](pose, aire[quien]); }; // "charlotte/rosca"
+const DORMIDO = { contento: "asomado", contenta: "descansa" };
+const sprite = (nombre, aire = {}) => { let [quien, pose] = nombre.split("/"); if (mov.ojos) pose = (DORMIDO[pose] || pose) + (mov.ojos === "despiertos" ? "-despierto" : ""); return PERROS[quien](pose, aire[quien]); }; // "charlotte/rosca"
 const uno = (s) => hex(s)[0];
 
 // Pega el perro; `luz(x, y)` oscurece por zonas (p. ej. dentro de la caseta) y `ver` recorta
