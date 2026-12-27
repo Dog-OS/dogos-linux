@@ -1,5 +1,5 @@
 [Unit]
-Description=DogOs: aplica el tema elegido
+Description=DogOS: aplica el tema elegido
 After=graphical-session.target dogos-fondo.service
 Requisite=graphical-session.target
 

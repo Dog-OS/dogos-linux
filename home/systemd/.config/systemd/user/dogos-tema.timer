@@ -1,5 +1,5 @@
 [Unit]
-Description=DogOs: cambia entre día y noche
+Description=DogOS: cambia entre día y noche
 PartOf=graphical-session.target
 
 [Timer]

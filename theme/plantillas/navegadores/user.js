@@ -1,4 +1,4 @@
-// DogOs · ajustes de Firefox. Se aplican cada vez que se abre. Lo escribe dogos-tema
+// DogOS · ajustes de Firefox. Se aplican cada vez que se abre. Lo escribe dogos-tema
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);  // permite los colores propios
 user_pref("intl.locale.requested", "es-ES");                             // en español
 user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);  // sin accesos de anuncios

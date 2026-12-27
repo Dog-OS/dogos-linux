@@ -112,11 +112,11 @@ def vestir_programas(estacion, momento):
             escribir(datos / f"themes/{nombre}/gtk-{v}/{archivo}", (hechos / f"gtk-{v}.css").read_text())
     for clave, valor in {"color-scheme": "prefer-dark", "gtk-theme": nombre}.items():
         subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", clave, valor], check=False)
-    escribir(datos / "color-schemes/DogOs.colors", (hechos / "kde.colors").read_text())
+    escribir(datos / "color-schemes/DogOS.colors", (hechos / "kde.colors").read_text())
     # En kdeglobals escriben también los programas: solo se añade lo que falta
     kde = Path.home() / ".config/kdeglobals"
     puesto = kde.read_text() if kde.exists() else ""
-    for grupo, clave, valor in (("UiSettings", "ColorScheme", "DogOs"), ("Icons", "Theme", "dogos")):
+    for grupo, clave, valor in (("UiSettings", "ColorScheme", "DogOS"), ("Icons", "Theme", "dogos")):
         if f"\n{clave}={valor}\n" not in puesto:
             subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", grupo, "--key", clave, valor], check=False)
 

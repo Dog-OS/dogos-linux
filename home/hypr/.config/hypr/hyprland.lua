@@ -1,4 +1,4 @@
--- DogOs · Hyprland. Este archivo solo carga módulos; cada tema vive en modulos/.
+-- DogOS · Hyprland. Este archivo solo carga módulos; cada tema vive en modulos/.
 -- require("modulos.x") ejecuta modulos/x.lua (el punto separa carpetas).
 
 require("modulos.monitor")   -- pantalla y escala

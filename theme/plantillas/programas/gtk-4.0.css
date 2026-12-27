@@ -1,4 +1,4 @@
-/* DogOs · programas GTK4: igual que gtk-3.0.css */
+/* DogOS · programas GTK4: igual que gtk-3.0.css */
 @import url("file:///usr/share/themes/adw-gtk3-dark/gtk-4.0/gtk.css");
 @define-color accent_bg_color #@acento@;
 @define-color accent_fg_color #@fondo@;

@@ -1,6 +1,6 @@
 # Sin [Install] a propósito: lo arranca y lo para dogos-tema según el fondo elegido
 [Unit]
-Description=DogOs: para el fondo animado al desenchufar el cargador
+Description=DogOS: para el fondo animado al desenchufar el cargador
 PartOf=graphical-session.target
 After=graphical-session.target dogos-fondo.service
 Requisite=graphical-session.target

@@ -1,4 +1,4 @@
-/* DogOs · el paisaje al abrir una pestaña. Lo escribe dogos-tema */
+/* DogOS · el paisaje al abrir una pestaña. Lo escribe dogos-tema */
 @-moz-document url("about:home"), url("about:newtab") {
   :root, body {
     --newtab-primary-action-background: #@acento@ !important;

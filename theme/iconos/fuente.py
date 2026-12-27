@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Escribe la fuente «DogOs Huella»: un solo carácter, la huellita que tapa cada letra de la contraseña.
+"""Escribe la fuente «DogOS Huella»: un solo carácter, la huellita que tapa cada letra de la contraseña.
 
 hyprlock solo sabe repetir un carácter de texto. Con una fuente propia, cada celda del dibujo
 cae en píxeles enteros y el ancho es exacto: nada sale borroso ni cortado.
@@ -61,7 +61,7 @@ def tablas(filas):
 
     mapa = struct.pack(">HHHHHHH", 4, 32, 0, 4, 4, 1, 0) + struct.pack(">HHH", LETRA, 0xFFFF, 0)
     mapa += struct.pack(">6H", LETRA, 0xFFFF, (1 - LETRA) & 0xFFFF, 1, 0, 0)
-    textos = {1: "DogOs Huella", 2: "Regular", 3: "DogOs Huella 1.0", 4: "DogOs Huella", 5: "Version 1.0", 6: "DogOsHuella"}
+    textos = {1: "DogOS Huella", 2: "Regular", 3: "DogOS Huella 1.0", 4: "DogOS Huella", 5: "Version 1.0", 6: "DogOSHuella"}
     fichas, cadena = b"", b""
     for n, t in textos.items():
         t = t.encode("utf-16-be")
@@ -103,6 +103,6 @@ def fuente(filas):
 
 if __name__ == "__main__":
     raiz = Path(__file__).resolve().parents[2]
-    destino = Path(sys.argv[1]) if len(sys.argv) > 1 else raiz / "home/fuentes/.local/share/fonts/dogos/DogOsHuella.ttf"
+    destino = Path(sys.argv[1]) if len(sys.argv) > 1 else raiz / "home/fuentes/.local/share/fonts/dogos/DogOSHuella.ttf"
     destino.write_bytes(fuente(HUELLA.split()))
     print(destino)

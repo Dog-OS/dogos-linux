@@ -1,5 +1,5 @@
 [Unit]
-Description=DogOs: el perro de la barra espabila de vez en cuando
+Description=DogOS: el perro de la barra espabila de vez en cuando
 PartOf=graphical-session.target
 After=graphical-session.target waybar.service
 Requisite=graphical-session.target

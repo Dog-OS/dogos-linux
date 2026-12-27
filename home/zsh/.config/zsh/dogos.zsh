@@ -1,4 +1,4 @@
-# DogOs · línea de órdenes de ZSH, sin frameworks. La carga una línea al final de ~/.zshrc.
+# DogOS · línea de órdenes de ZSH, sin frameworks. La carga una línea al final de ~/.zshrc.
 #
 #   carpeta   git rama* ⟨dónde está⟩ ↑2   entorno
 #   huella ›  lo que escribes

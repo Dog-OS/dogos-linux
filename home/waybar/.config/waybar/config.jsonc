@@ -1,4 +1,4 @@
-// DogOs · Waybar: qué hace cada módulo. El orden, el alto y los espacios los pone el tipo de
+// DogOS · Waybar: qué hace cada módulo. El orden, el alto y los espacios los pone el tipo de
 // barra (theme/plantillas/tipos/), y los dibujos salen de theme/barra/dibujar.js.
 // "setsid -f" separa de la barra lo que se abre con un clic. Sin él, al cambiar de tema la barra
 // se recarga y cierra todo lo que abrió: el menú a medias, el control de volumen...

@@ -1,4 +1,4 @@
-// Las cuatro estaciones de DogOs, dibujadas con el núcleo de codixel (mankidev, MIT).
+// Las cuatro estaciones de DogOS, dibujadas con el núcleo de codixel (mankidev, MIT).
 // Uso: node escenas.js CARPETA [estacion-momento[-toby|-charlotte|-dos] ...]     p. ej. invierno-noche verano-dia-toby
 // Solo hace falta para volver a dibujar: el escritorio usa los PNG ya hechos.
 const { P, perros } = require("./comun");

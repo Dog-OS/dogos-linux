@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Saludo de DogOs: el perro del tema, en la postura de la estación, y los datos del equipo.
+# Saludo de DogOS: el perro del tema, en la postura de la estación, y los datos del equipo.
 set -euo pipefail
 estado="${XDG_STATE_HOME:-$HOME/.local/state}/dogos"
 carpeta="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"

@@ -4,7 +4,7 @@
   dogos-navegadores FONDO.png
 
 Los dos leen sus colores solo al abrirse: el cambio se ve la próxima vez que se abren.
-No toca marcadores, historial ni contraseñas, y respeta los archivos que no sean de DogOs.
+No toca marcadores, historial ni contraseñas, y respeta los archivos que no sean de DogOS.
 """
 import configparser
 import json
@@ -48,8 +48,8 @@ def firefox(fondo):
         return
     for archivo, sitio in {"user.js": "user.js", "userChrome.css": "chrome/userChrome.css", "userContent.css": "chrome/userContent.css"}.items():
         destino = perfil / sitio
-        if destino.exists() and "DogOs" not in destino.read_text(errors="replace")[:200]:
-            print(f"dogos-navegadores: no toco {destino}, no es de DogOs", file=sys.stderr)
+        if destino.exists() and "dogos" not in destino.read_text(errors="replace")[:200].lower():
+            print(f"dogos-navegadores: no toco {destino}, no es de DogOS", file=sys.stderr)
             continue
         poner(destino, (HECHOS / archivo).read_bytes())
     poner(perfil / "chrome/dogos-fondo.png", fondo.read_bytes())
@@ -75,7 +75,7 @@ def chromium(fondo):
     if not re.search(r"^--load-extension=", actuales, re.M):
         if actuales and not actuales.endswith("\n"):
             actuales += "\n"
-        poner(opciones, f"{actuales}# DogOs: colores y paisaje de la estación\n--load-extension={tema}\n".encode())
+        poner(opciones, f"{actuales}# DogOS: colores y paisaje de la estación\n--load-extension={tema}\n".encode())
 
 
 def main():

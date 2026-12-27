@@ -1,5 +1,5 @@
 [Unit]
-Description=DogOs: programa que pinta el fondo de pantalla
+Description=DogOS: programa que pinta el fondo de pantalla
 PartOf=graphical-session.target
 After=graphical-session.target
 Requisite=graphical-session.target

@@ -1,4 +1,4 @@
-/* DogOs · programas GTK3: la forma es de adw-gtk; los colores, de la estación */
+/* DogOS · programas GTK3: la forma es de adw-gtk; los colores, de la estación */
 @import url("file:///usr/share/themes/adw-gtk3-dark/gtk-3.0/gtk.css");
 @define-color accent_bg_color #@acento@;
 @define-color accent_fg_color #@fondo@;

@@ -1,4 +1,4 @@
-/* DogOs · Waybar. Colores, dibujos y tipo de barra los genera dogos-tema en ~/.local/state/dogos/
+/* DogOS · Waybar. Colores, dibujos y tipo de barra los genera dogos-tema en ~/.local/state/dogos/
    Todo mide múltiplos de 4 px: a escala 1,25 son píxeles enteros y los dibujos salen nítidos. */
 @import url("../../.local/state/dogos/colores.css");
 

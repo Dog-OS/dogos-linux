@@ -1,4 +1,4 @@
-/* DogOs · pestañas y barras de Firefox con los colores de la estación. Lo escribe dogos-tema */
+/* DogOS · pestañas y barras de Firefox con los colores de la estación. Lo escribe dogos-tema */
 :root {
   --toolbox-background-color: #@fondo@ !important;
   --toolbox-background-color-inactive: #@fondo@ !important;

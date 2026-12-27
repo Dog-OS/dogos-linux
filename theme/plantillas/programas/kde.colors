@@ -1,7 +1,7 @@
-# DogOs · esquema de color de los programas de KDE, como Dolphin
+# DogOS · esquema de color de los programas de KDE, como Dolphin
 [General]
-Name=DogOs
-ColorScheme=DogOs
+Name=DogOS
+ColorScheme=DogOS
 AccentColor=#@acento@
 
 [KDE]

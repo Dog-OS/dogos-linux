@@ -1,4 +1,4 @@
-// Toby, el perro de DogOs: mestizo de schnauzer, sal y pimienta, en cuatro posturas de descanso y una despierto.
+// Toby, el perro de DogOS: mestizo de schnauzer, sal y pimienta, en cuatro posturas de descanso y una despierto.
 // Se modela a 8x con volúmenes y mechones, y se reduce a su tamaño real en la escena
 // (unos 43 píxeles por metro). Los colores se midieron en fotos del perro de verdad.
 const P = require("../nucleo/pixel.js");

@@ -90,7 +90,7 @@ def cursor(tema, nombre):
     colores = {k: 0xFF000000 | int(v[1:], 16) for k, v in tonos.items()}
     (tema / "cursors").mkdir()
     (tema / "hyprcursors").mkdir()
-    (tema / "manifest.hl").write_text(f"name = {nombre}\ndescription = El cursor de DogOs\nversion = 1.0\ncursors_directory = hyprcursors\n")
+    (tema / "manifest.hl").write_text(f"name = {nombre}\ndescription = El cursor de DogOS\nversion = 1.0\ncursors_directory = hyprcursors\n")
     for forma in datos["formas"].values():
         primero, *otros = forma["nombres"]
         (tema / "cursors" / primero).write_bytes(xcursor(forma, colores))
@@ -112,7 +112,7 @@ def main():
             carpetas(nuevo)
             cursor(nuevo, nombre)
             (nuevo / "index.theme").write_text(
-                f"[Icon Theme]\nName={nombre}\nComment=Carpetas y cursor de DogOs\nInherits=breeze-dark,Adwaita,hicolor\nDirectories=places/22,places/24,places/escalable\n\n"
+                f"[Icon Theme]\nName={nombre}\nComment=Carpetas y cursor de DogOS\nInherits=breeze-dark,Adwaita,hicolor\nDirectories=places/22,places/24,places/escalable\n\n"
                 "[places/22]\nSize=22\nContext=Places\nType=Fixed\n\n[places/24]\nSize=24\nContext=Places\nType=Fixed\n\n"
                 "[places/escalable]\nSize=48\nMinSize=8\nMaxSize=512\nContext=Places\nType=Scalable\n")
             (nuevo / "origen").write_bytes(origen)

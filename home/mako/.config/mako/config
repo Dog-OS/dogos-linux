@@ -1,4 +1,4 @@
-# Notificaciones de DogOs. Aquí va cómo se comportan; los colores los pone dogos-tema.
+# Notificaciones de DogOS. Aquí va cómo se comportan; los colores los pone dogos-tema.
 include=~/.local/state/dogos/mako.ini
 
 # ---- Caja con borde, bajo la barra y a la derecha

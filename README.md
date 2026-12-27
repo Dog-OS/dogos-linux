@@ -1,1 +1,1 @@
-# DogOs Linux 🐕
+# DogOS Linux 🐕

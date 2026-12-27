@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "DogOs",
+  "name": "DogOS",
   "version": "1.0",
   "description": "Los colores y el paisaje de la estación. Lo escribe dogos-tema",
   "theme": {
