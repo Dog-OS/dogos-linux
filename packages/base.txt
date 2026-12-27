@@ -37,7 +37,6 @@ libnotify
 libva-intel-driver
 libva-utils
 libvpl
-linux
 linux-firmware
 linux-firmware-liquidio
 linux-lts
