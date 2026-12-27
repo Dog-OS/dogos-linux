@@ -1,0 +1,17 @@
+/* DogOs · menú de apps por categorías. Colores provisionales (Fase 5). */
+* { font-family: "Noto Sans Mono"; border-radius: 0; }
+
+window { background-color: rgba(26, 27, 38, 0.96); color: #c0caf5; }
+
+entry {
+  background-color: #24283b;
+  color: #c0caf5;
+  border: 2px solid #565f89;
+}
+entry:focus { border-color: #e0af68; }
+
+button, image { background: none; border: none; box-shadow: none; color: #c0caf5; }
+button:hover, button:focus { background-color: #414868; }
+
+#category-button { margin: 0 6px; padding: 4px 10px; }
+#category-button:hover { background-color: #e0af68; color: #1a1b26; }

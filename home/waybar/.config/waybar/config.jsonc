@@ -1,4 +1,4 @@
-// DogOs · Waybar: barra mínima. La Fase 4 añadirá perros, clima y menú de apps.
+// DogOs · Waybar. Los sprites y la paleta definitivos llegan en la Fase 5.
 {
   "layer": "top",        // por encima de las ventanas normales
   "position": "top",
@@ -6,13 +6,34 @@
   "spacing": 0,          // la separación se controla en style.css
   "reload_style_on_change": true,
 
-  "modules-left":   ["hyprland/workspaces", "hyprland/window"],
-  "modules-center": ["clock"],
+  "modules-left":   ["custom/menu", "hyprland/workspaces", "hyprland/workspaces#apps", "hyprland/window"],
+  "modules-center": ["clock", "custom/clima"],
   "modules-right":  ["tray", "network", "pulseaudio", "backlight", "hyprland/language", "battery"],
 
+  "custom/menu": {
+    "format": "🐶",
+    "tooltip-format": "Aplicaciones",
+    // -wm uwsm: abre cada app como unidad de systemd. -nofs: sin búsqueda de archivos.
+    "on-click": "nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7"
+  },
+
   "hyprland/workspaces": {
-    "format": "{id}",
+    "format": "{icon}",
+    "format-icons": { "active": "🐕" },   // el activo es un perro; los demás, su número
     "persistent-workspaces": { "*": 5 }   // muestra siempre del 1 al 5
+  },
+
+  // Segunda copia del módulo: solo el escritorio activo, con un icono por ventana
+  "hyprland/workspaces#apps": {
+    "active-only": true,
+    "format": "{windows}",
+    "workspace-taskbar": {
+      "enable": true,
+      "update-active-window": true,
+      "format": "{icon}",
+      "icon-size": 18,
+      "on-click-window": "hyprctl dispatch 'hl.dsp.focus({ window = \"address:{address}\" })'"
+    }
   },
 
   "hyprland/window": {
@@ -23,6 +44,14 @@
   "clock": {
     "format": "{:%H:%M   %d/%m}",
     "tooltip-format": "<tt>{calendar}</tt>"   // calendario al pasar el ratón
+  },
+
+  "custom/clima": {
+    "exec": "$HOME/.local/bin/dogos-weather",
+    "return-type": "json",
+    "interval": 900,   // segundos: 15 minutos
+    "signal": 8,       // se actualiza al momento cuando eliges ciudad
+    "on-click": "$HOME/.local/bin/dogos-weather elegir"
   },
 
   "tray": {

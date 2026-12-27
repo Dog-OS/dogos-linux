@@ -16,9 +16,36 @@
 window#waybar { background: @fondo; color: @texto; }
 
 #workspaces button { padding: 0 8px; color: @texto; }
+#workspaces button:hover { box-shadow: none; text-shadow: none; background-color: @apagado; }
 #workspaces button.empty { color: @apagado; }
 #workspaces button.active { background: @acento; color: @fondo; }
 #workspaces button.urgent { background: @alerta; color: @fondo; }
+
+/* Casetas con el número dentro; el activo no lleva caseta: ahí está el perro.
+   Para volver a los números solos, borra este bloque. */
+#workspaces:not(.apps) button:not(.active) {
+  background-image: url("sprites/caseta.svg");
+  background-size: 28px 28px;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-width: 28px;
+  padding: 6px 2px 0 2px;   /* baja el número al hueco de la caseta */
+  font-size: 11px;
+  color: @texto;
+}
+
+/* Escritorio con ventanas: número destacado */
+#workspaces:not(.apps) button:not(.active):not(.empty) { color: @acento; font-weight: bold; }
+
+/* Apps abiertas del escritorio actual */
+#workspaces.apps button, #workspaces.apps button.active { background: none; padding: 0 4px; }
+#workspaces.apps .taskbar-window { padding: 0 4px; border-bottom: 2px solid transparent; }
+#workspaces.apps .taskbar-window.active { border-bottom-color: @acento; }
+
+#custom-menu { padding: 0 10px; font-size: 16px; }
+#custom-menu:hover { background: @apagado; }
+#custom-clima { padding: 0 12px; }
+#custom-clima.sin-datos { color: @apagado; }
 
 #window { padding: 0 12px; color: @apagado; }
 
