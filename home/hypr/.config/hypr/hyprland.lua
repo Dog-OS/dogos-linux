@@ -6,6 +6,7 @@ require("modulos.entorno")   -- variables de entorno
 require("modulos.entrada")   -- teclado, touchpad y gestos
 require("modulos.aspecto")   -- bordes, espacios, animaciones y layout
 require("modulos.reglas")    -- reglas de ventanas
+require("modulos.mover")     -- mover ventanas y grupos
 require("modulos.atajos")    -- atajos de teclado
 
 -- Ajustes propios de este equipo. Es opcional y Git lo ignora.

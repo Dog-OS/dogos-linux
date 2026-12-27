@@ -22,11 +22,12 @@ hl.config({
 
     dwindle = { preserve_split = true },  -- mantiene la dirección de cada división
 
-    -- Pestañas de las ventanas agrupadas
+    -- Grupos en turquesa, también con una sola ventana: donde veas este color y una
+    -- barra de título, las ventanas nuevas entran como pestañas.
     group = {
         col = {
-            border_active   = "rgba(e0af68ff)",
-            border_inactive = "rgba(565f89ff)",
+            border_active   = "rgba(73dacaff)",
+            border_inactive = "rgba(3b7a72ff)",
         },
         groupbar = {
             font_family      = "Noto Sans Mono",
@@ -41,8 +42,8 @@ hl.config({
             text_color          = "rgba(1a1b26ff)",
             text_color_inactive = "rgba(c0caf5ff)",
             col = {
-                active   = "rgba(e0af68ff)",
-                inactive = "rgba(414868ff)",
+                active   = "rgba(73dacaff)",
+                inactive = "rgba(2b4f4cff)",
             },
         },
     },

@@ -3,7 +3,7 @@ local mod = "SUPER"
 
 -- Funciones propias. La tabla es global para poder llamarlas también desde fuera:
 --   hyprctl eval 'dogos.lado("d")'
-dogos = {}
+dogos = dogos or {}
 
 -- "uwsm app --" abre cada programa como unidad de systemd, separado de Hyprland.
 local function abrir(tecla, programa)
@@ -79,8 +79,6 @@ end
 
 ---- Grupos: varias ventanas en el mismo sitio, como pestañas ----
 hl.bind(mod .. " + G",           hl.dsp.group.toggle())
--- Las flechas recorren las pestañas; esto cambia la activa de sitio. Al final, da la vuelta.
-hl.bind(mod .. " + SHIFT + Tab", hl.dsp.group.move_window({ forward = true }))
 
 -- Títulos en fila (pestañas) o en columna (apilados). Afecta a todos los grupos.
 function dogos.alternar_titulos()
@@ -92,11 +90,11 @@ end
 
 hl.bind(mod .. " + T", dogos.alternar_titulos)
 
----- Flechas: enfocar. Con SHIFT: mover ----
+---- Flechas: enfocar. Con SHIFT: mover la ventana. Con CTRL: mover el grupo entero ----
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(mod .. " + " .. dir, hl.dsp.focus({ direction = dir }))
-    -- group_aware: al mover contra un grupo, la ventana entra o sale de él
-    hl.bind(mod .. " + SHIFT + " .. dir, hl.dsp.window.move({ direction = dir, group_aware = true }))
+    hl.bind(mod .. " + SHIFT + " .. dir, function() dogos.mover(dir) end)
+    hl.bind(mod .. " + CTRL + " .. dir,  function() dogos.mover_grupo(dir) end)
 end
 
 ---- Escritorios del 1 al 10 (la tecla 0 es el 10). Con SHIFT: llevar la ventana ----
