@@ -8,6 +8,7 @@ Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
   toby / paisaje    con el perro o solo naturaleza
   auto              de día de 7 a 19 y de noche el resto, según la hora real
   calle, islas...   tipo de barra: entera con casetas, en tres bloques o fina
+  menu              elegir con el ratón o el teclado (clic en el cielo de la barra)
   sin nada          enseña lo elegido
 systemd usa además: "aplicar" (al entrar, a las 7 y a las 19) y "colores" (antes de la barra).
 """
@@ -82,6 +83,30 @@ def generar(estacion, momento, barra):
     return any([escribir(ESTADO / nombre, texto) for nombre, texto in hechas.items()])
 
 
+MENU = {
+    "primavera": "Primavera", "verano": "Verano", "otono": "Otoño", "invierno": "Invierno",
+    "auto": "Día o noche según la hora", "dia": "Siempre de día", "noche": "Siempre de noche",
+    "animado": "Fondo animado", "fijo": "Fondo fijo", "toby": "Con Toby", "paisaje": "Solo paisaje",
+    "calle": "Barra calle", "islas": "Barra islas", "minima": "Barra mínima",
+}
+
+
+def menu(e, momento):
+    """Enseña las opciones con fuzzel y devuelve la palabra elegida, o None al cancelar."""
+    # Si ya hay un menú abierto, pulsar otra vez lo cierra
+    if subprocess.run(["pkill", "-x", "fuzzel"]).returncode == 0:
+        return None
+    sufijo = "-toby" if e["tema"] == "toby" else ""
+    lineas = []
+    for palabra, texto in MENU.items():
+        marca = "●" if palabra in e.values() else "  "
+        muestra = TEMA / f"fondos/{palabra}-{momento}{sufijo}.png"  # solo las estaciones tienen miniatura
+        lineas.append(f"{marca} {texto}" + (f"\0icon\x1f{muestra}" if muestra.exists() else ""))
+    hecho = subprocess.run(["fuzzel", "--dmenu", "--index", "--only-match", "--width=36", f"--lines={len(MENU)}", "--prompt=Tema: "],
+                           input="\n".join(lineas), capture_output=True, text=True)
+    return list(MENU)[int(hecho.stdout)] if hecho.returncode == 0 and hecho.stdout.strip().isdigit() else None
+
+
 def poner_fondo(imagen, *transicion):
     # Los dibujos miden 384x216: "Nearest" los amplía x5 con píxeles limpios
     subprocess.run(["awww", "img", str(imagen), "--resize", "crop", "--filter", "Nearest", *transicion], check=True)
@@ -108,17 +133,26 @@ def animacion(escena):
     return hecha
 
 
+def momento_real(e):
+    if e["momento"] != "auto":
+        return e["momento"]
+    return "dia" if 7 <= time.localtime().tm_hour < 19 else "noche"
+
+
 def main():
     pedido, e = sys.argv[1:], leer_eleccion()
     orden = pedido[0] if len(pedido) == 1 and pedido[0] in ("aplicar", "colores") else None
+    if pedido == ["menu"]:
+        palabra = menu(e, momento_real(e))
+        if not palabra:
+            return
+        pedido = [palabra]
     for palabra in [] if orden else pedido:
         clave = next((k for k, v in OPCIONES.items() if palabra in v), None)
         if not clave:
             sys.exit(__doc__.strip())
         e[clave] = palabra
-    momento = e["momento"]
-    if momento == "auto":
-        momento = "dia" if 7 <= time.localtime().tm_hour < 19 else "noche"
+    momento = momento_real(e)
     if not pedido:
         print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']} · barra {e['barra']}")
         return

@@ -3,7 +3,7 @@
   "height": 24,
   "battery": { "format": "{capacity} %" },
   "network": { "format-wifi": "", "format-ethernet": "" },
-  "modules-left":   ["custom/menu", "hyprland/workspaces", "hyprland/window"],
-  "modules-center": ["clock"],
-  "modules-right":  ["tray", "network", "hyprland/language", "battery"]
+  "modules-left":   ["custom/menu", "hyprland/window"],
+  "modules-center": ["hyprland/workspaces"],
+  "modules-right":  ["mpris", "privacy", "tray", "network", "clock", "clock#fecha", "hyprland/language", "battery"]
 }

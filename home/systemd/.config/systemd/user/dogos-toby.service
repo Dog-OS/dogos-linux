@@ -1,0 +1,13 @@
+[Unit]
+Description=DogOs: Toby espabila de vez en cuando
+PartOf=graphical-session.target
+After=graphical-session.target waybar.service
+Requisite=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/dogos-toby
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,8 +1,9 @@
-// Barra "calle": entera, con las casetas en fila
+// Barra "calle", en 5 columnas: 1 y 2, lanzador y ventanas; 3, escritorios;
+// 4, avisos que van y vienen; 5, lo que está siempre
 {
   "height": 32,
   "battery": { "format": "{capacity}" },
-  "modules-left":   ["custom/menu", "hyprland/workspaces", "hyprland/workspaces#apps"],
-  "modules-center": ["clock#fecha", "clock", "custom/clima"],
-  "modules-right":  ["tray", "network", "pulseaudio", "hyprland/language", "battery"]
+  "modules-left":   ["custom/menu", "hyprland/workspaces#apps"],
+  "modules-center": ["hyprland/workspaces"],
+  "modules-right":  ["mpris", "privacy", "tray", "clock", "clock#fecha", "custom/clima", "network", "pulseaudio", "hyprland/language", "battery"]
 }

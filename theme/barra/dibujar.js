@@ -1,4 +1,5 @@
-// Dibuja los iconos de la barra y los guarda como plantillas SVG en theme/plantillas/barra/.
+// Dibuja los iconos de la barra y los guarda como plantillas SVG en theme/plantillas/barra/;
+// los dos avisos de privacidad, de color fijo, van a home/iconos/ porque Waybar los pide por nombre.
 // Uso: node dibujar.js        (solo al cambiar un dibujo; dogos-tema los colorea)
 //
 // 1. Color por papel: aquí no hay colores del tema, sino mezclas como "superficie*0.75+texto*0.25",
@@ -42,7 +43,7 @@ function guardar(nombre, b, ancho, alto) {
 }
 
 // ---- Toby de frente: orejas casi negras, cejas y barba claras, hocico pardo
-const PELO = { k: "#111215", d: "#26292c", g: "#3b3e41", m: "#5b5d5e", n: "#7b7c78", l: "#9c9c95", c: "#c4c3ba", p: "#6b5a48", q: "#8a7560", o: "#0a0a0c", w: "#e8eef4" };
+const PELO = { k: "#111215", d: "#26292c", g: "#3b3e41", m: "#5b5d5e", n: "#7b7c78", l: "#9c9c95", c: "#c4c3ba", p: "#6b5a48", q: "#8a7560", o: "#0a0a0c", w: "#e8eef4", r: "#3a1518", t: "#e58a94" };
 const ATENTO = `
 .....gmmmmg.....
 ..kdgmnnnnmgdk..
@@ -57,6 +58,9 @@ kkkdnoonnoondkkk
 ....lccllccl....
 .....lccccl.....`;
 const DUERME = ATENTO.replace("kkkdnwonnwondkkk", "kkkdnnnnnnnndkkk");
+const BOSTEZA = DUERME.replace("....llqooqll....", "....lqrrrrql....").replace("....lclpplcl....", "....lqrttrql....").replace("....lccllccl....", "....lcqttqcl....");
+// Gesto: [dibujo, celdas a la derecha, celdas hacia abajo]
+const GESTOS = { toby: [ATENTO, 0, 0], "toby-duerme": [DUERME, 0, 1], "toby-izquierda": [ATENTO, -1, 0], "toby-derecha": [ATENTO, 1, 0], "toby-bosteza": [BOSTEZA, 0, 0] };
 
 // ---- Casetas: con luz (hay ventanas), vacía, con aviso, y la actual con Toby dentro
 const TEJADO = { invierno: ["#fafcff", "#cedcf0"], primavera: ["#f5bed0", "#de96b0"], otono: ["#e88a42", "#be4e34"], verano: ["#eccc80", "#c49c58"] };
@@ -66,7 +70,7 @@ function caseta(estacion, { luz, aviso, toby }) {
   for (let x = toby ? 2 : 3; x < w - (toby ? 2 : 3); x++) for (let y = top(x) + 2; y < 20; y++) pon(b, x, y, mez(pared, x < 5 ? TEX : NEGRO, x < 5 ? 0.12 : x > w - 6 ? 0.28 : x % 3 ? 0 : 0.14));
   if (toby) {
     for (let y = 3; y < 20; y++) for (let x = 3; x < 21; x++) if (y >= top(x) + 3) pon(b, x, y, x === 3 || x === 20 ? mez(ACE, FONDO, 0.5) : mez(ACE, BLANCO, y < 11 ? 0.32 : 0.12));
-    pega(b, mapa(toby === "duerme" ? DUERME : ATENTO, PELO), 4, toby === "duerme" ? 8 : 7);
+    const [cara, dx, dy] = GESTOS[toby]; pega(b, mapa(cara, PELO), 4 + dx, 7 + dy);
     for (let x = 3; x < 21; x++) pon(b, x, 19, mez(SUP, APA, x < 12 ? 0.7 : 0.45));
     for (const x of [7, 8, 9, 14, 15, 16]) { pon(b, x, 18, x === 8 || x === 15 ? PELO.l : PELO.n); pon(b, x, 19, PELO.m); } // patas en el umbral
   } else for (let y = 8; y < 20; y++) for (let x = 6; x < 14; x++) {
@@ -81,10 +85,10 @@ function caseta(estacion, { luz, aviso, toby }) {
 }
 for (const e in TEJADO) {
   guardar(`${e}/caseta-luz`, caseta(e, { luz: true }), 32, 32); guardar(`${e}/caseta-vacia`, caseta(e, {}), 32, 32); guardar(`${e}/caseta-aviso`, caseta(e, { luz: true, aviso: true }), 32, 32);
-  guardar(`${e}/caseta-toby`, caseta(e, { toby: "atento" }), 40, 32); guardar(`${e}/caseta-toby-duerme`, caseta(e, { toby: "duerme" }), 40, 32);
+  for (const g in GESTOS) guardar(`${e}/caseta-${g}`, caseta(e, { toby: g }), 40, 32);
 }
 
-guardar("toby", mapa(ATENTO, PELO), 32, 24); guardar("toby-duerme", mapa(DUERME, PELO), 32, 24); // para la barra mínima
+for (const g in GESTOS) { const [cara, dx] = GESTOS[g]; guardar(g, pega(lienzo(18, 12), mapa(cara, PELO), 1 + dx, 0), 32, 24); } // sin caseta, para la barra mínima
 
 // ---- Batería: hueso con carne que se come a mordiscos
 const CARNE = ["#5a2a22", "#7d3c2b", "#a5573a", "#c67d50", "#e3a873"], HUESO = ["#fbf4e2", "#e2d6bd", "#ab9c86"];
@@ -109,27 +113,136 @@ function carne(nivel, cargando) {
 }
 [0, 0.2, 0.4, 0.6, 0.8, 1].forEach((n, i) => { guardar(`carne-${i}`, carne(n), 32, 24); guardar(`carne-${i}-carga`, carne(n, true), 32, 24); });
 
-// ---- Iconos de 10x10 celdas. "#" encendido, "o" apagado, "a" acento, "s" sombra
-const PAL = { "#": TEX, o: mez(SUP, APA, 0.35), a: ACE, s: mez(APA, TEX, 0.35), g: col("grupo"), x: ALE };
-const icono = (nombre, filas) => guardar(nombre, mapa(filas, PAL), 16, 16);
-icono("huella", "...a..a...\n..aa..aa..\na.aa..aa.a\naa......aa\naa.aaaa.aa\n..aaaaaa..\n.aaaaaaaa.\n.aaaaaaaa.\n..aa..aa..");
-const wifi = (a, m) => `..${a.repeat(6)}..\n.${a}${a}....${a}${a}.\n${a}...${m}${m}...${a}\n..${m.repeat(6)}..\n..${m}....${m}..\n....##....\n...####...\n....##....`;
-icono("wifi-1", wifi("o", "o")); icono("wifi-2", wifi("o", "#")); icono("wifi-3", wifi("#", "#"));
-icono("wifi-no", "..oooooo.x\n.oo....oxo\no...oo.x.o\n..ooooxo..\n..o..x.o..\n....xo....\n...xooo...\n..x.oo....");
-icono("cable", "...####...\n...#..#...\n...####...\n....##....\n.########.\n.#..##..#.\n###.##.###\n#.#.##.#.#\n###.##.###");
-const vol = (a, b) => `....#.....\n...##..${b}..\n####.${a}..${b}.\n####..${a}.${b}.\n####..${a}.${b}.\n####.${a}..${b}.\n...##..${b}..\n....#.....`;
-icono("volumen-1", vol("o", "o")); icono("volumen-2", vol("#", "o")); icono("volumen-3", vol("#", "#"));
-icono("volumen-no", "....o.....\n...oo.....\noooo.x...x\noooo..x.x.\noooo...x..\noooo..x.x.\n...oo.x..x\n....o.....");
-const brillo = (r) => `....${r}${r}....\n.${r}......${r}.\n...####...\n..######..\n${r}.######.${r}\n${r}.######.${r}\n..######..\n...####...\n.${r}......${r}.\n....${r}${r}....`;
-icono("brillo-1", brillo("o").replace(/#/g, "s")); icono("brillo-2", brillo("o")); icono("brillo-3", brillo("#"));
-// Cielo
-icono("cielo-sol", brillo("a").replace(/#/g, "a"));
-icono("cielo-luna", "...###....\n..###.....\n.###......\n.###......\n.###......\n.####...#.\n..#######.\n...#####..");
-const nube = "...###....\n..#####...\n.######s..\n.######ss.\n######ssss\n#####sssss\n.ssssssss.";
-icono("cielo-nube", nube);
-icono("cielo-sol-nube", "......aa..\n..##.aaaa.\n.####aaaaa\n######aaaa\n#######aa.\n######sss.\n#####sssss\n.ssssssss.");
-icono("cielo-luna-nube", "......##..\n..ss.##...\n.ssss##...\nssssss##.#\nsssssss##.\nssssssooo.\nsssssooooo\n.oooooooo.");
-icono("cielo-niebla", "..######..\n..........\n#########.\n..........\n.sssssssss\n..........\nssssssss..\n..........\n..oooooo..");
-icono("cielo-lluvia", nube + "\n.g..g..g..\ng..g..g...");
-icono("cielo-nieve", nube + "\n.#..#..#..\n...#..#...");
-icono("cielo-tormenta", nube + "\n...aa..g..\n..aa..g...\n...a......");
+// ---- Iconos de 15x15 celdas (24x24 px lógicos), en color
+const OFF = mez(SUP, APA, 0.3);
+const icono = (nombre, filas, pal) => guardar(nombre, typeof filas === "string" ? mapa(filas.replace(/ /g, ""), pal) : filas, 24, 24);
+const mancha = (b, dentro, tonos, luz = [-0.6, -0.8]) => { // rellena una forma con tres tonos, luz arriba a la izquierda
+  for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) { const v = dentro(x + 0.5, y + 0.5); if (v) { const q = v[0] * luz[0] + v[1] * luz[1]; pon(b, x, y, tonos[q > 0.42 ? 0 : q < -0.38 ? 2 : 1]); } }
+  return b;
+};
+const disco = (cx, cy, r, ry = r) => (x, y) => { const u = (x - cx) / r, v = (y - cy) / ry; return u * u + v * v <= 1 ? [u, v] : null; };
+const varios = (...f) => (x, y) => { for (const g of f) { const v = g(x, y); if (v) return v; } return null; };
+
+// Huella girada un cuarto: la almohadilla es el palo de la D y los dedos, redondos, su curva
+icono("huella", `
+.......12......
+......1222.....
+.1122.2223.....
+112222.23..12..
+1222222...1222.
+12222222..2223.
+122222222..23..
+122222222......
+122222223..12..
+12222223..1222.
+1222223...2223.
+122233.12..23..
+.2333.1222.....
+......2223.....
+.......23......`, { 1: mez(ACE, BLANCO, 0.42), 2: ACE, 3: mez(ACE, FONDO, 0.34) });
+
+// La misma huella en 10x10 celdas (16x16 px lógicos), para la barra mínima
+guardar("huella-mini", mapa(`
+....12....
+.11.22.12.
+12222..22.
+122222....
+1222222.12
+1222222.22
+122222....
+12222..12.
+.23.12.23.
+....23....`, { 1: mez(ACE, BLANCO, 0.42), 2: ACE, 3: mez(ACE, FONDO, 0.34) }), 16, 16);
+
+// Altavoz de estantería con ondas según el volumen
+const MUEBLE = { k: "#1f4a52", l: "#7cc9ba", m: "#46958f", s: "#2f6f72", c: "#22242f", d: "#4d5268", e: "#f4e6c6", f: "#c9b48c" };
+const altavoz = (nivel) => {
+  const b = lienzo(15, 15), gris = nivel < 0, P = gris ? { k: OFF, l: APA, m: mez(SUP, APA, 0.6), s: mez(SUP, APA, 0.4), c: FONDO, d: SUP, e: APA, f: APA } : MUEBLE;
+  pega(b, mapa("kkkkkkkkk\nklllllllk\nklmmmmmsk\nklmcccmsk\nklmcecmsk\nklmcccmsk\nklmmmmmsk\nklcccccsk\nklcdddcsk\nklcdefcsk\nklcdffcsk\nklcccccsk\nklmmmmmsk\nkssssssssk\nkkkkkkkkk".replace("kssssssssk", "ksssssssk"), P), 0, 0);
+  const ONDA = [[[10, 6], [10, 7], [10, 8]], [[11, 4], [12, 5], [12, 6], [12, 7], [12, 8], [12, 9], [11, 10]], [[12, 1], [13, 2], [14, 3], [14, 4], [14, 5], [14, 6], [14, 7], [14, 8], [14, 9], [14, 10], [14, 11], [13, 12], [12, 13]]];
+  const C = ["#ffe08a", "#f9b95c", "#f08a4b"];
+  if (gris) for (let i = 0; i < 5; i++) { pon(b, 10 + i, 5 + i, ALE); pon(b, 14 - i, 5 + i, ALE); }
+  else ONDA.forEach((o, i) => o.forEach(([x, y]) => pon(b, x, y, i < nivel ? C[i] : OFF)));
+  return b;
+};
+[1, 2, 3].forEach((n) => icono(`volumen-${n}`, altavoz(n))); icono("volumen-no", altavoz(-1));
+
+// Router con antenas: ondas según la señal; las luces dicen si hay conexión
+const router = (nivel, cable) => {
+  const b = lienzo(15, 15), LUZ = nivel < 0 ? ALE : "#7ed67a", C = ["#3c86dc", "#55b7ea", "#8fe0f5"];
+  const ONDA = [[[6, 5], [7, 5], [8, 5]], [[4, 4], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [10, 4]], [[2, 3], [3, 2], [4, 1], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 1], [11, 2], [12, 3]]];
+  if (cable) { for (const [x, y] of [[7, 8], [7, 7], [7, 6], [8, 5], [9, 4], [9, 3], [9, 2]]) { pon(b, x, y, C[1]); pon(b, x + 1, y, C[0]); } for (let y = 0; y < 2; y++) for (let x = 8; x < 12; x++) pon(b, x, y, y ? "#c9b48c" : "#f4e6c6"); }
+  else ONDA.forEach((o, i) => o.forEach(([x, y]) => pon(b, x, y, i < nivel ? C[i] : OFF)));
+  if (nivel < 0) for (let i = 0; i < 5; i++) { pon(b, 5 + i, 1 + i, ALE); pon(b, 9 - i, 1 + i, ALE); }
+  const PR = { k: "#4d5268", a: "#8088a0", w: "#e2d6bd", m: "#c9b48c", s: "#8c7c62", c: "#34384a", v: LUZ };
+  return pega(b, mapa("a.............a\nk.............k\nk.............k\nkwwwwwwwwwwwwwk\nwmmmmmmmmmmmmms\nwmvmvmmccccccms\nwmmmmmmmmmmmmms\nssssssssssssss s\n.kk.........kk.".replace(/ /g, ""), PR), 0, 6);
+};
+[1, 2, 3].forEach((n) => icono(`wifi-${n}`, router(n))); icono("wifi-no", router(-1)); icono("cable", router(0, true));
+
+// Música, micrófono y pantalla compartida
+icono("musica", `
+...............
+.....llllllll..
+.....mmmmmmmm..
+.....mmmmmmmm..
+.....m......m..
+.....m......m..
+.....m......m..
+.....m......m..
+.....m......m..
+.....m....llm..
+..lllm...lmmmm.
+.lmmmm...mmmms.
+.mmmms...mmss..
+.mmss..........
+...............`, { l: "#ffc2e2", m: "#e483bd", s: "#a8508c" });
+icono("../../../home/iconos/.local/share/icons/hicolor/scalable/status/dogos-microfono", `
+.....kkkkk.....
+....klrrrsk....
+....klrrrsk....
+....kcccccк....
+....klrrrsk....
+..k.kcccccк.k..
+..k.klrrrsk.k..
+..k.kcccccк.k..
+..k.klrrrsk.k..
+..kk.kkkkk.kk..
+...kk.....kk...
+....kkkkkkk....
+.......k.......
+.......k.......
+....kkkkkkk....`.replace(/к/g, "k"), { k: "#d9dde8", l: "#ffb3a0", r: "#ec6a55", s: "#b33c38", c: "#7d2a30" });
+icono("../../../home/iconos/.local/share/icons/hicolor/scalable/status/dogos-pantalla", `
+...............
+kkkkkkkkkkkkkkk
+kaaaaaaaaaaaaak
+kaaaaaawaaaaabk
+kaaaaawwwaaaabk
+kaaaawwwwwaaabk
+kaaaaaawaaaaabk
+kaaaaaawaaaaabk
+kaaaaaawaaaaabk
+kabbbbbbbbbbbbk
+kkkkkkkrrkkkkkk
+......kkk......
+......kkk......
+...kkkkkkkkk...
+...............`, { k: "#d9dde8", a: "#ec6a55", b: "#b33c38", w: "#fff6e6", r: "#ffe08a" });
+
+// Cielo, con la misma luz
+const SOLT = ["#fff0a8", "#ffd25e", "#f2a63c"], LUNAT = ["#fffdf0", "#f3e8c2", "#cdbd94"], NUBET = ["#ffffff", "#dfe7f3", "#aebcd4"], GRIS = ["#d3dbe8", "#a9b5c9", "#7c8aa5"];
+const rayos = (b, cx, cy, r) => { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; for (const q of [r, r + 1]) pon(b, Math.floor(cx + Math.cos(a) * q), Math.floor(cy + Math.sin(a) * q), SOLT[2]); } return b; };
+const formaNube = (dx, dy) => varios(disco(6.2 + dx, 5 + dy, 3.6), disco(10 + dx, 6.4 + dy, 2.8), (x, y) => (y >= 5.6 + dy && y <= 9 + dy && x >= 1.2 + dx + (y > 8 + dy ? 0.8 : 0) && x <= 13.6 + dx - (y > 8 + dy ? 0.8 : 0) ? [(x - 7 - dx) / 7, (y - 6.4 - dy) / 2.6] : null), disco(3.4 + dx, 6.8 + dy, 2.3));
+const luna = (cx, cy, r) => (x, y) => { const v = disco(cx, cy, r)(x, y); return v && !disco(cx + r * 0.55, cy - r * 0.3, r * 0.85)(x, y) ? v : null; };
+const cielo = (n, ...capas) => { const b = lienzo(15, 15); for (const f of capas) f(b); icono("cielo-" + n, b); };
+const nube = (dx, dy, t = NUBET) => (b) => mancha(b, formaNube(dx, dy), t);
+const gotas = (c, l) => (b) => l.forEach(([x, y]) => pon(b, x, y, c));
+cielo("sol", (b) => rayos(b, 7.5, 7.5, 5.6), (b) => mancha(b, disco(7.5, 7.5, 4.1), SOLT));
+cielo("luna", (b) => mancha(b, luna(7, 7.5, 6), LUNAT), gotas("#fff6d8", [[12, 3], [13, 9]]));
+cielo("sol-nube", (b) => rayos(b, 10, 4.5, 4.4), (b) => mancha(b, disco(10, 4.5, 3.3), SOLT), nube(-0.6, 4.6));
+cielo("luna-nube", (b) => mancha(b, (x, y) => { const v = disco(9.5, 5, 4.9)(x, y); return v && !disco(6.8, 3.4, 4.2)(x, y) ? v : null; }, LUNAT), gotas("#fff6d8", [[5, 2]]), nube(-0.8, 5.2, GRIS));
+cielo("nube", nube(0, 2.4));
+cielo("niebla", nube(0, -0.4, GRIS), gotas("#d3dbe8", [...Array(11).keys()].map((i) => [i + 1, 10])), gotas("#a9b5c9", [...Array(11).keys()].map((i) => [i + 3, 12])), gotas("#7c8aa5", [...Array(9).keys()].map((i) => [i + 1, 14])));
+cielo("lluvia", nube(0, 0, GRIS), gotas("#55b7ea", [[3, 10], [3, 11], [7, 10], [7, 11], [11, 10], [11, 11], [1, 13], [5, 13], [5, 14], [9, 13], [9, 14]]));
+cielo("nieve", nube(0, 0), gotas("#ffffff", [[3, 10], [7, 11], [11, 10], [2, 13], [5, 13], [9, 13], [12, 13]]));
+cielo("tormenta", nube(0, -0.4, GRIS), gotas("#ffd25e", [[8, 9], [7, 9], [7, 10], [6, 10], [6, 11], [7, 11], [8, 11], [7, 12], [6, 13], [6, 12], [5, 14]]), gotas("#55b7ea", [[2, 10], [2, 11], [11, 10], [11, 11]]));

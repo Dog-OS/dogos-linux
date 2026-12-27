@@ -1,13 +1,13 @@
-/* Barra "minima". 24 de alto: los iconos de 16 bajan 4 */
-#custom-menu, #network { background-position: 0 4px; }
-#custom-menu { margin: 0 12px; }
-#workspaces button, #workspaces button.empty, #workspaces button.urgent { background-image: none; min-width: 20px; min-height: 24px; margin: 0; color: @texto; }
+/* Barra "minima". 24 de alto: los iconos ocupan toda la altura */
+#network, #mpris { background-position: 0 0; }
+#custom-menu { background-image: url("huella-mini.svg"); background-size: 16px 16px; background-position: 0 4px; min-width: 16px; margin: 0 12px; }
+#workspaces button, #workspaces button.empty, #workspaces button.urgent { background-image: none; min-width: 24px; min-height: 24px; margin: 0; color: @texto; }
 #workspaces button.empty { color: @apagado; }
 #workspaces button.urgent { color: @alerta; }
 #workspaces button label { padding: 0; }
 #workspaces button.active { background-color: @acento; background-image: url("toby.svg"); background-size: 32px 24px; min-width: 32px; margin: 0 4px; }
 #workspaces button.active.empty { background-image: url("toby-duerme.svg"); }
-#window { margin-left: 16px; }
-#clock { font-size: 17px; }
-#tray, #network, #language { margin-right: 16px; }
-window#waybar #battery { background-image: none; padding: 0; margin-right: 12px; } /* gana a las clases por nivel */
+#clock { font-size: 17px; min-width: 32px; padding-bottom: 0; margin-right: 8px; }
+#mpris, #privacy, #tray, #network, #language { margin-right: 16px; }
+#clock.fecha { margin-right: 24px; }
+window#waybar #battery { background-image: none; padding: 0; min-width: 32px; margin-right: 12px; } /* gana a las clases por nivel */

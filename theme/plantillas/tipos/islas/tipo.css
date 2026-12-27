@@ -1,12 +1,11 @@
-/* Barra "islas". Espacios: 12 al borde de cada isla, 16 entre elementos */
+/* Barra "islas". Espacios: 12 al borde de cada isla, 16 entre elementos, 24 entre grupos */
 window#waybar { background: transparent; }
 #izquierda, #centro, #derecha { background-color: @fondo; border-radius: 4px; box-shadow: inset 0 0 0 2px @superficie; }
-#custom-menu { margin: 0 16px 0 12px; }
-#workspaces { margin-right: 8px; }
-#clock { margin: 0 16px; }
-#clock.fecha { margin: 0 0 0 12px; min-width: 0; }
-#custom-clima { margin-right: 12px; min-width: 0; }
-#tray { margin-left: 12px; margin-right: 12px; }
-#network { margin-left: 12px; }
-#network, #pulseaudio, #language { margin-right: 16px; }
+#custom-menu { margin: 0 12px; }
+#workspaces { margin: 0 8px; }
+#workspaces.apps { margin: 0 8px 0 0; }
+#mpris, #privacy, #tray { margin: 0 12px; }
+#clock { margin: 0 8px 0 12px; }
+#clock.fecha { margin: 0 24px 0 0; }
+#custom-clima, #network, #pulseaudio, #language { margin-right: 16px; }
 #battery { margin-right: 12px; }

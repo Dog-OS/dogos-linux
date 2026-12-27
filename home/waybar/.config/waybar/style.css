@@ -17,13 +17,13 @@ tooltip { background: @fondo; border: 2px solid @superficie; }
 tooltip label { color: @texto; padding: 4px 8px; }
 
 /* Los dibujos van de fondo, arriba a la izquierda de su hueco */
-#custom-menu, #network, #pulseaudio, #backlight, #battery, #custom-clima, #workspaces button {
+#custom-menu, #network, #pulseaudio, #battery, #custom-clima, #mpris, #workspaces button {
   background-repeat: no-repeat;
   background-position: 0 0;
 }
 
 /* ---- Casetas: con luz si hay ventanas, apagada si no, y Toby en la actual */
-#workspaces button { min-width: 32px; min-height: 32px; margin-right: 4px; background-size: 32px 32px; color: @fondo; transition: none; box-shadow: none; text-shadow: none; }
+#workspaces button { min-width: 32px; min-height: 32px; margin: 0 4px; background-size: 32px 32px; color: @fondo; transition: none; box-shadow: none; text-shadow: none; }
 #workspaces button label { font-size: 16px; padding-top: 9px; }
 #workspaces button { background-image: url("../../.local/state/dogos/barra/caseta-luz.svg"); }
 #workspaces button.empty { background-image: url("../../.local/state/dogos/barra/caseta-vacia.svg"); color: @apagado; }
@@ -38,8 +38,8 @@ tooltip label { color: @texto; padding: 4px 8px; }
 #workspaces.apps .taskbar-window { padding: 2px 4px 0 4px; border-bottom: 2px solid transparent; }
 #workspaces.apps .taskbar-window.active { border-bottom-color: @acento; }
 
-/* ---- Iconos de 16x16 centrados en los 32 de alto */
-#custom-menu, #network, #pulseaudio, #backlight { min-width: 16px; background-size: 16px 16px; background-position: 0 8px; }
+/* ---- Iconos de 24x24 centrados en los 32 de alto */
+#custom-menu, #network, #pulseaudio, #backlight { min-width: 24px; background-size: 24px 24px; background-position: 0 4px; }
 #custom-menu { background-image: url("../../.local/state/dogos/barra/huella.svg"); }
 #network.n1 { background-image: url("../../.local/state/dogos/barra/wifi-1.svg"); }
 #network.n2 { background-image: url("../../.local/state/dogos/barra/wifi-2.svg"); }
@@ -50,9 +50,6 @@ tooltip label { color: @texto; padding: 4px 8px; }
 #pulseaudio.n2 { background-image: url("../../.local/state/dogos/barra/volumen-2.svg"); }
 #pulseaudio.n3 { background-image: url("../../.local/state/dogos/barra/volumen-3.svg"); }
 #pulseaudio.muted { background-image: url("../../.local/state/dogos/barra/volumen-no.svg"); }
-#backlight.n1 { background-image: url("../../.local/state/dogos/barra/brillo-1.svg"); }
-#backlight.n2 { background-image: url("../../.local/state/dogos/barra/brillo-2.svg"); }
-#backlight.n3 { background-image: url("../../.local/state/dogos/barra/brillo-3.svg"); }
 
 /* ---- Batería: hueso con carne de 32x24 y el número a 8 px */
 #battery { background-size: 32px 24px; background-position: 0 4px; padding-left: 40px; min-width: 16px; }
@@ -72,9 +69,10 @@ tooltip label { color: @texto; padding: 4px 8px; }
 #battery.critical:not(.charging) { color: @alerta; }
 
 /* ---- Reloj y cielo. Con anchos fijos la hora no se mueve al cambiar de 11:11 a 20:00 */
-#clock { font-size: 22px; min-width: 40px; }
-#clock.fecha { font-size: 17px; min-width: 72px; color: @apagado; }
-#custom-clima { background-size: 16px 16px; background-position: 0 8px; padding-left: 24px; min-width: 48px; }
+/* Cifras del mismo ancho: la hora no se mueve. El relleno la sube a la línea de los demás textos */
+#clock { font-size: 22px; min-width: 40px; padding-bottom: 4px; font-feature-settings: "tnum"; }
+#clock.fecha { font-size: 17px; min-width: 0; padding-bottom: 0; color: @apagado; }
+#custom-clima { background-size: 24px 24px; background-position: 0 4px; padding-left: 32px; min-width: 24px; }
 #custom-clima.sin-datos { color: @apagado; }
 #custom-clima.sol { background-image: url("../../.local/state/dogos/barra/cielo-sol.svg"); }
 #custom-clima.luna { background-image: url("../../.local/state/dogos/barra/cielo-luna.svg"); }
@@ -86,6 +84,9 @@ tooltip label { color: @texto; padding: 4px 8px; }
 #custom-clima.nieve { background-image: url("../../.local/state/dogos/barra/cielo-nieve.svg"); }
 #custom-clima.tormenta { background-image: url("../../.local/state/dogos/barra/cielo-tormenta.svg"); }
 #language { min-width: 16px; }
+
+/* ---- Avisos */
+#mpris { background-image: url("../../.local/state/dogos/barra/musica.svg"); background-size: 24px 24px; background-position: 0 4px; padding-left: 32px; color: @apagado; }
 #window { color: @apagado; }
 
 /* El orden y los espacios de cada tipo de barra. Va al final para que mande. */

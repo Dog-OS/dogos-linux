@@ -28,8 +28,9 @@
       "enable": true,
       "update-active-window": true,
       "format": "{icon}",
-      "icon-size": 18,
-      "on-click-window": "hyprctl dispatch 'hl.dsp.focus({ window = \"address:{address}\" })'"
+      "icon-size": 20,
+      "max-icons": 18,   // también junta en un icono las ventanas del mismo programa
+      "on-click-window": "$HOME/.local/bin/dogos-windows {address}"   // si hay varias, enseña el menú
     }
   },
 
@@ -40,12 +41,16 @@
 
   "clock": {
     "format": "{:%H:%M}",
-    "tooltip-format": "<tt>{calendar}</tt>"   // calendario al pasar el ratón
+    "locale": "es_ES.UTF-8",
+    "tooltip-format": "<tt>{calendar}</tt>",   // calendario al pasar el ratón
+    "calendar": { "first-day-of-week": 1, "format": { "today": "<b><u>{}</u></b>" } }
   },
   "clock#fecha": {
-    "format": "{:%d/%m}",
-    "align": 1,   // pegada a la hora
-    "tooltip-format": "<tt>{calendar}</tt>"
+    "format": "{:L%a %e %b}",   // la L traduce: dom 27 dic
+    "locale": "es_ES.UTF-8",    // debe existir (locale-gen); si no, el reloj desaparece
+    "align": 0,
+    "tooltip-format": "<tt>{calendar}</tt>",
+    "calendar": { "first-day-of-week": 1, "format": { "today": "<b><u>{}</u></b>" } }
   },
 
   "custom/clima": {
@@ -54,7 +59,26 @@
     "return-type": "json",
     "interval": 900,   // segundos: 15 minutos
     "signal": 8,       // se actualiza al momento cuando eliges ciudad
-    "on-click": "$HOME/.local/bin/dogos-weather elegir"
+    "on-click": "$HOME/.local/bin/dogos-tema menu",               // estación, momento y tipo de barra
+    "on-click-right": "$HOME/.local/bin/dogos-weather elegir"     // ciudad
+  },
+
+  // Avisos: solo aparecen cuando hacen falta
+  "mpris": {
+    "format": "{title}",
+    "format-paused": "",
+    "format-stopped": "",
+    "title-len": 14,   // más largo empujaría las casetas
+   
+    "tooltip-format": "{title}\n{artist} · {player}"   // clic: pausa
+  },
+  "privacy": {
+    "icon-size": 24,
+    "icon-spacing": 8,
+    "modules": [
+      { "type": "screenshare", "icon-name": "dogos-pantalla" },
+      { "type": "audio-in", "icon-name": "dogos-microfono" }
+    ]
   },
 
   "tray": {
@@ -64,7 +88,7 @@
   },
 
   // El dibujo lo elige el CSS según la clase: "states" pone una clase por nivel.
-  // En red y brillo el número es "a partir de"; en volumen y batería, "hasta".
+  // En la red el número es "a partir de"; en volumen y batería, "hasta".
   "network": {
     "format": " ",
     "states": { "n3": 60, "n2": 35, "n1": 0 },
@@ -81,12 +105,6 @@
     "tooltip-format": "Volumen {volume}%\n{desc}",
     "on-click": "uwsm app -- pavucontrol",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-  },
-
-  "backlight": {
-    "format": " ",
-    "states": { "n3": 67, "n2": 34, "n1": 0 },
-    "tooltip-format": "Brillo {percent}%"
   },
 
   "hyprland/language": {

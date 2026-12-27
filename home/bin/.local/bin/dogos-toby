@@ -1,0 +1,132 @@
+#!/usr/bin/python3 -I
+"""Toby espabila de vez en cuando si el escritorio actual está vacío.
+
+Entre un gesto y otro duerme con él: no dibuja ni gasta nada. Hacerlo con una animación CSS
+de Waybar costaba un 9 % de un núcleo todo el rato, porque la barra se repinta sin parar.
+
+  dogos-toby         lo arranca dogos-toby.service; solo actúa con el fondo animado
+  dogos-toby ahora   hace un gesto y termina
+"""
+import json
+import os
+import random
+import re
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+ESTADO = Path.home() / ".local/state/dogos"
+ESPERA = (40, 100)  # segundos entre gestos
+# Abre los ojos, mira a los lados, bosteza y vuelve a dormirse: gesto y milisegundos
+ESCENA = [("", 900), ("-izquierda", 700), ("-derecha", 800), ("", 500), ("-bosteza", 1000), ("-duerme", 300)]
+
+
+def hypr(que):
+    return json.loads(subprocess.run(["hyprctl", que, "-j"], capture_output=True, check=True).stdout)
+
+
+def donde():
+    """Posición de la caseta actual, o None si Toby no debe moverse."""
+    actual = hypr("activeworkspace")
+    if actual["windows"] or actual["id"] < 1:
+        return None
+    pantalla = next(m for m in hypr("monitors") if m["focused"])
+    if pantalla["specialWorkspace"]["name"]:
+        return None
+    visibles = sorted({1, 2, 3, 4, 5} | {w["id"] for w in hypr("workspaces") if w["id"] > 0 and w["monitor"] == pantalla["name"]})
+    tipo = json.loads((ESTADO / "barra/toby.json").read_text())  # medidas de este tipo de barra
+    ancho = tipo["caseta"] * (len(visibles) - 1) + tipo["actual"]
+    izquierda = (round(pantalla["width"] / pantalla["scale"]) - ancho) // 2
+    return izquierda + tipo["caseta"] * visibles.index(actual["id"]) + tipo["margen"], tipo
+
+
+class Gesto:
+    """Una ventana del tamaño de la caseta, encima de la barra, durante unos segundos."""
+
+    def __init__(self, x, tipo, al_acabar):
+        self.al_acabar = al_acabar
+        self.ventana = v = Gtk.Window()
+        v.set_visual(v.get_screen().get_rgba_visual())
+        v.set_size_request(tipo["ancho"], tipo["alto"])
+        colores = (ESTADO / "colores.css").read_text()
+        fondo = f"@{tipo['fondo']}" if "fondo" in tipo else "transparent"
+        self.estilo = lambda gesto: (
+            f'{colores} window {{ background: {fondo} url("{ESTADO}/barra/{tipo["dibujo"]}{gesto}.svg") no-repeat;'
+            f' background-size: {tipo["ancho"]}px {tipo["alto"]}px; }}').encode()
+        self.css = Gtk.CssProvider()
+        self.css.load_from_data(self.estilo("-duerme"))
+        v.get_style_context().add_provider(self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        GtkLayerShell.init_for_window(v)
+        GtkLayerShell.set_namespace(v, "dogos-toby")
+        GtkLayerShell.set_layer(v, GtkLayerShell.Layer.TOP)
+        GtkLayerShell.set_exclusive_zone(v, -1)
+        for borde, margen in ((GtkLayerShell.Edge.LEFT, x), (GtkLayerShell.Edge.TOP, tipo["y"])):
+            GtkLayerShell.set_anchor(v, borde, True)
+            GtkLayerShell.set_margin(v, borde, margen)
+        v.show_all()
+        # Mientras dura, escucha a Hyprland: si cambia algo, Toby vuelve a la barra al instante
+        self.oido = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.oido.connect(f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket2.sock")
+        self.aviso = GLib.io_add_watch(self.oido.fileno(), GLib.IO_IN | GLib.IO_HUP, self.escuchar)
+        self.escena = iter(ESCENA)
+        self.reloj = None
+        self.siguiente()
+
+    def escuchar(self, *_):
+        novedades = self.oido.recv(4096)
+        if not novedades or re.search(rb"^(workspace|openwindow|movewindow|activespecial|focusedmon|configreloaded|monitor\w*)>>", novedades, re.M):
+            self.aviso = None
+            self.cerrar()
+            return False
+        return True
+
+    def siguiente(self):
+        gesto, dura = next(self.escena, (None, 0))
+        self.reloj = None
+        if gesto is None:
+            self.cerrar()
+        else:
+            self.css.load_from_data(self.estilo(gesto))
+            self.reloj = GLib.timeout_add(dura, self.siguiente)
+        return False
+
+    def cerrar(self):
+        for pendiente in filter(None, (self.reloj, self.aviso)):
+            GLib.source_remove(pendiente)
+        self.oido.close()
+        self.ventana.destroy()
+        self.al_acabar()
+
+
+def intentar(al_acabar, obligado=False):
+    try:
+        animado = json.loads((ESTADO / "eleccion.json").read_text())["fondo"] == "animado"
+        sitio = donde() if animado or obligado else None
+        if sitio:
+            Gesto(*sitio, al_acabar)
+            return False
+    except (OSError, ValueError, KeyError, StopIteration, subprocess.CalledProcessError) as error:
+        print(f"dogos-toby: {error!r}", file=sys.stderr)
+    al_acabar()
+    return False
+
+
+def dormir():
+    GLib.timeout_add_seconds(random.randint(*ESPERA), intentar, dormir)
+
+
+if sys.argv[1:] == ["ahora"]:
+    GLib.idle_add(intentar, Gtk.main_quit, True)
+elif sys.argv[1:]:
+    sys.exit(__doc__.strip())
+else:
+    dormir()
+Gtk.main()

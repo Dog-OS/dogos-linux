@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
 # Selector de ventanas con vista previa, estilo Alt+Tab: la primera opción marcada
 # es la ventana anterior, así que SUPER+Tab y Enter alternan entre dos ventanas.
+#   dogos-windows              todas las ventanas
+#   dogos-windows DIRECCION    las del mismo programa y escritorio; si solo hay una, va a ella
 set -euo pipefail
 
 # Si ya hay un menú abierto, pulsar otra vez lo cierra.
 pkill -x fuzzel && exit 0
+
+enfocar() {
+    # Solo se acepta una dirección hexadecimal: va dentro de código Lua.
+    [[ $1 =~ ^0x[0-9a-f]+$ ]] || exit 0
+    hyprctl dispatch "hl.dsp.focus({ window = \"address:$1\" })" >/dev/null
+    exit 0
+}
 
 # Las miniaturas se guardan en RAM (XDG_RUNTIME_DIR), solo para tu usuario,
 # y se borran al salir.
@@ -13,11 +22,17 @@ trap 'rm -rf "$dir"' EXIT
 
 # Ordenadas por uso reciente. Columnas separadas por tabuladores:
 # id de captura, dirección, clase, ancho, alto y texto visible.
-hyprctl clients -j | jq -r '
-    map(select(.mapped)) | sort_by(.focusHistoryID)[]
+hyprctl clients -j | jq -r --arg de "${1:-}" '
+    (map(select(.address == $de))[0] | [.class, .workspace.id]) as $grupo
+    | map(select(.mapped and ($de == "" or [.class, .workspace.id] == $grupo))) | sort_by(.focusHistoryID)[]
     | [ .stableId, .address, (.class | gsub("[\\t\\n\\r]"; " ")), .size[0], .size[1],
         "[\(.workspace.name)] \(.class)  \(.title)" | tostring | gsub("[\\t\\n\\r]"; " ") ]
     | join("\t")' > "$dir/lista"
+
+# Un grupo de una sola ventana no necesita menú
+if [[ -n ${1:-} ]] && (( $(wc -l < "$dir/lista") == 1 )); then
+    enfocar "$(cut -f2 "$dir/lista")"
+fi
 
 # Capturar a la escala de la pantalla evita reducir la imagen, que era lo más lento.
 escala=$(hyprctl monitors -j | jq '[.[] | select(.focused)][0].scale')
@@ -59,7 +74,4 @@ direccion=$(entradas | fuzzel --dmenu --no-run-if-empty --only-match \
     --with-nth=1 --accept-nth=2 --select-index="$anterior" \
     --width=80 --lines=24 --prompt='Ventana: ') || exit 0
 
-# Solo se acepta una dirección hexadecimal: va dentro de código Lua.
-[[ $direccion =~ ^0x[0-9a-f]+$ ]] || exit 0
-
-hyprctl dispatch "hl.dsp.focus({ window = \"address:${direccion}\" })" >/dev/null
+enfocar "$direccion"
