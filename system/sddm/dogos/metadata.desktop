@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=DogOS
+Description=Inicio de sesión de DogOS Linux: el paisaje de la estación y los perros dormidos
+Author=Freire Palomino
+License=MIT
+Type=sddm-theme
+Version=1.0
+Website=https://github.com/FreireAlexander/dogos-linux
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=dogos
+Theme-API=2.0
+QtVersion=6
