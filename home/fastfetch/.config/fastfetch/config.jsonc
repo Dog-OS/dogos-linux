@@ -1,4 +1,4 @@
-// DogOs · datos del equipo. "dogos" lo muestra con Toby y los colores de la estación.
+// DogOs · datos del equipo. "dogos" lo muestra con el perro del tema y los colores de la estación.
 {
   "logo": { "type": "file-raw", "source": "~/.config/fastfetch/toby-primavera.txt", "padding": { "top": 1, "left": 2, "right": 4 } },
   "display": { "separator": "  ", "key": { "width": 13 } },

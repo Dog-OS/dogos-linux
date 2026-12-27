@@ -1,7 +1,8 @@
 // Objetos de las escenas: perro, telas, parasol, cesta, faroles, canoa y caseta.
 // Todos reciben `t`, que convierte un color de día en el de la hora de la escena.
 const { P, W, H, hex, mov, fino, sombra } = require("./comun");
-const sprite = require("./perro");
+const PERROS = { toby: require("./perro"), charlotte: require("./charlotte") };
+const sprite = (nombre, aire = {}) => { const [quien, pose] = nombre.split("/"); return PERROS[quien](pose, aire[quien]); }; // "charlotte/rosca"
 const uno = (s) => hex(s)[0];
 
 // Pega el perro; `luz(x, y)` oscurece por zonas (p. ej. dentro de la caseta) y `ver` recorta
@@ -40,10 +41,25 @@ const escoces = (u, v) => { // manta de lana: verde botella y mostaza
   if (u < 0.02 || u > 0.98 || v < 0.03 || v > 0.97) return uno("#d9a441");
   return h(a) && h(d) ? uno("#e6bd62") : h(a) || h(d) ? uno("#8f8440") : l(a) || l(d) ? uno("#6f3a35") : uno((Math.floor(u * 6) + Math.floor(v * 4)) % 2 ? "#2f5a4c" : "#3a6a58");
 };
-const cuadros = (u, v) => { // mantel de picnic: hilos que se cruzan
-  if (u < 0.025 || u > 0.975 || v < 0.035 || v > 0.965) return uno("#c23b40");
-  const a = Math.floor(u * 11) % 2, c = Math.floor(v * 7) % 2; return a && c ? uno("#c23b40") : a || c ? uno("#e48d86") : uno("#fbf1e4");
+const mantel = (fuerte, medio, claro) => (u, v) => { // de picnic: hilos que se cruzan
+  if (u < 0.025 || u > 0.975 || v < 0.035 || v > 0.965) return uno(fuerte);
+  const a = Math.floor(u * 11) % 2, c = Math.floor(v * 7) % 2; return uno(a && c ? fuerte : a || c ? medio : claro);
 };
+const cuadros = mantel("#c23b40", "#e48d86", "#fbf1e4"), cuadrosLila = mantel("#7d62a8", "#b9a3d3", "#f7f0f8");
+const coral = (u, v) => { // la toalla de Charlotte: coral con franjas crema y ribete
+  const d = Math.min(u, 1 - u); return v < 0.03 || v > 0.95 ? uno("#fbe9d0") : uno(d < 0.09 ? "#d9636b" : d < 0.15 ? "#fbe9d0" : d < 0.18 ? "#d9636b" : "#f0a58a");
+};
+function pelota(b, x, y, t) { // de tenis, con su costura
+  const p = hex("#8c9a2e #b9c63f #d8e25c #eef29a"); [" 23 ", "2322", "1w21", " 10 "].forEach((f, j) => [...f].forEach((k, i) => k !== " " && b.pset(x + i, y + j, t(k === "w" ? [246, 246, 232] : p[+k]))));
+}
+// Cama de hojas secas; `delante` pinta las que tapan un poco al perro
+function hojarasca(b, x, y, t, delante) {
+  const r = P.rng(delante ? 5 : 9), hoja = hex("#8f3a24 #b8402a #d9622b #e8953a #f0bd55");
+  for (let i = 0; i < (delante ? 40 : 430); i++) {
+    const a = r() * 2 * Math.PI, d = Math.sqrt(r()), X = Math.round(delante ? x - 24 + r() * 48 : x + Math.cos(a) * d * 30), Y = Math.round(delante ? y + 1 + r() * 4 : y + Math.sin(a) * d * 7), k = P.clamp(Math.floor(r() * 5) - (!delante && Y > y + 3 ? 1 : 0), 0, 4);
+    b.pset(X, Y, t(hoja[k])); if (r() < 0.6) b.pset(X + 1, Y, t(hoja[Math.max(0, k - 1)]));
+  }
+}
 function parasol(b, x, y, xb, yb, t, { rx = 54, ry = 30, giro = -0.2 } = {}) {
   const palo = hex("#8d8a86 #cfcac0 #f4efe4"), m = 10, w = rx * 2 + m * 2, h = ry * 2 + m * 2, ca = Math.cos(giro), sa = Math.sin(giro);
   for (let i = 0; i <= 120; i++) { const u = i / 120, px = Math.round(P.lerp(x, xb, u)), py = Math.round(P.lerp(y, yb, u)); [2, 1, 0].forEach((c, k) => b.pset(px + k - 1, py, t(u < 0.16 ? P.mix(palo[c], [70, 70, 90], 0.5) : palo[c]))); }
@@ -108,8 +124,14 @@ function canoa(b, x0, y0, t, { farol } = {}) { // canoa caribeña de madera pint
     P.blend(b, x0 + i, y0 + 7 + j, P.unpack(c), 0.62 - j * 0.028);
   }
 }
-function caseta(b, x, y, t, { luz } = {}) { // caseta nórdica: tabla roja, ribete blanco y nieve en el tejado
-  const A = 46, alto = 25, pico = 20, F = 17, R = 14, recto = 9, rojo = hex("#5d2228 #7e2f31 #9c3f3b #b55148"), blanco = hex("#b9bfcb #dfe2e6 #f6f3ec"), nieve = hex("#a9bcd6 #c9d7e8 #e6eef6 #fbfdfe");
+// Caseta nórdica: tablas de color, ribete blanco y nieve en el tejado. La de Toby es roja y con un hueso;
+// la de Charlotte, amarilla, algo mayor y con su moño
+const DUENO = {
+  toby: { A: 46, R: 14, recto: 9, tabla: hex("#5d2228 #7e2f31 #9c3f3b #b55148") },
+  charlotte: { A: 50, R: 15, recto: 10, tabla: hex("#7d5321 #a5752c #c9963c #dfb256") },
+};
+function caseta(b, x, y, t, { luz, de = "toby" } = {}) {
+  const { A, R, recto, tabla: rojo } = DUENO[de], alto = 25, pico = 20, F = 17, blanco = hex("#b9bfcb #dfe2e6 #f6f3ec"), nieve = hex("#a9bcd6 #c9d7e8 #e6eef6 #fbfdfe");
   const p = (i, j, c) => b.pset(x + i, y - j, t(c)), M = A / 2, V = 4, tejado = (i) => alto + pico * (1 - Math.abs(i - M + 0.5) / (M + V));
   for (let i = 0; i < F; i++) for (let j = 0; j < alto; j++) p(A + i, j + Math.round(i * 0.2), rojo[(j + 1) % 5 === 0 ? 0 : 1]); // pared lateral, en sombra
   for (let j = 0; j < pico + 10; j++) for (let i = M; i < A + F + 9; i++) { // agua lateral del tejado
@@ -120,7 +142,8 @@ function caseta(b, x, y, t, { luz } = {}) { // caseta nórdica: tabla roja, ribe
   const puerta = (i, j) => { const dx = i - M + 0.5; return Math.abs(dx) < R && (j < recto || dx * dx + (j - recto) ** 2 * 1.15 < R * R); };
   for (let i = 0; i < A; i++) for (let j = 0; j < 30; j++) if (puerta(i, j)) b.pset(x + i, y - j, luz ? P.mix([104, 62, 38], [40, 26, 30], P.clamp(j / 22)) : t(P.mix(uno("#3a2628"), uno("#1d161d"), P.clamp(j / 20)))); else if (puerta(i - 1, j) || puerta(i + 1, j) || puerta(i, j - 1)) p(i, j, blanco[i < M ? 2 : 1]);
   for (let i = -V; i < A + V; i++) { const h = tejado(i), g = 4.4 + 1.8 * P.fbm(i * 0.14, 2, 2, 3); for (let j = -1; j < g; j++) p(i, h + j - 1, j < 0 ? rojo[0] : nieve[j < 1 ? 0 : i > M ? (j > g - 1.6 ? 2 : 1) : j > g - 1.8 ? 3 : 2]); if (i % 4 === 1 && P.hash(i, 3) < 0.7) for (let k = 0; k < 1 + P.hash(i, 5) * 3; k++) p(i, h - 3 - k, blanco[k ? 1 : 2]); }
-  [[-4, 1], [-4, -1], [4, 1], [4, -1], [-3, 1], [-3, 0], [-3, -1], [3, 1], [3, 0], [3, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0]].forEach(([i, j]) => p(M + i, 34 + j, blanco[j < 0 ? 1 : 2])); // hueso
+  if (de === "charlotte") ["rg...gr", "rggoggr", "gg.o.gg"].forEach((f, j) => [...f].forEach((k, i) => k !== "." && p(M - 3 + i, 35 - j, uno({ r: "#a63a4c", g: "#842338", o: "#5e1626" }[k]))));
+  else [[-4, 1], [-4, -1], [4, 1], [4, -1], [-3, 1], [-3, 0], [-3, -1], [3, 1], [3, 0], [3, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0]].forEach(([i, j]) => p(M + i, 34 + j, blanco[j < 0 ? 1 : 2])); // hueso
   return { ancho: A, puerta: (px, py) => py >= y || puerta(px - x, y - py) };
 }
-module.exports = { uno, sprite, perro, apoyo, tela, toalla, cuadros, escoces, parasol, cesta, farolPiedra, farolillo, canoa, caseta };
+module.exports = { uno, sprite, perro, apoyo, tela, toalla, coral, cuadros, cuadrosLila, escoces, pelota, hojarasca, parasol, cesta, farolPiedra, farolillo, canoa, caseta };

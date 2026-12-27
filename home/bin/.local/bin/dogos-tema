@@ -1,11 +1,12 @@
 #!/usr/bin/python3 -I
 """Viste el escritorio: fondo, barra, menús y ventanas con los mismos colores.
 
-Uso: dogos-tema [toby|paisaje] [primavera|verano|otono|invierno] [dia|noche|auto] [animado|fijo]
+Uso: dogos-tema [toby|charlotte|dos|paisaje] [primavera|verano|otono|invierno] [dia|noche|auto] [animado|fijo]
                 [calle|islas|minima]
 
 Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
-  toby / paisaje    con el perro o solo naturaleza
+  toby, charlotte   con uno de los perros
+  dos / paisaje     con los dos, o solo naturaleza
   auto              de día de 7 a 19 y de noche el resto, según la hora real
   calle, islas...   tipo de barra: entera con casetas, en tres bloques o fina
   menu              elegir con el ratón o el teclado (clic en el cielo de la barra)
@@ -28,9 +29,11 @@ TEMA = Path(__file__).resolve().parents[4] / "theme"  # el repo, siguiendo el en
 # Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css, aspecto.lua, mako y las terminales
 ESTADO = Path.home() / ".local/state/dogos"
 CACHE = Path.home() / ".cache/dogos"  # animaciones; se regeneran solas
+# Quién vive en los escritorios impares y en los pares de la barra
+VECINOS = {"toby": ("toby", "toby"), "charlotte": ("charlotte", "charlotte"), "dos": ("toby", "charlotte"), "paisaje": ("toby", "toby")}
 PAPELES = ("fondo", "superficie", "apagado", "texto", "acento", "grupo", "alerta")
 OPCIONES = {
-    "tema": ("toby", "paisaje"),
+    "tema": ("toby", "charlotte", "dos", "paisaje"),
     "estacion": ("primavera", "verano", "otono", "invierno"),
     "momento": ("auto", "dia", "noche"),
     "fondo": ("fijo", "animado"),
@@ -69,7 +72,7 @@ def color(formula, paleta):
     return "".join(f"{min(255, max(0, round(c))):02x}" for c in canales)
 
 
-def generar(estacion, momento, barra):
+def generar(tema, estacion, momento, barra):
     """Rellena todas las plantillas. Si algo falla, no toca ningún archivo."""
     with open(TEMA / f"temas/{estacion}.toml", "rb") as f:
         paleta = tomllib.load(f)[momento]
@@ -81,6 +84,11 @@ def generar(estacion, momento, barra):
     carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/", base / "avisos": "avisos/", base / "programas": "programas/"}
     hechas = {destino + p.name: re.sub("@([a-z#][^@\\s;]*)@", lambda m: color(m[1], paleta), p.read_text())
               for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()}
+    for nombre in [n for n in hechas if re.search("/(caseta-)?(toby|charlotte)", n)]:
+        texto = hechas.pop(nombre)
+        for sitio, quien in zip(("impar", "par"), VECINOS[tema]):
+            if quien in nombre:
+                hechas[nombre.replace(quien, sitio)] = texto
     return any([escribir(ESTADO / nombre, texto) for nombre, texto in hechas.items()])
 
 
@@ -105,9 +113,14 @@ def vestir_programas(estacion, momento):
 MENU = {
     "primavera": "Primavera", "verano": "Verano", "otono": "Otoño", "invierno": "Invierno",
     "auto": "Día o noche según la hora", "dia": "Siempre de día", "noche": "Siempre de noche",
-    "animado": "Fondo animado", "fijo": "Fondo fijo", "toby": "Con Toby", "paisaje": "Solo paisaje",
+    "animado": "Fondo animado", "fijo": "Fondo fijo", "toby": "Con Toby", "charlotte": "Con Charlotte", "dos": "Con los dos", "paisaje": "Solo paisaje",
     "calle": "Barra calle", "islas": "Barra islas", "minima": "Barra mínima",
 }
+
+
+def de_quien(tema):
+    """Final del nombre de cada fondo: "" es el paisaje solo."""
+    return "" if tema == "paisaje" else f"-{tema}"
 
 
 def menu(e, momento):
@@ -115,7 +128,7 @@ def menu(e, momento):
     # Si ya hay un menú abierto, pulsar otra vez lo cierra
     if subprocess.run(["pkill", "-x", "fuzzel"]).returncode == 0:
         return None
-    sufijo = "-toby" if e["tema"] == "toby" else ""
+    sufijo = de_quien(e["tema"])
     lineas = []
     for palabra, texto in MENU.items():
         marca = "●" if palabra in e.values() else "  "
@@ -176,7 +189,7 @@ def main():
         print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']} · barra {e['barra']}")
         return
 
-    cambio = generar(e["estacion"], momento, e["barra"])
+    cambio = generar(e["tema"], e["estacion"], momento, e["barra"])
     if orden == "colores":
         return
     escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
@@ -192,7 +205,7 @@ def main():
         if subprocess.run(["awww", "query"], capture_output=True).returncode == 0:
             break
         time.sleep(0.1)
-    escena = f"{e['estacion']}-{momento}" + ("-toby" if e["tema"] == "toby" else "")
+    escena = f"{e['estacion']}-{momento}" + de_quien(e["tema"])
     poner_fondo(TEMA / f"fondos/{escena}.png", "--transition-type", "fade", "--transition-duration", "0.6", "--transition-fps", "60")
     if e["fondo"] == "animado":
         try:

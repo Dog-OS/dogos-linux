@@ -81,9 +81,10 @@ function pinoNevado(b, o, nieve) {
 // en la fila y mide (y - hor) / ojo píxeles por metro. Todos los tamaños salen de aquí.
 const escala = (hor, ojo) => (y) => (y - hor) / ojo;
 // Movimiento. Sin animar vale lo de aquí y las escenas salen fijas. animar.js lo cambia:
-// `luz` hace temblar los faroles, `aire` es Toby inspirando y `activo` pide a la escena que
+// `luz` hace temblar los faroles, `aire` dice qué perros están inspirando y `activo` pide a la escena que
 // no pinte lo que se mueve y devuelva en `b.vivo` cómo pintarlo en cada fotograma.
-const mov = { activo: false, luz: 1, aire: false };
+const mov = { activo: false, luz: 1, aire: {} };
+const perros = (quien) => ({ toby: quien === "toby" || quien === "dos", charlotte: quien === "charlotte" || quien === "dos" }); // del nombre de la escena
 const copia = (b) => { const c = new P.Buf(b.w, b.h); c.px.set(b.px); return c; };
 // Pasa a `b` los píxeles de `nuevo` que nada tapaba: los que siguen igual en `final` que en `antes`
 const detras = (b, nuevo, antes, final, y0, y1) => { for (let i = y0 * W; i < y1 * W; i++) if (final.px[i] === antes.px[i]) b.px[i] = nuevo.px[i]; };
@@ -123,4 +124,4 @@ function resplandor(b, x0, y0, r, col = [255, 190, 104], fuerza = 1) {
     b.pset(x, y, P.mix(c, col.map((q) => Math.min(255, q * (0.3 + l * 1.15))), Math.min(1, a * 1.75)));
   }
 }
-module.exports = { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, escala, mov, copia, detras, oleaje, fino, sombra, resplandor };
+module.exports = { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, escala, mov, perros, copia, detras, oleaje, fino, sombra, resplandor };

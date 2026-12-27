@@ -18,7 +18,7 @@
 
   "hyprland/workspaces": {
     "format": "{icon}",
-    "format-icons": { "active": " " },    // en el actual está Toby; los demás enseñan su número
+    "format-icons": { "active": " " },    // en el actual está el perro; los demás enseñan su número
     "persistent-workspaces": { "*": 5 }   // muestra siempre del 1 al 5
   },
 

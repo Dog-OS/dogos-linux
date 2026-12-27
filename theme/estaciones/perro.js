@@ -21,8 +21,8 @@ function parte(g, formas, [lo, hi], { pal = PELO, dir = 0, largo = 2.6, pelos = 
     for (let k = 0; k < l; k++) { const px = Math.round(x + Math.cos(a) * k), py = Math.round(y + Math.sin(a) * k + (k / l) ** 2 * 3); if (v(px, py) < 0) break; const w = K * 0.42 * (1 - k / l * 0.5); for (let d = -w; d <= w; d++) if (v(px, Math.round(py + d)) >= 0) g.pset(px, Math.round(py + d), c); }
   }
 }
-function reducir(g, extra = []) { // cada píxel final: color medio de su celda, llevado a la paleta
-  const w = g.w / K, h = g.h / K, b = new P.Buf(w, h), pal = [...PELO, ...extra];
+function reducirA(pal, g) { // cada píxel final: color medio de su celda, llevado a la paleta
+  const w = g.w / K, h = g.h / K, b = new P.Buf(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let n = 0, s = [0, 0, 0]; for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const c = g.get(x * K + i, y * K + j); if (c >>> 24) { n++; P.unpack(c).forEach((q, k) => (s[k] += q)); } }
     if (n < K * K * 0.5) continue; s = s.map((q) => q / n);
@@ -30,6 +30,7 @@ function reducir(g, extra = []) { // cada píxel final: color medio de su celda,
   }
   return b;
 }
+const reducir = (g, extra = []) => reducirA([...PELO, ...extra], g);
 const pon = (b, lista) => lista.forEach(([x, y, c]) => b.pset(x, y, typeof c === "string" ? hex(c)[0] : PELO[c]));
 const lomo = [0.06, 0.74], claro = [0.36, 1], cara = [0.26, 0.9], negro = [0, 0.32];
 
@@ -106,3 +107,4 @@ function inspirar(s, nombre) {
 const hecho = {};
 module.exports = (nombre, aire = false) => { const s = (hecho[nombre] ??= POSES[nombre]()); return aire ? (hecho[nombre + "+"] ??= inspirar(s, nombre)) : s; };
 module.exports.POSES = Object.keys(POSES);
+module.exports.taller = { P, K, LUZ, hex, cap, ell, esc, reducirA }; // para dibujar otros perros igual: charlotte.js

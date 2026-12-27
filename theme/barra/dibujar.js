@@ -59,20 +59,41 @@ kkkdnoonnoondkkk
 .....lccccl.....`;
 const DUERME = ATENTO.replace("kkkdnwonnwondkkk", "kkkdnnnnnnnndkkk");
 const BOSTEZA = DUERME.replace("....llqooqll....", "....lqrrrrql....").replace("....lclpplcl....", "....lqrttrql....").replace("....lccllccl....", "....lcqttqcl....");
-// Gesto: [dibujo, celdas a la derecha, celdas hacia abajo]
-const GESTOS = { toby: [ATENTO, 0, 0], "toby-duerme": [DUERME, 0, 1], "toby-izquierda": [ATENTO, -1, 0], "toby-derecha": [ATENTO, 1, 0], "toby-bosteza": [BOSTEZA, 0, 0] };
+// Charlotte: franja blanca, orejas dobladas color miel y sus moños
+const MIEL = { h: "#c98f58", H: "#dcab78", d: "#9a6238", D: "#6b3f26", w: "#e9e2d8", W: "#fdfaf3", s: "#bdb3aa", o: "#1d1412", e: "#ffffff", n: "#5a3433", N: "#8a5a55", b: "#7a4a42", t: "#d0708a", r: "#a63a4c", R: "#5e1626" };
+const ATENTA = `
+.....hhWWhh.....
+..rRhHhWWhHhRr..
+.rRdhhhWWhhhdRr.
+DddhhhhWWhhhhddD
+DddheohWWheohddD
+DddhoohWWhoohddD
+.DdhhhWWWWhhhdD.
+..dhhWWNNWWhhd..
+....WWWnnWWW....
+....sWWbbWWs....
+....ssbWWbss....
+.....swwwws.....`;
+const DORMIDA = ATENTA.replace("DddheohWWheohddD", "DddhhhhWWhhhhddD").replace("DddhoohWWhoohddD", "DddhDDhWWhDDhddD");
+const SONRIE = ATENTA.replace("....sWWbbWWs....", "....sWbttbWs....").replace("....ssbWWbss....", "....sswttwss....").replace(".....swwwws.....", ".....swttws.....");
+// Gesto: [dibujo, celdas a la derecha, celdas hacia abajo]. El último es el suyo: Toby bosteza y Charlotte saca la lengua
+const gestos = (despierto, dormido, suyo) => ({ "": [despierto, 0, 0], "-duerme": [dormido, 0, 1], "-izquierda": [despierto, -1, 0], "-derecha": [despierto, 1, 0], "-gesto": [suyo, 0, 0] });
+const PERROS = {
+  toby: { pelo: PELO, patas: [PELO.l, PELO.n, PELO.m], gestos: gestos(ATENTO, DUERME, BOSTEZA) },
+  charlotte: { pelo: MIEL, patas: [MIEL.W, MIEL.w, MIEL.s], gestos: gestos(ATENTA, DORMIDA, SONRIE) },
+};
 
-// ---- Casetas: con luz (hay ventanas), vacía, con aviso, y la actual con Toby dentro
+// ---- Casetas: con luz (hay ventanas), vacía, con aviso, y la actual con su perro dentro
 const TEJADO = { invierno: ["#fafcff", "#cedcf0"], primavera: ["#f5bed0", "#de96b0"], otono: ["#e88a42", "#be4e34"], verano: ["#eccc80", "#c49c58"] };
-function caseta(estacion, { luz, aviso, toby }) {
-  const w = toby ? 24 : 20, b = lienzo(w, 20), c = (w - 1) / 2, pared = mez(FONDO, SUP, 0.95);
-  const teja = aviso ? ALE : toby ? mez(ACE, FONDO, 0.12) : mez(SUP, APA, 0.75), top = (x) => Math.round(Math.abs(x - c) - 0.5) + (toby ? 0 : 1);
-  for (let x = toby ? 2 : 3; x < w - (toby ? 2 : 3); x++) for (let y = top(x) + 2; y < 20; y++) pon(b, x, y, mez(pared, x < 5 ? TEX : NEGRO, x < 5 ? 0.12 : x > w - 6 ? 0.28 : x % 3 ? 0 : 0.14));
-  if (toby) {
+function caseta(estacion, { luz, aviso, perro, gesto }) {
+  const w = perro ? 24 : 20, b = lienzo(w, 20), c = (w - 1) / 2, pared = mez(FONDO, SUP, 0.95);
+  const teja = aviso ? ALE : perro ? mez(ACE, FONDO, 0.12) : mez(SUP, APA, 0.75), top = (x) => Math.round(Math.abs(x - c) - 0.5) + (perro ? 0 : 1);
+  for (let x = perro ? 2 : 3; x < w - (perro ? 2 : 3); x++) for (let y = top(x) + 2; y < 20; y++) pon(b, x, y, mez(pared, x < 5 ? TEX : NEGRO, x < 5 ? 0.12 : x > w - 6 ? 0.28 : x % 3 ? 0 : 0.14));
+  if (perro) {
     for (let y = 3; y < 20; y++) for (let x = 3; x < 21; x++) if (y >= top(x) + 3) pon(b, x, y, x === 3 || x === 20 ? mez(ACE, FONDO, 0.5) : mez(ACE, BLANCO, y < 11 ? 0.32 : 0.12));
-    const [cara, dx, dy] = GESTOS[toby]; pega(b, mapa(cara, PELO), 4 + dx, 7 + dy);
+    const { pelo, patas, gestos } = PERROS[perro], [cara, dx, dy] = gestos[gesto]; pega(b, mapa(cara, pelo), 4 + dx, 7 + dy);
     for (let x = 3; x < 21; x++) pon(b, x, 19, mez(SUP, APA, x < 12 ? 0.7 : 0.45));
-    for (const x of [7, 8, 9, 14, 15, 16]) { pon(b, x, 18, x === 8 || x === 15 ? PELO.l : PELO.n); pon(b, x, 19, PELO.m); } // patas en el umbral
+    for (const x of [7, 8, 9, 14, 15, 16]) { pon(b, x, 18, x === 8 || x === 15 ? patas[0] : patas[1]); pon(b, x, 19, patas[2]); } // patas en el umbral
   } else for (let y = 8; y < 20; y++) for (let x = 6; x < 14; x++) {
     if (y === 8 && (x < 8 || x > 11)) continue; const marco = x === 6 || x === 13 || y === 8 || (y === 9 && (x < 8 || x > 11));
     pon(b, x, y, luz ? (marco ? mez(ACE, FONDO, 0.45) : mez(ACE, BLANCO, y < 13 ? 0.28 : 0.08)) : marco ? mez(SUP, APA, 0.45) : mez(FONDO, NEGRO, 0.3));
@@ -85,10 +106,10 @@ function caseta(estacion, { luz, aviso, toby }) {
 }
 for (const e in TEJADO) {
   guardar(`${e}/caseta-luz`, caseta(e, { luz: true }), 32, 32); guardar(`${e}/caseta-vacia`, caseta(e, {}), 32, 32); guardar(`${e}/caseta-aviso`, caseta(e, { luz: true, aviso: true }), 32, 32);
-  for (const g in GESTOS) guardar(`${e}/caseta-${g}`, caseta(e, { toby: g }), 40, 32);
+  for (const perro in PERROS) for (const gesto in PERROS[perro].gestos) guardar(`${e}/caseta-${perro}${gesto}`, caseta(e, { perro, gesto }), 40, 32);
 }
 
-for (const g in GESTOS) { const [cara, dx] = GESTOS[g]; guardar(g, pega(lienzo(18, 12), mapa(cara, PELO), 1 + dx, 0), 32, 24); } // sin caseta, para la barra mínima
+for (const perro in PERROS) for (const [gesto, [cara, dx]] of Object.entries(PERROS[perro].gestos)) guardar(perro + gesto, pega(lienzo(18, 12), mapa(cara, PERROS[perro].pelo), 1 + dx, 0), 32, 24); // sin caseta, para la barra mínima
 
 // ---- Batería: hueso con carne que se come a mordiscos
 const CARNE = ["#5a2a22", "#7d3c2b", "#a5573a", "#c67d50", "#e3a873"], HUESO = ["#fbf4e2", "#e2d6bd", "#ab9c86"];

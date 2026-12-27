@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Toby espabila de vez en cuando si el escritorio actual está vacío.
+"""El perro de la barra, Toby o Charlotte, espabila de vez en cuando si el escritorio actual está vacío.
 
 Entre un gesto y otro duerme con él: no dibuja ni gasta nada. Hacerlo con una animación CSS
 de Waybar costaba un 9 % de un núcleo todo el rato, porque la barra se repinta sin parar.
@@ -25,8 +25,8 @@ from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
 
 ESTADO = Path.home() / ".local/state/dogos"
 ESPERA = (40, 100)  # segundos entre gestos
-# Abre los ojos, mira a los lados, bosteza y vuelve a dormirse: gesto y milisegundos
-ESCENA = [("", 900), ("-izquierda", 700), ("-derecha", 800), ("", 500), ("-bosteza", 1000), ("-duerme", 300)]
+# Abre los ojos, mira a los lados, hace su gesto (Toby bosteza, Charlotte saca la lengua) y se duerme: dibujo y milisegundos
+ESCENA = [("", 900), ("-izquierda", 700), ("-derecha", 800), ("", 500), ("-gesto", 1000), ("-duerme", 300)]
 
 
 def hypr(que):
@@ -34,7 +34,7 @@ def hypr(que):
 
 
 def donde():
-    """Posición de la caseta actual, o None si Toby no debe moverse."""
+    """Posición de la caseta actual, o None si el perro no debe moverse."""
     actual = hypr("activeworkspace")
     if actual["windows"] or actual["id"] < 1:
         return None
@@ -42,7 +42,8 @@ def donde():
     if pantalla["specialWorkspace"]["name"]:
         return None
     visibles = sorted({1, 2, 3, 4, 5} | {w["id"] for w in hypr("workspaces") if w["id"] > 0 and w["monitor"] == pantalla["name"]})
-    tipo = json.loads((ESTADO / "barra/toby.json").read_text())  # medidas de este tipo de barra
+    tipo = json.loads((ESTADO / "barra/perro.json").read_text())  # medidas de este tipo de barra
+    tipo["dibujo"] += ("impar", "par")[visibles.index(actual["id"]) % 2]  # como en style.css
     ancho = tipo["caseta"] * (len(visibles) - 1) + tipo["actual"]
     izquierda = (round(pantalla["width"] / pantalla["scale"]) - ancho) // 2
     return izquierda + tipo["caseta"] * visibles.index(actual["id"]) + tipo["margen"], tipo
@@ -72,7 +73,7 @@ class Gesto:
             GtkLayerShell.set_anchor(v, borde, True)
             GtkLayerShell.set_margin(v, borde, margen)
         v.show_all()
-        # Mientras dura, escucha a Hyprland: si cambia algo, Toby vuelve a la barra al instante
+        # Mientras dura, escucha a Hyprland: si cambia algo, el perro vuelve a la barra al instante
         self.oido = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.oido.connect(f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket2.sock")
         self.aviso = GLib.io_add_watch(self.oido.fileno(), GLib.IO_IN | GLib.IO_HUP, self.escuchar)

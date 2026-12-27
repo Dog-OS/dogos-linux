@@ -1,8 +1,8 @@
-// Invierno: montañas nevadas. Con perro: dormido en la puerta de su caseta.
+// Invierno: montañas nevadas. Cada perro tiene su caseta: Toby dormita en la puerta y Charlotte sale a saludar.
 const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, pinoNevado, mov, copia, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
-function invierno(n, conPerro) {
+function invierno(n, { toby, charlotte } = {}) {
   const b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.28, 0.62)) : l);
   const cielo = n ? hex("#4c668c #3a5279 #2b4066 #1f3054 #172443 #111a34") : hex("#e9e4de #d3dfe6 #b9d0e1 #9ebfd9 #86adce #749dc3");
   cielos(b, cielo, 128);
@@ -26,17 +26,22 @@ function invierno(n, conPerro) {
   terreno(b, campo[2], nieve, { s: 31, sx: 0.012, sy: 0.05, relieve: 4 });
   terreno(b, campo[3], nieve, { s: 37, sx: 0.01, sy: 0.045, relieve: 4, gain: 1.18 });
   const fondo = copia(b);
-  let techo = () => false, nariz; // dentro de la caseta no nieva
-  if (conPerro) {
-    const t1 = (v) => (n ? nocturno(v, 1.22, 0.5) : v), hx = 214, hy = 203;
+  const casas = []; // dentro de las casetas no nieva, y en cada puerta hay un hocico que echa vaho
+  const techo = (x, y) => casas.some((q) => y < q.y && q.puerta(Math.round(x), Math.round(y)));
+  const t1 = (v) => (n ? nocturno(v, 1.22, 0.5) : v), hy = 203;
+  const casa = (de, pose, hx, dx, dy, morro) => {
     sombra(b, hx + 46, hy - 1, 38, 5, nieve[0], 0.6);
-    const { puerta } = o.caseta(b, hx, hy, t1, { luz: n });
-    nariz = [hx + 22, hy - 5];
-    techo = (x, y) => y < hy && puerta(Math.round(x), Math.round(y));
-    const dentro = (x, y) => P.clamp(0.62 + (y - (hy - 18)) / 26, 0.6, 1);
-    o.apoyo(b, "asomado", hx + 10, hy - 17, nieve[0], 0.9, hy); o.perro(b, "asomado", hx + 10, hy - 17, t1, { ver: puerta, luz: dentro });
-    for (let i = 0; i < 9; i++) { const x = 204 - i * 10 + (i % 2) * 3, y = 207 - i * 3.4 + (i % 2) * 2; (i < 5 ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0]]).forEach(([a, d]) => P.blend(b, x + a, y + d, nieve[0], 0.75)); } // huellas
-    if (n) { resplandor(b, hx - 9, hy - 4, 50); o.farolillo(b, hx - 9, hy + 2, true, t1); resplandor(b, hx + 23, hy - 8, 30, [255, 186, 110], 0.7); }
+    const { puerta } = o.caseta(b, hx, hy, t1, { luz: n, de }), dentro = (x, y) => P.clamp(0.62 + (y - (hy - 18)) / 26, 0.6, 1);
+    o.apoyo(b, pose, hx + dx, hy + dy, nieve[0], 0.9, hy); o.perro(b, pose, hx + dx, hy + dy, t1, { ver: puerta, luz: dentro });
+    casas.push({ y: hy, puerta, x: hx, medio: hx + morro[0], morro: [hx + morro[0], hy + morro[1]], ...(de === "toby" ? { ciclos: 7, fase: 0 } : { ciclos: 6, fase: 0.4 }) });
+  };
+  if (charlotte) casa("charlotte", "charlotte/contenta", toby ? 126 : 212, 9, -21, [24, -4]);
+  if (toby) casa("toby", "toby/asomado", 214, 10, -17, [22, -5]);
+  if (casas.length) {
+    const huella = (x, y, cerca) => (cerca ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0]]).forEach(([a, d]) => P.blend(b, x + a, y + d, nieve[0], 0.75));
+    if (casas.length > 1) for (let i = 0; i < 7; i++) huella(222 - i * 9 + (i % 2) * 2, Math.round(208 + Math.sin(i / 6 * Math.PI) * 3) + (i % 2) * 2, true); // van y vienen de una casa a la otra
+    else for (let i = 0; i < 9; i++) huella(204 - i * 10 + (i % 2) * 3, 207 - i * 3.4 + (i % 2) * 2, i < 5);
+    if (n) { const fx = casas.at(-1).x - 9; resplandor(b, fx, hy - 4, 50); o.farolillo(b, fx, hy + 2, true, t1); for (const q of casas) resplandor(b, q.medio + 1, hy - 8, 30, [255, 186, 110], 0.7); }
   }
   [[12, 222, 126, 1], [54, 226, 76, 2], [368, 224, 142, 3], [329, 227, 74, 4]].forEach(([x, base, h, s]) =>
     pinoNevado(b, { x, base, h, rx: h * 0.3, cols: pino, bark: corteza, width: 3, seed: s * 31, light: LUZ, gain: 1.2 }, [nieve[2], nieve[5]]));
@@ -52,7 +57,7 @@ function invierno(n, conPerro) {
         P.blend(f, x, y, [250, 252, 255], (n ? 0.85 : 0.96) * [1, 0.8, 0.45][c.capa]);
         if (c.capa === 0) { P.blend(f, x + 1, y, [250, 252, 255], n ? 0.7 : 0.9); P.blend(f, x, y + 1, [226, 234, 248], n ? 0.6 : 0.85); P.blend(f, x + 1, y + 1, [206, 218, 238], n ? 0.5 : 0.8); }
       }
-      if (nariz) { const u = (t * 7 / T) % 1; if (u > 0.5 && u < 0.92) { const k = (u - 0.5) / 0.42, a = 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.15)); for (let i = 0; i < 9; i++) { const g = P.hash(i, 3), w = P.hash(i, 5) - 0.5; if (g > 0.35 + k * 0.4) continue; P.blend(f, Math.round(nariz[0] - 1 - k * 5 + w * (3 + k * 5)), Math.round(nariz[1] - k * 7 + (P.hash(i, 9) - 0.5) * 3), n ? [255, 226, 186] : [255, 255, 255], a * (1 - g * 0.6)); } } } // vaho al soltar el aire
+      for (const { morro: nariz, ciclos, fase } of casas) { const u = (t * ciclos / T + fase) % 1; if (u > 0.5 && u < 0.92) { const k = (u - 0.5) / 0.42, a = 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.15)); for (let i = 0; i < 9; i++) { const g = P.hash(i, 3), w = P.hash(i, 5) - 0.5; if (g > 0.35 + k * 0.4) continue; P.blend(f, Math.round(nariz[0] - 1 - k * 5 + w * (3 + k * 5)), Math.round(nariz[1] - k * 7 + (P.hash(i, 9) - 0.5) * 3), n ? [255, 226, 186] : [255, 255, 255], a * (1 - g * 0.6)); } } } // vaho al soltar el aire
     };
     return b;
   }

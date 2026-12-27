@@ -5,8 +5,10 @@
 #workspaces button.empty { color: @apagado; }
 #workspaces button.urgent { color: @alerta; }
 #workspaces button label { padding: 0; }
-#workspaces button.active { background-color: @acento; background-image: url("toby.svg"); background-size: 32px 24px; min-width: 32px; margin: 0 4px; }
-#workspaces button.active.empty { background-image: url("toby-duerme.svg"); }
+#workspaces button.active { background-color: @acento; background-image: url("impar.svg"); background-size: 32px 24px; min-width: 32px; margin: 0 4px; }
+#workspaces button.active:nth-child(even) { background-image: url("par.svg"); }
+#workspaces button.active.empty { background-image: url("impar-duerme.svg"); }
+#workspaces button.active.empty:nth-child(even) { background-image: url("par-duerme.svg"); }
 #clock { font-size: 17px; min-width: 32px; padding-bottom: 0; margin-right: 8px; }
 #custom-avisos { margin-right: 16px; }
 #mpris { padding-left: 32px; }

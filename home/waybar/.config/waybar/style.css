@@ -22,18 +22,21 @@ tooltip label { color: @texto; padding: 4px 8px; }
   background-position: 0 0;
 }
 
-/* ---- Casetas: con luz si hay ventanas, apagada si no, y Toby en la actual */
+/* ---- Casetas: con luz si hay ventanas, apagada si no, y un perro en la actual.
+   dogos-tema decide quién vive en los escritorios impares y quién en los pares */
 #workspaces button { min-width: 32px; min-height: 32px; margin: 0 4px; background-size: 32px 32px; color: @fondo; transition: none; box-shadow: none; text-shadow: none; }
 #workspaces button label { font-size: 16px; padding-top: 9px; }
 #workspaces button { background-image: url("../../.local/state/dogos/barra/caseta-luz.svg"); }
 #workspaces button.empty { background-image: url("../../.local/state/dogos/barra/caseta-vacia.svg"); color: @apagado; }
 #workspaces button.urgent { background-image: url("../../.local/state/dogos/barra/caseta-aviso.svg"); }
-#workspaces button.active { background-image: url("../../.local/state/dogos/barra/caseta-toby.svg"); background-size: 40px 32px; min-width: 40px; }
-#workspaces button.active.empty { background-image: url("../../.local/state/dogos/barra/caseta-toby-duerme.svg"); }
+#workspaces button.active { background-image: url("../../.local/state/dogos/barra/caseta-impar.svg"); background-size: 40px 32px; min-width: 40px; }
+#workspaces button.active:nth-child(even) { background-image: url("../../.local/state/dogos/barra/caseta-par.svg"); }
+#workspaces button.active.empty { background-image: url("../../.local/state/dogos/barra/caseta-impar-duerme.svg"); }
+#workspaces button.active.empty:nth-child(even) { background-image: url("../../.local/state/dogos/barra/caseta-par-duerme.svg"); }
 #workspaces button:hover { color: @texto; background-color: transparent; }
 
 /* ---- Apps abiertas del escritorio actual */
-#workspaces.apps button, #workspaces.apps button.active, #workspaces.apps button.empty { background: none; min-width: 0; min-height: 0; margin: 0; }
+#workspaces.apps button, #workspaces.apps button.active, #workspaces.apps button.empty, #workspaces.apps button.active.empty:nth-child(even) { background: none; min-width: 0; min-height: 0; margin: 0; }
 #workspaces.apps button label { padding: 0; }
 #workspaces.apps .taskbar-window { padding: 2px 4px 0 4px; border-bottom: 2px solid transparent; }
 #workspaces.apps .taskbar-window.active { border-bottom-color: @acento; }

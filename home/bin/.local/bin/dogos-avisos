@@ -177,7 +177,7 @@ def panel():
             rollo.add(fichas)
             todo.pack_start(rollo, True, True, 0)
         else:
-            todo.pack_start(Gtk.Box(name="toby", halign=Gtk.Align.CENTER), False, False, 0)
+            todo.pack_start(Gtk.Box(name="perro", halign=Gtk.Align.CENTER), False, False, 0)
             calma = texto("Todo tranquilo", "cuerpo")
             calma.set_property("xalign", 0.5)
             todo.pack_start(calma, False, False, 0)
@@ -216,7 +216,7 @@ button.quitar:hover label { color: @fondo; }
 label.normal { color: @acento; }
 label.low, #hora { color: @apagado; }
 label.critical { color: @alerta; }
-#toby { min-width: 32px; min-height: 24px; background: url("ESTADO/barra/toby-duerme.svg") no-repeat; background-size: 32px 24px; }
+#perro { min-width: 32px; min-height: 24px; background: url("ESTADO/barra/impar-duerme.svg") no-repeat; background-size: 32px 24px; }
 scrollbar { min-width: 8px; background: transparent; }
 scrollbar slider { min-width: 4px; background: @apagado; border-radius: 4px; }
 """

@@ -1,9 +1,9 @@
 // Otoño: un claro de la Selva Negra (Alemania) con prado, lago y bosque mixto.
-// Con perro: descansa abrigado con un jersey de lana sobre las hojas.
+// Toby: descansa abrigado con un jersey de lana sobre su manta. Charlotte: en rosca, en una cama de hojas.
 const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, oleaje, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
-module.exports = function otono(n, conPerro) {
+module.exports = function otono(n, { toby, charlotte } = {}) {
   const t1 = (v) => (n ? nocturno(v, 1.14, 0.46) : v), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.1, 0.4)) : l), agua = 142;
   const cielo = n ? hex("#5d5470 #4b4767 #393b5b #2a2f4d #1f2440 #171a30") : hex("#f8e3bd #f0dfc6 #dcdccd #c2d1d1 #a6c4d0 #8fb5c9");
   cielos(b, cielo, 116); if (n) estrellas(b, 31, 130, 76);
@@ -73,10 +73,16 @@ module.exports = function otono(n, conPerro) {
   sombra(b, 376, 199, 50, 9, prado[0], 0.5);
   P.branchTree(b, { x: 364, base: 199, trunk: 50, width: 7, depth: 5, spread: 0.6, up: 0.14, decay: 0.72, lean: -0.08, clumpR: [8, 13], tipClumps: 4, cols: cols.haya, bark: corteza, seed: 11, light: LUZ, cell: 2.6, gain: 1.2 });
   { const s = c(hex("#8f2420 #c93a2e #ea6a50 #fff3e2 #cbbfa9")); [[344, 207], [348, 209], [341, 209]].forEach(([x, y], k) => { b.pset(x, y, s[3]); b.pset(x + 1, y, s[4]); if (!k) { b.pset(x, y - 1, s[3]); y--; } b.pset(x - 1, y - 1, s[2]); b.pset(x, y - 1, s[1]); b.pset(x + 1, y - 1, s[1]); b.pset(x + 2, y - 1, s[0]); b.pset(x, y - 2, s[k ? 1 : 3]); b.pset(x + 1, y - 2, s[1]); }); } // setas
-  if (conPerro) { // unos 52 px por metro: manta de 1,6 m
+  if (charlotte) {
+    const x = toby ? 191 : 264, y = toby ? 183 : 182;
+    o.hojarasca(b, x + 23, y + 23, t1); o.apoyo(b, "charlotte/rosca", x, y, n ? [14, 16, 30] : [74, 32, 22], 0.9); if (n && !toby) resplandor(b, 252, 202, 50);
+    o.perro(b, "charlotte/rosca", x, y, t1); o.hojarasca(b, x + 23, y + 23, t1, true);
+    if (n && !toby) { resplandor(b, 262, 200, 24, [255, 190, 104], 0.7); o.farolillo(b, 249, 209, true, t1); }
+  }
+  if (toby) { // unos 52 px por metro: manta de 1,6 m
     o.tela(b, [[254, 194], [318, 192], [328, 208], [246, 210]], o.escoces, t1, { fleco: o.uno("#d9a441"), s: 8 });
-    o.apoyo(b, "abrigado", 265, 183, n ? [14, 16, 30] : [40, 40, 34], 0.9); if (n) resplandor(b, 244, 202, 50);
-    o.perro(b, "abrigado", 265, 183, t1); hojas(7, 248, 264, 194, 208); hojas(7, 308, 324, 194, 208);
+    o.apoyo(b, "toby/abrigado", 265, 183, n ? [14, 16, 30] : [40, 40, 34], 0.9); if (n) resplandor(b, 244, 202, 50);
+    o.perro(b, "toby/abrigado", 265, 183, t1); hojas(7, 248, 264, 194, 208); hojas(7, 308, 324, 194, 208);
     if (n) { resplandor(b, 252, 200, 22, [255, 190, 104], 0.7); o.farolillo(b, 240, 209, true, t1); }
   }
   if (mov.activo) { // hojas que se lleva el viento y agua que apenas se mueve

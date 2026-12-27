@@ -1,5 +1,5 @@
 // Verano: la bahía de Santa Marta (Colombia), con El Morro al fondo y una canoa de pescadores.
-// Con perro: dormido en una toalla, bajo un parasol de colores.
+// Toby: dormido en una toalla, bajo un parasol de colores. Charlotte: tendida de lado en la suya.
 const { P, W, H, LUZ, hex, nocturno, cielos, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, oleaje, fino, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
@@ -35,7 +35,7 @@ function palmera(b, x0, base, alto, inc, L, s, c) {
   const coco = c(hex("#4a3423 #76522f #a37a45")); [[-3, 2], [2, 3], [-1, 4], [4, 1]].forEach(([i, j]) => { for (let a = 0; a < 3; a++) for (let d = 0; d < 3; d++) b.pset(px + i + a, py + j + d, coco[a + d < 2 ? 2 : a + d < 4 ? 1 : 0]); });
 }
 
-module.exports = function verano(n, conPerro) {
+module.exports = function verano(n, { toby, charlotte } = {}) {
   const t1 = (v) => (n ? nocturno(v, 1.12, 0.5) : v), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.08)) : l), hor = 104;
   const cielo = n ? hex("#4a6a8f #375379 #274165 #1b3152 #142442 #0f1a34") : hex("#f3ead2 #d9e8e2 #b3dbe6 #8cc8e0 #6bb1d8 #549bcb");
   cielos(b, cielo, hor); if (n) estrellas(b, 21, 170, 88);
@@ -108,13 +108,21 @@ module.exports = function verano(n, conPerro) {
   [[52, 206], [118, 203], [176, 208], [214, 190]].forEach(([x, y]) => { b.pset(x, y, concha[0]); b.pset(x + 1, y, concha[1]); b.pset(x, y + 1, concha[1]); b.pset(x + 1, y + 1, concha[2]); });
   { const e = c(hex("#d8643f #f08a58 #ffb27c")), x = 148, y = 204; [[0, -3, 2], [0, -2, 1], [0, -1, 1], [-3, -1, 2], [-2, -1, 1], [-1, 0, 1], [0, 0, 2], [1, 0, 1], [2, -1, 1], [3, -1, 0], [-1, 1, 1], [-2, 2, 1], [1, 1, 0], [2, 2, 0], [-1, -1, 1], [1, -1, 1]].forEach(([i, j, k]) => b.pset(x + i, y + j, e[k])); sombra(b, x + 2, y + 3, 4, 1.5, sombraArena, 0.35); }
 
-  if (conPerro) { // en esta fila hay unos 42 px por metro: toalla de 1,7 m y parasol de 2 m
+  const parasol = () => o.parasol(b, 300, 123, 316, 192, t1, { rx: 38, ry: 22 }), suSombra = () => sombra(b, 322, 201, 38, 7, n ? [16, 24, 46] : [92, 62, 74], 0.32);
+  if (charlotte) { // tendida en su toalla; si está sola, el parasol es para ella
+    const x = toby ? 0 : 84;
+    o.tela(b, [[168 + x, 191], [225 + x, 189], [232 + x, 211], [157 + x, 213]], o.coral, t1, { fleco: o.uno("#fbe9d0"), s: 6 }); if (!toby) suSombra();
+    o.apoyo(b, "charlotte/tendida", 164 + x, 185, n ? [12, 18, 34] : [120, 52, 48], 0.9);
+    if (!toby) { parasol(); if (n) resplandor(b, 238, 202, 50); }
+    o.perro(b, "charlotte/tendida", 164 + x, 185, t1); if (n && !toby) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
+  }
+  if (toby) { // en esta fila hay unos 42 px por metro: toalla de 1,7 m y parasol de 2 m
     o.tela(b, [[244, 195], [316, 193], [326, 208], [236, 210]], o.toalla, t1, { fleco: o.uno("#f7ecd2"), s: 3 });
-    sombra(b, 322, 201, 38, 7, n ? [16, 24, 46] : [92, 62, 74], 0.32); // la del parasol
-    o.apoyo(b, "estirado", 256, 187, n ? [12, 18, 34] : [70, 48, 52], 0.9);
-    o.parasol(b, 300, 123, 316, 192, t1, { rx: 38, ry: 22 });
+    suSombra();
+    o.apoyo(b, "toby/estirado", 256, 187, n ? [12, 18, 34] : [70, 48, 52], 0.9);
+    parasol();
     if (n) resplandor(b, 238, 202, 50);
-    o.perro(b, "estirado", 256, 187, t1); if (n) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
+    o.perro(b, "toby/estirado", 256, 187, t1); if (n) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
   }
   if (mov.activo) b.vivo = (f, t, T) => { if (t % 2 === 0 || !b.agua) { b.agua = copia(seco); mareando(b.agua, t - t % 2, T); } detras(f, b.agua, mojado, b, hor, H); };
   return b;
