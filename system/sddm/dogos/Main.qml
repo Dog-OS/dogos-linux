@@ -1,7 +1,6 @@
 // Inicio de sesión de DogOS: igual que la pantalla de bloqueo (home/hypr/.config/hypr/hyprlock.conf).
 // Los perros duermen y abren los ojos al escribir la contraseña.
 import QtQuick
-import QtQuick.Window
 import "datos.js" as Datos
 
 Rectangle {
@@ -21,10 +20,8 @@ Rectangle {
 
     // ---- Medidas: todo está pensado a 1920x1080 y se amplía entero en otras pantallas
     readonly property real zoom: Math.min(width / 1920, height / 1080)
-    // Jersey 10 se dibuja en celdas de 75 partes de 1400: así cada celda mide los píxeles pedidos, sin borrones
-    function letra(pixelesPorCelda) {
-        return Qt.font({ family: jersey.name, pointSize: pixelesPorCelda * 1400 / 75 * 72 / (Screen.logicalPixelDensity * 25.4) });
-    }
+    // Ampliada a medias, la letra del sistema se emborrona; a tamaño justo es la única que respeta cada celda
+    readonly property int trazo: zoom === 1 ? Text.NativeRendering : Text.QtRendering
 
     // ---- Quién entra y con qué sesión
     property int usuario: 0
@@ -53,6 +50,16 @@ Rectangle {
                 if (sesiones.objectAt(i).archivo.includes("uwsm"))
                     sesion = i;
         clave.forceActiveFocus();
+    }
+    // Se escriba donde se escriba, la contraseña va a su sitio
+    Keys.onEscapePressed: clave.forceActiveFocus()
+    Keys.onPressed: evento => {
+        if (clave.activeFocus || !clave.enabled || evento.text < " " || evento.text === "\x7f")
+            return;
+        clave.forceActiveFocus();
+        clave.insert(clave.length, evento.text);
+        estado = "";
+        evento.accepted = true;
     }
 
     FontLoader { id: jersey; source: "Jersey10.ttf" }
@@ -85,9 +92,9 @@ Rectangle {
             clave.text = "";
             olvidar.restart();
         }
-        function onLoginSucceeded() { telon.opacity = 1; }
+        function onLoginSucceeded() { telon.color = raiz.tono.fondo; telon.opacity = 1; }
         function onInformationMessage(message) {
-            raiz.aviso = /locked/i.test(message) ? "Demasiados fallos. Espera diez minutos" : message;
+            raiz.aviso = /locked/i.test(message) ? "Demasiados fallos: espera 10 min" : message;
         }
     }
     Timer { id: olvidar; interval: 2500; onTriggered: if (raiz.estado === "fallo") raiz.estado = "" }
@@ -125,34 +132,31 @@ Rectangle {
         scale: raiz.zoom
         visible: primaryScreen
 
-        Text {
+        Rotulo {
             id: hora
-            anchors.horizontalCenter: parent.horizontalCenter
+            centrado: true
             y: 24
             text: Qt.formatTime(raiz.ahora, "HH:mm")
-            font: raiz.letra(12)
-            color: raiz.tono.texto
+            celda: 12
+            halo: false
         }
-        Text {
-            id: fecha
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 214
+        Rotulo {
+            centrado: true
+            y: 222
             text: Qt.locale("es_ES").toString(raiz.ahora, "dddd d 'de' MMMM")
-            font: raiz.letra(2.5)
             color: raiz.tono.acento
         }
 
         // La cuenta. Con varias, un clic o las flechas pasan a la siguiente
-        Text {
-            id: nombre
-            anchors.horizontalCenter: parent.horizontalCenter
+        Rotulo {
+            centrado: true
             y: 274
             text: (usuarios.count > 1 ? "‹  " : "") + (usuarios.count ? usuarios.objectAt(raiz.usuario).visible : "") + (usuarios.count > 1 ? "  ›" : "")
-            font: raiz.letra(3)
-            color: raiz.tono.texto
+            celda: 3
             MouseArea {
                 anchors.fill: parent
                 enabled: usuarios.count > 1
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onClicked: raiz.usuario = (raiz.usuario + 1) % usuarios.count
             }
         }
@@ -166,13 +170,15 @@ Rectangle {
             radius: 8
             color: Qt.alpha(raiz.tono.fondo, 0.9)
             border.width: 3
-            border.color: raiz.estado === "fallo" ? raiz.tono.alerta : raiz.estado === "mirando" ? raiz.tono.grupo : raiz.tono.acento
+            border.color: raiz.estado === "fallo" ? raiz.tono.alerta : raiz.estado === "mirando" ? raiz.tono.grupo
+                          : clave.activeFocus ? raiz.tono.acento : raiz.tono.apagado  // el acento, solo donde está el foco
 
-            Text {
-                anchors.centerIn: parent
+            Rotulo {
+                centrado: true
+                y: 14
+                halo: false
                 visible: !clave.text || raiz.estado === "mirando"
                 text: raiz.estado === "fallo" ? "Esa no es" : raiz.estado === "mirando" ? "Un momento…" : "Contraseña"
-                font: raiz.letra(2)
                 color: raiz.estado === "fallo" ? raiz.tono.alerta : raiz.discreto
             }
             Row {
@@ -185,6 +191,7 @@ Rectangle {
                         text: "\ue000"
                         font.family: huella.name
                         font.pixelSize: 32
+                        renderType: raiz.trazo
                         color: raiz.tono.texto
                     }
                 }
@@ -205,77 +212,178 @@ Rectangle {
             }
         }
         Rectangle {  // con fondo propio: sobre las hojas de otoño, el rojo solo no se leía
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: Math.round((parent.width - width) / 2)
             y: 426
-            width: textoAviso.width + 36
+            width: Math.max(campo.width, Math.ceil(textoAviso.width / 2) * 2 + 28)
             height: 46
             radius: 8
             color: Qt.alpha(raiz.tono.fondo, 0.9)
             visible: textoAviso.text !== ""
-            Text {
+            Rotulo {
                 id: textoAviso
-                anchors.centerIn: parent
+                centrado: true
+                y: 2
+                halo: false
                 text: raiz.aviso || (keyboard.capsLock ? "Mayúsculas activadas" : "")
-                font: raiz.letra(2)
                 color: raiz.tono.alerta
             }
         }
 
         // ---- Arriba, donde el cielo es oscuro y se lee: la sesión a un lado; teclado y apagar al otro
+        // Todo a 40 píxeles de los bordes, con el mismo grosor de trazo que la letra
         Texto {
             x: 40
-            anchors.verticalCenter: controles.verticalCenter
+            y: controles.y
             visible: sesiones.count > 1
             text: sesiones.count ? "Sesión: " + sesiones.objectAt(raiz.sesion).nombre.replace("uwsm-managed", "uwsm") : ""
             onPulsado: raiz.sesion = (raiz.sesion + 1) % sesiones.count
         }
         Row {
             id: controles
-            anchors { right: parent.right; top: parent.top; rightMargin: 28; topMargin: 28 }
+            x: parent.width - width - 30
+            y: 30
             spacing: 12
             Texto {  // con otro idioma, la contraseña no entra
                 readonly property var actual: keyboard.layouts[keyboard.currentLayout]
                 readonly property var nombres: ({ it: "Italiano", es: "Español", us: "English" })
-                anchors.verticalCenter: parent.verticalCenter
-                rightPadding: 12
+                rightPadding: 14
+                vale: keyboard.layouts.length > 1
                 text: actual ? "Teclado: " + (nombres[actual.shortName] || actual.longName) : ""
                 onPulsado: keyboard.currentLayout = (keyboard.currentLayout + 1) % keyboard.layouts.length
             }
             Boton {
                 nombre: "Reiniciar"
                 visible: sddm.canReboot
-                normal: raiz.discreto
-                vivo: raiz.tono.acento
-                letra: raiz.letra(2)
                 onPulsado: sddm.reboot()
-                filas: ["....#####..#.", "..###...####.", ".##......###.", ".#......####.", "##...........", "##...........", "##...........",
-                        "##.........##", ".#.........#.", ".##.......##.", "..###...###..", "....#####....", "............."]
+                filas: ["....#####...##", "..########..##", ".####...###.##", ".##.......####", "###......#####", "##......######", "##............",
+                        "##............", "##..........##", "###........###", ".##........##.", ".####....####.", "..##########..", "....######...."]
             }
             Boton {
                 nombre: "Apagar"
                 visible: sddm.canPowerOff
-                normal: raiz.discreto
-                vivo: raiz.tono.acento
-                letra: raiz.letra(2)
                 onPulsado: sddm.powerOff()
-                filas: ["......#......", "......#......", "...##.#.##...", "..##..#..##..", ".##...#...##.", ".#....#....#.", "##....#....##",
-                        "##.........##", "##.........##", ".#.........#.", ".##.......##.", "..###...###..", "....#####...."]
+                filas: ["......##......", "......##......", "...##.##.##...", "..###.##.###..", ".###..##..###.", ".##...##...##.", "##....##....##",
+                        "##....##....##", "##..........##", "###........###", ".##........##.", ".####....####.", "..##########..", "....######...."]
             }
         }
     }
 
-    component Texto: Text {
+    // Texto de Jersey 10 en celdas enteras, con un filo del color del fondo: se lee igual sobre flores, nieve u hojas.
+    // 56 píxeles de letra son celdas de 3 justas, y Qt redondea lo demás (con celdas de 2 pedía 37,33 y daba 37: bordes
+    // grises). Por eso lo que no es múltiplo de 3 se dibuja al triple y se reduce a un tercio.
+    // Cada letra lleva una celda de aire a su derecha: sin descontarla, lo centrado quedaba corrido
+    component Rotulo: Item {
+        id: rotulo
+        property string text
+        property int celda: 2
+        property color color: raiz.tono.texto
+        property bool halo: true
+        property bool centrado: false
+        width: Math.round(cara.implicitWidth * cara.scale) - celda
+        height: Math.round(cara.implicitHeight * cara.scale)
+        x: centrado && parent ? Math.round((parent.width - width) / 2) : 0
+
+        Repeater {
+            model: rotulo.halo ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : []
+            Capa {
+                required property var modelData
+                text: rotulo.text
+                celda: rotulo.celda
+                x: modelData[0] * celda
+                y: modelData[1] * celda
+                color: raiz.tono.fondo
+            }
+        }
+        Capa {
+            id: cara
+            text: rotulo.text
+            celda: rotulo.celda
+            color: rotulo.color
+        }
+    }
+    component Capa: Text {
+        property int celda
+        readonly property int veces: celda % 3 ? 3 : 1
+        font { family: jersey.name; pixelSize: celda * veces * 56 / 3; kerning: false }  // el interletraje de la fuente no va en celdas
+        renderType: raiz.trazo
+        transformOrigin: Item.TopLeft
+        scale: 1 / veces
+    }
+
+    // Texto que se puede pulsar; `vale` dice si hay algo que cambiar
+    component Texto: Item {
+        id: texto
+        property alias text: dentro.text
+        property int rightPadding: 0
+        property bool vale: true
         signal pulsado
-        font: raiz.letra(2)
-        color: raiz.discreto
-        MouseArea { anchors.fill: parent; onClicked: parent.pulsado() }
+        width: dentro.width + rightPadding
+        height: 48
+        activeFocusOnTab: vale
+        Accessible.role: vale ? Accessible.Button : Accessible.StaticText
+        Accessible.name: text
+        Keys.onReturnPressed: pulsado()
+        Keys.onEnterPressed: pulsado()
+        Keys.onSpacePressed: pulsado()
+        Rotulo {
+            id: dentro
+            y: Math.round((parent.height - height) / 2)
+            color: texto.vale && (dedo.containsMouse || texto.activeFocus) ? raiz.tono.acento : raiz.discreto
+        }
+        MouseArea {
+            id: dedo
+            anchors.fill: parent
+            enabled: texto.vale
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: texto.pulsado()
+        }
+    }
+
+    // Botón pequeño: un icono, y su nombre debajo al pasar el ratón o llegar con el tabulador
+    component Boton: Item {
+        id: boton
+        property var filas
+        property string nombre
+        readonly property bool elegido: raton.containsMouse || activeFocus
+        signal pulsado
+        width: 48
+        height: 48
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: nombre
+        Keys.onReturnPressed: pulsado()
+        Keys.onEnterPressed: pulsado()
+        Keys.onSpacePressed: pulsado()
+
+        Dibujo {
+            anchors.centerIn: parent
+            filas: boton.filas
+            color: boton.elegido ? raiz.tono.acento : raiz.discreto
+            filo: raiz.tono.fondo
+        }
+        Rotulo {
+            x: parent.width - 10 - width
+            y: 44
+            text: boton.nombre
+            color: raiz.tono.acento
+            opacity: boton.elegido ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        }
+        MouseArea {
+            id: raton
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: boton.pulsado()
+        }
     }
 
     // ---- Entra y sale con un fundido corto
     Rectangle {
         id: telon
         anchors.fill: parent
-        color: raiz.tono.fondo
+        color: "#141a26"  // el fondo del logo de arranque, que es lo que se veía justo antes
         opacity: 1
         Component.onCompleted: opacity = 0
         Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
