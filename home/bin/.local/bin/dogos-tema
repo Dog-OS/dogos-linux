@@ -94,7 +94,6 @@ def vestir_programas(estacion, momento):
             escribir(datos / f"themes/{nombre}/gtk-{v}/{archivo}", (hechos / f"gtk-{v}.css").read_text())
     for clave, valor in {"color-scheme": "prefer-dark", "gtk-theme": nombre, "icon-theme": "breeze-dark"}.items():
         subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", clave, valor], check=False)
-    escribir(Path.home() / ".config/hypr/hyprtoolkit.conf", (hechos / "hyprtoolkit.conf").read_text())
     escribir(datos / "color-schemes/DogOs.colors", (hechos / "kde.colors").read_text())
     # En kdeglobals escriben también los programas: solo se añade lo que falta
     kde = Path.home() / ".config/kdeglobals"
