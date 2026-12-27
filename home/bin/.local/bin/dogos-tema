@@ -78,10 +78,29 @@ def generar(estacion, momento, barra):
         sys.exit(f"dogos-tema: {estacion}.toml [{momento}] tiene mal: {', '.join(malos)}")
     # Los archivos sueltos son para todos; las carpetas llevan variantes del mismo nombre
     base = TEMA / "plantillas"
-    carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/", base / "avisos": "avisos/"}
+    carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/", base / "avisos": "avisos/", base / "programas": "programas/"}
     hechas = {destino + p.name: re.sub("@([a-z#][^@\\s;]*)@", lambda m: color(m[1], paleta), p.read_text())
               for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()}
     return any([escribir(ESTADO / nombre, texto) for nombre, texto in hechas.items()])
+
+
+def vestir_programas(estacion, momento):
+    """Pone los colores a los programas GTK, KDE y de Hyprland, también a los que están abiertos."""
+    hechos, datos = ESTADO / "programas", Path.home() / ".local/share"
+    # GTK solo relee un tema si cambia de nombre: por eso cada estación y momento tiene el suyo
+    nombre = f"dogos-{estacion}-{momento}"
+    for v in ("3.0", "4.0"):
+        for archivo in ("gtk.css", "gtk-dark.css"):  # GTK4 pide el segundo en modo oscuro
+            escribir(datos / f"themes/{nombre}/gtk-{v}/{archivo}", (hechos / f"gtk-{v}.css").read_text())
+    for clave, valor in {"color-scheme": "prefer-dark", "gtk-theme": nombre, "icon-theme": "breeze-dark"}.items():
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", clave, valor], check=False)
+    escribir(Path.home() / ".config/hypr/hyprtoolkit.conf", (hechos / "hyprtoolkit.conf").read_text())
+    escribir(datos / "color-schemes/DogOs.colors", (hechos / "kde.colors").read_text())
+    # En kdeglobals escriben también los programas: solo se añade lo que falta
+    kde = Path.home() / ".config/kdeglobals"
+    if not kde.exists() or "ColorScheme=DogOs" not in kde.read_text():
+        for grupo, clave, valor in (("UiSettings", "ColorScheme", "DogOs"), ("Icons", "Theme", "breeze-dark")):
+            subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", grupo, "--key", clave, valor], check=False)
 
 
 MENU = {
@@ -162,6 +181,7 @@ def main():
     if orden == "colores":
         return
     escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
+    vestir_programas(e["estacion"], momento)
     if cambio:
         subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL, check=False)
         subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)

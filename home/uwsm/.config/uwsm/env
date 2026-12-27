@@ -1,0 +1,2 @@
+# DogOs · variables para toda la sesión. Se leen al entrar: los cambios piden cerrar sesión.
+export QT_QPA_PLATFORMTHEME=qt6ct   # los programas Qt toman de qt6ct la letra, los iconos y el color

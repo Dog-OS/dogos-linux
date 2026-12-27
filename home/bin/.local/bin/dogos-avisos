@@ -110,6 +110,8 @@ def panel():
     # deja dibujada la que está en la otra capa
     for a in json.loads(makoctl("list", "-j") or "[]"):
         makoctl("dismiss", "-n", str(a["id"]))
+    # Tema neutro: el de los programas (dogos-tema) cambiaría la letra y los márgenes
+    Gtk.Settings.get_default().props.gtk_theme_name = "Adwaita"
     css = Gtk.CssProvider()
     css.load_from_data(((ESTADO / "colores.css").read_text() + CSS.replace("ESTADO", str(ESTADO)).replace("ANCHO", str(ANCHO))).encode())
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
@@ -161,7 +163,9 @@ def panel():
                 ficha.get_style_context().add_class("ficha")
                 linea = Gtk.Box(spacing=8)
                 linea.pack_start(texto(a["summary"] or a["app_name"] or "Aviso", a["urgency"], hexpand=True), True, True, 0)
-                linea.pack_end(boton("×", "quitar", lambda n=a["id"]: borrar([n])), False, False, 0)
+                quitar = boton("×", "quitar", lambda n=a["id"]: borrar([n]))
+                quitar.set_valign(Gtk.Align.START)  # arriba aunque el título ocupe dos líneas
+                linea.pack_end(quitar, False, False, 0)
                 linea.pack_end(Gtk.Label(label=a["hora"], name="hora", valign=Gtk.Align.START), False, False, 0)
                 ficha.pack_start(linea, False, False, 0)
                 if a["body"]:  # las apps pueden mandar etiquetas: aquí solo interesa el texto

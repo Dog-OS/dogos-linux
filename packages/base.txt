@@ -1,8 +1,10 @@
+adw-gtk-theme
 awww
 base
 base-devel
 bluez
 bluez-utils
+breeze
 brightnessctl
 chromium
 cliphist
@@ -56,6 +58,7 @@ polkit-kde-agent
 python-gobject
 qt5-wayland
 qt6-wayland
+qt6ct
 sddm
 slurp
 smartmontools
