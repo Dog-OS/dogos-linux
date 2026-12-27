@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Saludo de DogOs: Toby, en la postura de la estación, y los datos del equipo.
+set -euo pipefail
+estado="${XDG_STATE_HOME:-$HOME/.local/state}/dogos"
+carpeta="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"
+
+estacion=$(jq -r '.estacion // empty' "$estado/eleccion.json" 2>/dev/null) || true
+[[ -f $carpeta/toby-$estacion.txt ]] || estacion=primavera
+color() { sed -n "s/^ *$1 *'\(#[0-9a-f]*\)'.*/\1/p" "$estado/terminal.zsh" 2>/dev/null; }
+acento=$(color acento) || true; apagado=$(color apagado) || true
+
+exec fastfetch --logo "$carpeta/toby-$estacion.txt" \
+    --color-title "${acento:-yellow}" --color-keys "${apagado:-blue}" "$@"

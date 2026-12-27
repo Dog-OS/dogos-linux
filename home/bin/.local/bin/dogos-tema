@@ -25,7 +25,7 @@ import tomllib
 from pathlib import Path
 
 TEMA = Path(__file__).resolve().parents[4] / "theme"  # el repo, siguiendo el enlace de Stow
-# Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css, aspecto.lua y mako
+# Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css, aspecto.lua, mako y las terminales
 ESTADO = Path.home() / ".local/state/dogos"
 CACHE = Path.home() / ".cache/dogos"  # animaciones; se regeneran solas
 PAPELES = ("fondo", "superficie", "apagado", "texto", "acento", "grupo", "alerta")
@@ -166,6 +166,7 @@ def main():
         subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL, check=False)
         subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
         subprocess.run(["systemctl", "--user", "try-reload-or-restart", "mako"], check=False)
+        subprocess.run(["pkill", "-USR1", "-x", "kitty"], check=False)  # foot se repinta desde dogos.zsh
 
     subprocess.run(["systemctl", "--user", "start", "dogos-fondo"], check=True)
     for _ in range(50):  # el servicio del fondo tarda un instante en responder

@@ -1,5 +1,7 @@
 // DogOs · Waybar: qué hace cada módulo. El orden, el alto y los espacios los pone el tipo de
 // barra (theme/plantillas/tipos/), y los dibujos salen de theme/barra/dibujar.js.
+// "setsid -f" separa de la barra lo que se abre con un clic. Sin él, al cambiar de tema la barra
+// se recarga y cierra todo lo que abrió: el menú a medias, el control de volumen...
 {
   "include": ["~/.local/state/dogos/barra/tipo.jsonc"],
   "layer": "top",        // por encima de las ventanas normales
@@ -11,7 +13,7 @@
     "format": " ",
     "tooltip-format": "Aplicaciones",
     // -wm uwsm: abre cada app como unidad de systemd. -nofs: sin búsqueda de archivos.
-    "on-click": "nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7"
+    "on-click": "setsid -f nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7"
   },
 
   "hyprland/workspaces": {
@@ -59,7 +61,7 @@
     "return-type": "json",
     "interval": 900,   // segundos: 15 minutos
     "signal": 8,       // se actualiza al momento cuando eliges ciudad
-    "on-click": "$HOME/.local/bin/dogos-tema menu",               // estación, momento y tipo de barra
+    "on-click": "setsid -f $HOME/.local/bin/dogos-tema menu",     // estación, momento y tipo de barra
     "on-click-right": "$HOME/.local/bin/dogos-weather elegir"     // ciudad
   },
 
@@ -102,8 +104,8 @@
   "network": {
     "format": " ",
     "states": { "n3": 60, "n2": 35, "n1": 0 },
-    "on-click": "uwsm app -- foot --app-id=dogos-red --title=Redes nmtui connect",
-    "on-click-right": "uwsm app -- nm-connection-editor",   // ajustes avanzados
+    "on-click": "setsid -f uwsm app -- foot --app-id=dogos-red --title=Redes nmtui connect",
+    "on-click-right": "setsid -f uwsm app -- nm-connection-editor",   // ajustes avanzados
     "tooltip-format-wifi": "{essid} · {signalStrength}%\n{ipaddr}",
     "tooltip-format-ethernet": "Cable · {ifname}\n{ipaddr}",
     "tooltip-format-disconnected": "Sin red"
@@ -113,7 +115,7 @@
     "format": " ",
     "states": { "n0": 0, "n1": 20, "n2": 40, "n3": 60, "n4": 80, "n5": 150 },   // barras encendidas
     "tooltip-format": "Volumen {volume}%\n{desc}",
-    "on-click": "uwsm app -- pavucontrol",
+    "on-click": "setsid -f uwsm app -- pavucontrol",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
   },
 

@@ -229,7 +229,11 @@ match sys.argv[1:]:
     case ["borrar", numero] if numero.isdigit():
         borrar([int(numero)])
     case ["abrir", numero] if numero.isdigit():
+        aviso = next((a for a in json.loads(makoctl("list", "-j") or "[]") if str(a["id"]) == numero), {})
         makoctl("invoke", "-n", numero)
+        # Los de tarea larga (dogos.zsh) dicen de qué terminal vienen
+        if terminal := re.fullmatch(r"dogos\.(\d+)", aviso.get("category") or ""):
+            subprocess.run(["hyprctl", "dispatch", f'hl.dsp.focus({{ window = "pid:{terminal[1]}" }})'], stdout=subprocess.DEVNULL)
         borrar([int(numero)])
     case ["llega", numero] if numero.isdigit():
         llega(numero)

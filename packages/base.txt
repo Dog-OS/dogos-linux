@@ -65,6 +65,7 @@ sudo
 thermald
 tlp
 tree
+ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols
 ufw
 usbutils
