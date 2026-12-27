@@ -1,7 +1,7 @@
 // Toby, el perro de DogOs: mestizo de schnauzer, sal y pimienta, en cuatro posturas de descanso y una despierto.
 // Se modela a 8x con volúmenes y mechones, y se reduce a su tamaño real en la escena
 // (unos 43 píxeles por metro). Los colores se midieron en fotos del perro de verdad.
-const P = require(process.env.CODIXEL || process.env.HOME + "/.claude/skills/codixel/core/pixel.js");
+const P = require("../nucleo/pixel.js");
 const hex = (s) => s.split(" ").map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
 const K = 8, LUZ = [-0.6, -0.6, 0.5];
 const PELO = hex("#111215 #1d1f22 #2b2e31 #3b3e41 #4e5051 #636462 #7b7c78 #94948e #adaca5"), PARDO = hex("#2a251f #40382d #594f40");

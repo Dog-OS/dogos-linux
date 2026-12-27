@@ -1,5 +1,5 @@
 // Piezas que comparten las cuatro estaciones: luz, noche, cielo, relieve, nubes y pinos.
-const P = require(process.env.CODIXEL || process.env.HOME + "/.claude/skills/codixel/core/pixel.js");
+const P = require("../nucleo/pixel.js");
 const W = 384, H = 216;
 const LUZ = [-0.6, -0.6, 0.5]; // una sola luz para todo: arriba a la izquierda
 

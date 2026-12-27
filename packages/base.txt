@@ -12,6 +12,7 @@ dolphin
 dunst
 efibootmgr
 fastfetch
+ffmpeg
 firefox
 firefox-i18n-es-es
 foot
