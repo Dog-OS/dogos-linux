@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Clima para Waybar, con datos de Open-Meteo (sin clave).
+#   dogos-weather          imprime el JSON que lee Waybar
+#   dogos-weather elegir   abre un menú para cambiar de ciudad
+set -euo pipefail
+
+lista="${XDG_CONFIG_HOME:-$HOME/.config}/dogos/ciudades.tsv"
+estado="${XDG_STATE_HOME:-$HOME/.local/state}/dogos/ciudad.tsv"  # elección; fuera del repo
+
+# Ciudad de la zona horaria: "nombre TAB latitud TAB longitud".
+# zone.tab guarda las coordenadas como ±GGMM±GGGMM, a veces con segundos.
+ciudad_del_sistema() {
+    local zona
+    zona=$(readlink -f /etc/localtime)
+    zona=${zona#/usr/share/zoneinfo/}
+    awk -F'\t' -v zona="$zona" '
+        function grados(t, d,   s, g, m, x) {   # d = cifras de los grados
+            s = substr(t, 1, 1) == "-" ? -1 : 1; t = substr(t, 2)
+            g = substr(t, 1, d); m = substr(t, d + 1, 2); x = substr(t, d + 3, 2)
+            return s * (g + m / 60 + x / 3600)
+        }
+        $3 == zona {
+            match(substr($2, 2), /[+-]/); corte = RSTART
+            nombre = zona; sub(/.*\//, "", nombre); gsub(/_/, " ", nombre)
+            printf "%s\t%.4f\t%.4f\n", nombre, grados(substr($2, 1, corte), 2), grados(substr($2, corte + 1), 3)
+            exit
+        }' /usr/share/zoneinfo/zone.tab
+}
+
+mostrar() {
+    local nombre="" lat="" lon="" datos
+    if [[ -s $estado ]]; then
+        IFS=$'\t' read -r nombre lat lon < "$estado" || true
+    else
+        IFS=$'\t' read -r nombre lat lon < <(ciudad_del_sistema) || true
+    fi
+
+    # Los reintentos cubren el arranque, cuando la barra aparece antes que el wifi.
+    if [[ -z $lat || -z $lon ]] || ! datos=$(curl -fsS --max-time 8 --retry 4 --retry-delay 4 \
+        --retry-all-errors -G https://api.open-meteo.com/v1/forecast \
+        --data-urlencode "latitude=$lat" --data-urlencode "longitude=$lon" \
+        -d current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day \
+        -d daily=temperature_2m_max,temperature_2m_min -d forecast_days=1 -d timezone=auto 2>/dev/null)
+    then
+        jq -nc --arg n "${nombre:-Sin ciudad}" '{text: "n/d", tooltip: "\($n): sin datos", class: "sin-datos"}'
+        return
+    fi
+
+    # weather_code usa los códigos de la Organización Meteorológica Mundial.
+    jq -c --arg n "$nombre" '
+        def cielo(c; dia):
+            if   c == 0  then [(if dia then "☀️" else "🌙" end), "Despejado"]
+            elif c <= 2  then [(if dia then "⛅" else "☁️" end), "Algo nuboso"]
+            elif c == 3  then ["☁️", "Nublado"]
+            elif c <= 48 then ["🌫️", "Niebla"]
+            elif c <= 57 then ["🌦️", "Llovizna"]
+            elif c <= 67 then ["🌧️", "Lluvia"]
+            elif c <= 77 then ["❄️", "Nieve"]
+            elif c <= 82 then ["🌧️", "Chubascos"]
+            elif c <= 86 then ["❄️", "Chubascos de nieve"]
+            else              ["⛈️", "Tormenta"] end;
+        def g: round | if . == 0 then 0 else . end;   # evita "-0"
+        .current as $a | .daily as $d
+        | cielo($a.weather_code; $a.is_day == 1) as [$icono, $texto]
+        | { text: "\($icono) \($a.temperature_2m | g)°",
+            tooltip: "\($n | @html): \($texto)\nSensación \($a.apparent_temperature | g)° · Humedad \($a.relative_humidity_2m)%\nHoy \($d.temperature_2m_min[0] | g)° a \($d.temperature_2m_max[0] | g)°",
+            class: "ok" }' <<< "$datos"
+}
+
+menu() { fuzzel --dmenu --width=50 "$@"; }
+
+# Busca una ciudad por nombre e imprime "nombre TAB latitud TAB longitud".
+buscar() {
+    local resultados
+    resultados=$(curl -fsS --max-time 8 -G https://geocoding-api.open-meteo.com/v1/search \
+        --data-urlencode "name=$1" -d count=10 -d language=es 2>/dev/null \
+        | jq -r '.results[]? | "\([.name, .admin1, .country] | map(select(. != null)) | join(", "))\t\(.name)\t\(.latitude)\t\(.longitude)"') || true
+    if [[ -z $resultados ]]; then
+        notify-send "Clima" "No encuentro \"$1\"."
+        return 1
+    fi
+    menu --only-match --with-nth=1 --accept-nth='{2}	{3}	{4}' --prompt='¿Cuál? ' <<< "$resultados"
+}
+
+elegir() {
+    local auto="Automática (zona horaria)" texto ciudad
+    # Se puede elegir de la lista o escribir otra ciudad y pulsar Enter.
+    texto=$({ echo "$auto"; grep -v '^#' "$lista" 2>/dev/null | cut -f1; } \
+        | menu --prompt='Ciudad: ' --placeholder='elige o escribe otra') || return 0
+    [[ -n $texto ]] || return 0
+
+    mkdir -p "$(dirname "$estado")"
+    if [[ $texto == "$auto" ]]; then
+        rm -f "$estado"
+    else
+        ciudad=$(awk -F'\t' -v t="$texto" '!/^#/ && $1 == t { print; exit }' "$lista" 2>/dev/null) || true
+        [[ -n $ciudad ]] || ciudad=$(buscar "$texto") || return 0
+        [[ -n $ciudad ]] || return 0
+        printf '%s\n' "$ciudad" > "$estado"
+    fi
+    pkill -RTMIN+8 -x waybar || true   # la señal 8 pide a Waybar que actualice el clima
+}
+
+case "${1:-}" in
+    "")     mostrar ;;
+    elegir) elegir ;;
+    *)      echo "Uso: dogos-weather [elegir]" >&2; exit 2 ;;
+esac
