@@ -9,6 +9,7 @@ Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
   sin nada          enseña lo elegido
 systemd usa además: "aplicar" (al entrar, a las 7 y a las 19) y "colores" (antes de la barra).
 """
+import hashlib
 import json
 import re
 import shutil
@@ -79,14 +80,22 @@ def poner_fondo(imagen, *transicion):
 
 def animacion(escena):
     """Devuelve el fondo animado, creándolo si falta o si cambió el dibujo."""
-    hecha, dibujos = CACHE / f"{escena}.webp", TEMA / "estaciones"
-    if hecha.exists() and hecha.stat().st_mtime > max(p.stat().st_mtime for p in dibujos.glob("*.js")):
+    # awww recuerda cada animación por su ruta, no por su contenido: con una huella del
+    # dibujo en el nombre, un cambio es un archivo nuevo y nunca sale la versión vieja.
+    dibujos = TEMA / "estaciones"
+    huella = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(dibujos.glob("*.js")))).hexdigest()[:8]
+    hecha = CACHE / f"{escena}-{huella}.webp"
+    if hecha.exists():
         return hecha
     print(f"Creando la animación {escena}, tarda unos segundos...", flush=True)
     CACHE.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
         subprocess.run(["node", str(dibujos / "animar.js"), tmp, escena], check=True)
+        for vieja in CACHE.glob("*.webp"):
+            if re.fullmatch(re.escape(escena) + "-[0-9a-f]{8}", vieja.stem):
+                vieja.unlink()
         shutil.move(f"{tmp}/{escena}.webp", hecha)
+    subprocess.run(["awww", "clear-cache"], check=False)
     return hecha
 
 

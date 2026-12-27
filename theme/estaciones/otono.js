@@ -1,6 +1,6 @@
 // Otoño: un claro de la Selva Negra (Alemania) con prado, lago y bosque mixto.
 // Con perro: descansa abrigado con un jersey de lana sobre las hojas.
-const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, sombra, resplandor } = require("./comun");
+const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, oleaje, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
 module.exports = function otono(n, conPerro) {
@@ -39,8 +39,8 @@ module.exports = function otono(n, conPerro) {
   const frente = (x) => 206 - 5 * P.clamp((80 - x) / 80) - 46 * suave((x - 126) / 140) - 14 * suave((x - 290) / 80) + 4 * (P.fbm(x * 0.05, 6, 2, 4) - 0.5);
   const prado = c(hex("#3f4a29 #5d6a33 #7f8a41 #a3a553 #c5bd70 #e0d596"));
   const cielos0 = copia(b), lago = (b, t, T) => {
-  P.reflect(b, { y0: agua, y1: H, t, T, sp: -0.05, cols: c(hex("#a8a896 #7f8d90 #586b78")), keep: 0.76, falloff: 0.005, squash: 1.5 });
-  for (let y = agua + 1; y < H; y++) for (let x = 0; x < W; x++) { const d = y - agua, v = P.loopNoise(x * 0.035, d * 0.85, t, T, 0.03, 2, 77) - 0.5 + Math.exp(-(((x - 176) / (5 + d * 0.13)) ** 2)) * 0.22; if (v > 0.23) P.blend(b, x, y, n ? [204, 190, 190] : [255, 243, 212], v > 0.33 ? 0.6 : 0.26); }
+  P.reflect(b, { y0: agua, y1: H, t, T, wob: (x, d) => (oleaje(x * 0.05, d * 0.7, t, T, 0.32, 4, 2, 61) - 0.5) * (1.5 + d * 0.35), cols: c(hex("#a8a896 #7f8d90 #586b78")), keep: 0.76, falloff: 0.005, squash: 1.5 });
+  for (let y = agua + 1; y < H; y++) for (let x = 0; x < W; x++) { const d = y - agua, v = oleaje(x * 0.035, d * 0.85, t, T, 0.3, 4, 2, 77) - 0.5 + Math.exp(-(((x - 176) / (5 + d * 0.13)) ** 2)) * 0.22; if (v > 0.23) P.blend(b, x, y, n ? [204, 190, 190] : [255, 243, 212], v > 0.33 ? 0.6 : 0.26); }
   for (let x = 0; x < W; x++) if (P.fbm(x * 0.03, 3, 2, 12) > 0.44) P.blend(b, x, agua + 1, aire, 0.4);
   // Prado del claro
   // Orilla cercana: el fondo asoma en el agua baja y la hierba la cubre a trozos, sin borde marcado

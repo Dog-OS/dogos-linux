@@ -1,6 +1,6 @@
 // Verano: la bahía de Santa Marta (Colombia), con El Morro al fondo y una canoa de pescadores.
 // Con perro: dormido en una toalla, bajo un parasol de colores.
-const { P, W, H, LUZ, hex, nocturno, cielos, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, fino, sombra, resplandor } = require("./comun");
+const { P, W, H, LUZ, hex, nocturno, cielos, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, oleaje, fino, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
 // Perfil de El Morro tomado de fotografías: cresta larga a la izquierda y pared a la derecha
@@ -66,13 +66,13 @@ module.exports = function verano(n, conPerro) {
   terreno(b, orilla, arena, { s: 80, sx: 0.034, sy: 0.11, relieve: 1.5, gain: 1.14, dither: 0.3 });
   // El mar completo en el instante t; con t = 0 es el fondo fijo. La orilla avanza y retrocede cada
   // 6 s, y las ondas nacen lejos, crecen y se deshacen en la arena
-  const borde = new Float32Array(W), mareas = (t, T) => { for (let x = 0; x < W; x++) { const fase = P.fbm(x * 0.012, 6, 2, 50) * 9; borde[x] = orilla(x) + 1.7 * (Math.sin(2 * Math.PI * 4 * t / T + fase) - Math.sin(fase)); } };
+  const borde = new Float32Array(W), mareas = (t, T) => { for (let x = 0; x < W; x++) { const fase = P.fbm(x * 0.012, 6, 2, 50) * 9; borde[x] = orilla(x) + 1.4 * (Math.sin(2 * Math.PI * 4 * t / T + fase) - Math.sin(fase)); } };
   const mareando = (b, t, T) => {
   mareas(t, T);
   for (let y = hor; y < 200; y++) for (let x = 0; x < W; x++) {
     if (y > borde[x]) continue;
     const d = y - hor + 1, u = Math.min(1, d / (orilla(x) - hor)), z = 46 / (d + 5), kx = 0.022 + z * 0.01;
-    const pend = (P.loopNoise(x * kx, z * 9, t, T, 0.011, 3, 71) - 0.5) * 0.36 + (P.loopNoise(x * kx * 2.2 + 40, z * 21, t, T, 0.024, 2, 73) - 0.5) * 0.36;
+    const pend = (oleaje(x * kx, z * 9, t, T, 0.2, 3, 3, 71) - 0.5) * 0.36 + (oleaje(x * kx * 2.2 + 40, z * 21, t, T, 0.25, 4, 2, 73) - 0.5) * 0.36;
     const fondo = (P.fbm(x * 0.02, y * 0.07, 2, 90) - 0.5) * 0.3 * u; // bajíos de arena y manchas de algas
     b.pset(x, y, mar[P.band(P.clamp(u ** 1.7 * 0.92 + 0.05 + pend * 0.36 + fondo), 6, x, y, 0.2)]);
     const cam = Math.exp(-(((x - sx) / (8 + d * 0.3)) ** 2)), br = pend * 2.4 + cam * 0.62;
@@ -82,12 +82,15 @@ module.exports = function verano(n, conPerro) {
   const bote = 121 + Math.round(Math.sin(2 * Math.PI * 6 * t / T) * 0.8); // la canoa sube y baja un píxel
   o.canoa(b, 46, bote, t1, { farol: n }); if (n) resplandor(b, 72, bote - 7, 24, [255, 196, 112], 0.8);
 
-  const paso = (4 * t / T) % 1, NUDOS = [[-26, 0.5, 0], [-17, 0.7, 0.4], [-8, 1, 0.62], [0, 1.4, 0.8]], lineas = [[0, 1.9, 1], ...[2, 1, 0].map((i) => NUDOS[i].map((v, k) => v + (NUDOS[i + 1][k] - v) * paso))];
+  const paso = (4 * t / T) % 1, NUDOS = [[-26, 0.5, 0], [-17, 0.7, 0.4], [-8, 1, 0.62], [0, 1.4, 0.8]], mez = (a, b) => a + (b - a) * paso;
+  const lineas = [[0, 1.9, 1, 0, 0], ...[2, 1, 0].map((i) => [...NUDOS[i].map((v, k) => mez(v, NUDOS[i + 1][k])), NUDOS[i][0], NUDOS[i + 1][0]])];
   for (let x = 0; x < W; x++) {
     const q = borde[x], fin = orilla(x) + 7 + 4 * P.fbm(x * 0.03, 9, 2, 5), ancho = fin - orilla(x);
     for (let y = Math.floor(q); y < fin; y++) b.pset(x, y, mojada[P.band(P.clamp((y - orilla(x)) / ancho), 3, x, y, 0.3)]);
-    for (const [des, gr, k] of lineas) { if (k < 0.05) continue; // ondas mansas: poca espuma y fina
-      const yc = q + des + (P.fbm(x * 0.05, des, 3, 15) - 0.5) * 5, g = gr * (0.6 + P.fbm(x * 0.09, des + 3, 2, 19) * 0.9);
+    for (const [des, gr, k, de, a] of lineas) { if (k < 0.05) continue; // ondas mansas: poca espuma y fina
+      // Lejos avanzan parejas; solo al llegar siguen el vaivén de la orilla. La forma pasa poco a poco de una a la siguiente
+      const forma = mez(P.fbm(x * 0.05, de, 3, 15), P.fbm(x * 0.05, a, 3, 15)), grosor = mez(P.fbm(x * 0.09, de + 3, 2, 19), P.fbm(x * 0.09, a + 3, 2, 19));
+      const yc = orilla(x) + (q - orilla(x)) * P.clamp(1 + des / 9) + des + (forma - 0.5) * 5, g = gr * (0.6 + grosor * 0.9);
       for (let y = Math.floor(yc - g); y <= yc + g; y++) { const v = (1 - Math.abs(y - yc) / g) * k + (P.fbm(x * 0.3, y * 0.5, 2, 23) - 0.5) * 0.6; if (v > 0.14) P.blend(b, x, y, n ? [190, 206, 224] : [255, 255, 250], v > 0.5 ? 0.92 : v > 0.3 ? 0.6 : 0.3); }
     }
   }

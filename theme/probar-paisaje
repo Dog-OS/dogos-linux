@@ -1,3 +1,0 @@
-#!/bin/bash
-# Sustituido por dogos-tema, que además recuerda lo elegido.
-echo "Ahora se usa:  dogos-tema [toby|paisaje] [estación] [dia|noche|auto] [animado|fijo]"

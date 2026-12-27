@@ -87,6 +87,17 @@ const mov = { activo: false, luz: 1, aire: false };
 const copia = (b) => { const c = new P.Buf(b.w, b.h); c.px.set(b.px); return c; };
 // Pasa a `b` los píxeles de `nuevo` que nada tapaba: los que siguen igual en `final` que en `antes`
 const detras = (b, nuevo, antes, final, y0, y1) => { for (let i = y0 * W; i < y1 * W; i++) if (final.px[i] === antes.px[i]) b.px[i] = nuevo.px[i]; };
+// Agua: cada punto recorre un círculo pequeño a velocidad constante, como en una ola real, y las ondas
+// cortas giran más rápido que las largas (raíz de 2 por octava). `vueltas` es entero: el bucle cierra.
+// Con t = 0 vale lo mismo que P.fbm, así que el fondo fijo no cambia.
+const oleaje = (x, y, t, T, radio, vueltas, oct, s) => {
+  let v = 0, amp = 0.5, f = 1, sum = 0;
+  for (let i = 0; i < oct; i++, amp *= 0.5, f *= 2) {
+    const X = x * f, Y = y * f, fase = 2 * Math.PI * (Y * 0.5 + P.noise(X * 0.5, Y * 0.5, s + i * 17 + 5) * 1.5), a = fase + 2 * Math.PI * Math.round(vueltas * 2 ** (i / 2)) * t / T;
+    v += P.noise(X + radio * (Math.cos(a) - Math.cos(fase)), Y + radio * (Math.sin(a) - Math.sin(fase)), s + i * 17) * amp; sum += amp;
+  }
+  return v / sum;
+};
 // Dibuja a 4x y reduce quedándose con el color dominante de cada celda: bordes limpios en cosas pequeñas
 function fino(b, x0, y0, w, h, pinta, { k = 4, lleno = 0.45 } = {}) {
   const g = new P.Buf(w * k, h * k); pinta(g, k);
@@ -112,4 +123,4 @@ function resplandor(b, x0, y0, r, col = [255, 190, 104], fuerza = 1) {
     b.pset(x, y, P.mix(c, col.map((q) => Math.min(255, q * (0.3 + l * 1.15))), Math.min(1, a * 1.75)));
   }
 }
-module.exports = { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, escala, mov, copia, detras, fino, sombra, resplandor };
+module.exports = { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, escala, mov, copia, detras, oleaje, fino, sombra, resplandor };
