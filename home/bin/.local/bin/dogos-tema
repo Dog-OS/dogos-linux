@@ -1,0 +1,130 @@
+#!/usr/bin/python3 -I
+"""Viste el escritorio: fondo, barra, menús y ventanas con los mismos colores.
+
+Uso: dogos-tema [toby|paisaje] [primavera|verano|otono|invierno] [dia|noche|auto] [animado|fijo]
+
+Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
+  toby / paisaje    con el perro o solo naturaleza
+  auto              de día de 7 a 19 y de noche el resto, según la hora real
+  sin nada          enseña lo elegido
+systemd usa además: "aplicar" (al entrar, a las 7 y a las 19) y "colores" (antes de la barra).
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from pathlib import Path
+
+TEMA = Path(__file__).resolve().parents[4] / "theme"  # el repo, siguiendo el enlace de Stow
+# Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css y aspecto.lua
+ESTADO = Path.home() / ".local/state/dogos"
+CACHE = Path.home() / ".cache/dogos"  # animaciones; se regeneran solas
+PAPELES = ("fondo", "superficie", "apagado", "texto", "acento", "grupo", "alerta")
+OPCIONES = {
+    "tema": ("toby", "paisaje"),
+    "estacion": ("primavera", "verano", "otono", "invierno"),
+    "momento": ("auto", "dia", "noche"),
+    "fondo": ("fijo", "animado"),
+}
+INICIAL = {"tema": "toby", "estacion": "invierno", "momento": "auto", "fondo": "fijo"}
+
+
+def leer_eleccion():
+    try:
+        guardada = json.loads((ESTADO / "eleccion.json").read_text())
+    except (OSError, ValueError):
+        guardada = {}
+    return {k: guardada.get(k) if guardada.get(k) in OPCIONES[k] else v for k, v in INICIAL.items()}
+
+
+def escribir(ruta, texto):
+    """Escribe solo si cambia y sin dejar nunca el archivo a medias. Dice si cambió."""
+    if ruta.exists() and ruta.read_text() == texto:
+        return False
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    nuevo = ruta.with_name(ruta.name + ".nuevo")
+    nuevo.write_text(texto)
+    nuevo.replace(ruta)
+    return True
+
+
+def mezcla(a, b, t):
+    canales = ((int(a[i:i + 2], 16), int(b[i:i + 2], 16)) for i in (0, 2, 4))
+    return "".join(f"{round(x * (1 - t) + y * t):02x}" for x, y in canales)
+
+
+def generar(estacion, momento):
+    """Rellena todas las plantillas. Si algo falla, no toca ningún archivo."""
+    with open(TEMA / f"temas/{estacion}.toml", "rb") as f:
+        paleta = tomllib.load(f)[momento]
+    malos = [p for p in PAPELES if not re.fullmatch("#[0-9a-f]{6}", str(paleta.get(p)))]
+    if malos:
+        sys.exit(f"dogos-tema: {estacion}.toml [{momento}] tiene mal: {', '.join(malos)}")
+    c = {p: paleta[p][1:] for p in PAPELES}
+    c["grupo_medio"] = mezcla(c["grupo"], c["fondo"], 0.5)
+    c["grupo_bajo"] = mezcla(c["grupo"], c["fondo"], 0.7)
+    hechas = {p.name: re.sub("@([a-z_]+)@", lambda m: c[m[1]], p.read_text())
+              for p in sorted((TEMA / "plantillas").iterdir())}
+    return any([escribir(ESTADO / nombre, texto) for nombre, texto in hechas.items()])
+
+
+def poner_fondo(imagen, *transicion):
+    # Los dibujos miden 384x216: "Nearest" los amplía x5 con píxeles limpios
+    subprocess.run(["awww", "img", str(imagen), "--resize", "crop", "--filter", "Nearest", *transicion], check=True)
+
+
+def animacion(escena):
+    """Devuelve el fondo animado, creándolo si falta o si cambió el dibujo."""
+    hecha, dibujos = CACHE / f"{escena}.webp", TEMA / "estaciones"
+    if hecha.exists() and hecha.stat().st_mtime > max(p.stat().st_mtime for p in dibujos.glob("*.js")):
+        return hecha
+    print(f"Creando la animación {escena}, tarda unos segundos...", flush=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        subprocess.run(["node", str(dibujos / "animar.js"), tmp, escena], check=True)
+        shutil.move(f"{tmp}/{escena}.webp", hecha)
+    return hecha
+
+
+def main():
+    pedido, e = sys.argv[1:], leer_eleccion()
+    orden = pedido[0] if len(pedido) == 1 and pedido[0] in ("aplicar", "colores") else None
+    for palabra in [] if orden else pedido:
+        clave = next((k for k, v in OPCIONES.items() if palabra in v), None)
+        if not clave:
+            sys.exit(__doc__.strip())
+        e[clave] = palabra
+    momento = e["momento"]
+    if momento == "auto":
+        momento = "dia" if 7 <= time.localtime().tm_hour < 19 else "noche"
+    if not pedido:
+        print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']}")
+        return
+
+    cambio = generar(e["estacion"], momento)
+    if orden == "colores":
+        return
+    escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
+    if cambio:
+        subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL, check=False)
+        subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
+
+    subprocess.run(["systemctl", "--user", "start", "dogos-fondo"], check=True)
+    for _ in range(50):  # el servicio del fondo tarda un instante en responder
+        if subprocess.run(["awww", "query"], capture_output=True).returncode == 0:
+            break
+        time.sleep(0.1)
+    escena = f"{e['estacion']}-{momento}" + ("-toby" if e["tema"] == "toby" else "")
+    poner_fondo(TEMA / f"fondos/{escena}.png", "--transition-type", "fade", "--transition-duration", "0.6", "--transition-fps", "60")
+    if e["fondo"] == "animado":
+        try:
+            poner_fondo(animacion(escena), "--transition-type", "none")
+        except (OSError, subprocess.CalledProcessError) as error:
+            sys.exit(f"dogos-tema: se queda el fondo fijo, falló la animación: {error}")
+
+
+main()

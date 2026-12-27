@@ -1,4 +1,4 @@
-// El perro de DogOs: mestizo de schnauzer, sal y pimienta, en cuatro posturas de descanso.
+// Toby, el perro de DogOs: mestizo de schnauzer, sal y pimienta, en cuatro posturas de descanso.
 // Se modela a 8x con volúmenes y mechones, y se reduce a su tamaño real en la escena
 // (unos 43 píxeles por metro). Los colores se midieron en fotos del perro de verdad.
 const P = require(process.env.CODIXEL || process.env.HOME + "/.claude/skills/codixel/core/pixel.js");
@@ -65,33 +65,23 @@ const POSES = {
     const b = reducir(g); rasgos(b, 12, 9, 2); pon(b, [[19, 6, "#3a5c98"], [19, 7, "#3a5c98"], [20, 8, "#263e70"], [20, 9, "#263e70"], [20, 10, "#3a5c98"], [21, 11, "#263e70"], [21, 12, "#263e70"]]); return b;
   },
   // Primavera: hecho una rosca, con el hocico sobre las patas traseras (como en su foto)
-  rosca() {
+  rosca(jersey) {
     const g = new P.Buf(41 * K, 24 * K);
     parte(g, [ell(20, 11.6, 15, 8.8), ell(11.5, 13.4, 8.6, 8)], [0.03, 0.64], { dir: 0.25, s: 61 });
+    if (jersey) { // las franjas del punto giran con el lomo, desde el centro de la rosca
+      const punto = (x, y, q) => { const a = Math.atan2(20 - y, x - 20) * 9.4, f = ((a % 4.6) + 4.6) % 4.6; return P.ramp(f < 1.2 ? CREMA : LANA, P.clamp(q * 1.12 + ((Math.floor(x) + Math.floor(y)) % 2 ? 0.04 : -0.04))); };
+      parte(g, [ell(20, 11.6, 15.2, 9), ell(11.5, 13.4, 8.8, 8.2)], lomo, { dibujo: punto });
+    }
     parte(g, [cap(8, 19.6, 12, 21.2, 2.2, 1.6)], [0.2, 0.75], { dir: 0.3, s: 62 });
     parte(g, [ell(29, 14.6, 8, 7.2)], [0.16, 0.86], { dir: 1, largo: 3.2, s: 63 }); // muslo, más claro
     parte(g, [cap(35, 17.6, 30, 21, 1.8, 1.4)], [0.08, 0.6], { dir: 2.4, s: 64 }); // rabo recogido
     parte(g, [cap(29, 20.2, 19, 21.2, 1.9, 1.6)], claro, { dir: 3, s: 65 });
     parte(g, [ell(10.6, 13, 5.6, 5.4)], [0.06, 0.6], { dir: 0.9, s: 66 });
     cabeza(g, 13.4, 13.6, { baja: 1.6, s: 67, d: -1, tono: [0.34, 0.96] });
-    const b = reducir(g); rasgos(b, 13, 14, 1, -1); pon(b, [[11, 5, "#3a5c98"], [10, 6, "#3a5c98"], [9, 7, "#3a5c98"], [8, 8, "#263e70"], [7, 9, "#3a5c98"], [6, 10, "#263e70"], [6, 11, "#263e70"], [5, 12, "#263e70"]]); return b;
+    const b = reducir(g, jersey ? [...LANA, ...CREMA] : []); rasgos(b, 13, 14, 1, -1); if (!jersey) pon(b, [[11, 5, "#3a5c98"], [10, 6, "#3a5c98"], [9, 7, "#3a5c98"], [8, 8, "#263e70"], [7, 9, "#3a5c98"], [6, 10, "#263e70"], [6, 11, "#263e70"], [5, 12, "#263e70"]]); return b;
   },
-  // Otoño: echado sobre el pecho, cabeza alta y ojos cerrados al sol, con jersey de lana
-  echado() {
-    const g = new P.Buf(42 * K, 29 * K);
-    parte(g, [cap(36.4, 18, 39, 14.6, 1.4, 1)], [0.1, 0.7], { dir: -0.9, s: 4 });
-    parte(g, [ell(25, 19.4, 10.5, 7), ell(32, 20.6, 6, 6)], lomo, { dir: 0.15, s: 5 });
-    parte(g, [cap(17, 23, 9, 26, 2, 1.5)], [0.15, 0.7], { dir: 2.8, s: 41 });
-    parte(g, [cap(14.6, 10, 16.6, 17, 4.2, 6)], [0.08, 0.68], { dir: 1.5, s: 42 });
-    const punto = (x, y, q) => { const u = x + ((y - 18) / 7) ** 2 * 1.6, f = ((u % 5.2) + 5.2) % 5.2, l = P.clamp(q * 1.12); return P.ramp(f < 1.25 ? CREMA : LANA, P.clamp(l + ((Math.floor(x) + Math.floor(y)) % 2 ? 0.04 : -0.04))); };
-    parte(g, [ell(24, 18.6, 9.4, 7.3), cap(16.4, 15, 17.6, 19, 5.4, 6)], lomo, { dibujo: punto });
-    parte(g, [cap(13.4, 13.6, 20, 12.2, 1.7, 1.7)], lomo, { dibujo: (x, y, q) => P.ramp(CREMA, P.clamp(q * 1.1 + (Math.floor(x) % 2 ? 0.08 : -0.08))) }); // cuello vuelto
-    parte(g, [ell(32.6, 21, 5.2, 5.4)], [0.2, 0.82], { dir: 0.9, s: 43 });
-    parte(g, [cap(29, 26, 34.6, 26.4, 1.6, 1.5)], claro, { dir: 0.2, s: 44 });
-    parte(g, [cap(16.6, 23.6, 8.4, 26.6, 2.1, 1.6)], claro, { dir: 2.8, s: 45 });
-    cabeza(g, 13.4, 7, { s: 46 });
-    const b = reducir(g, [...LANA, ...CREMA]); rasgos(b, 13, 7, 0); return b;
-  },
+  // Otoño: también en rosca, con su jersey de lana
+  abrigado() { return POSES.rosca(true); },
   // Invierno: de frente, asomado a la puerta con la barbilla sobre las patas
   asomado() {
     const g = new P.Buf(25 * K, 20 * K);
@@ -106,6 +96,13 @@ const POSES = {
     pon(b, [[11, 11, 0], [12, 11, 0], [13, 11, 0], [11, 12, 1], [12, 12, 0], [13, 12, 1], [12, 13, 1], [11, 14, 2], [13, 14, 2], [12, 11, 3], [11, 10, "#594f40"], [12, 10, "#594f40"], [13, 10, "#594f40"]]); return b;
   },
 };
+// Al respirar, el lomo sube un píxel: se repite una fila de pelo en las columnas del centro
+const LOMO = { rosca: [11, 33, 8], abrigado: [11, 33, 8], estirado: [20, 35, 9] };
+function inspirar(s, nombre) {
+  const [x0, x1, fila] = LOMO[nombre] || [0, 0, 0], b = new P.Buf(s.w, s.h); b.px.set(s.px);
+  for (let x = x0; x < x1; x++) for (let y = 1; y <= fila; y++) b.pset(x, y - 1, s.get(x, y));
+  return b;
+}
 const hecho = {};
-module.exports = (nombre) => (hecho[nombre] ??= POSES[nombre]());
+module.exports = (nombre, aire = false) => { const s = (hecho[nombre] ??= POSES[nombre]()); return aire ? (hecho[nombre + "+"] ??= inspirar(s, nombre)) : s; };
 module.exports.POSES = Object.keys(POSES);

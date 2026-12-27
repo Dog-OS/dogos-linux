@@ -1,12 +1,12 @@
 // Objetos de las escenas: perro, telas, parasol, cesta, faroles, canoa y caseta.
 // Todos reciben `t`, que convierte un color de día en el de la hora de la escena.
-const { P, W, H, hex, fino, sombra } = require("./comun");
+const { P, W, H, hex, mov, fino, sombra } = require("./comun");
 const sprite = require("./perro");
 const uno = (s) => hex(s)[0];
 
 // Pega el perro; `luz(x, y)` oscurece por zonas (p. ej. dentro de la caseta) y `ver` recorta
 function perro(b, nombre, x0, y0, t, { luz, ver } = {}) {
-  const s = sprite(nombre);
+  const s = sprite(nombre, mov.aire);
   for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
     const c = s.get(x, y); if (!(c >>> 24) || (ver && !ver(x0 + x, y0 + y))) continue;
     const k = luz ? luz(x0 + x, y0 + y) : 1; b.pset(x0 + x, y0 + y, t(P.unpack(c).map((v) => v * k)));

@@ -80,6 +80,13 @@ function pinoNevado(b, o, nieve) {
 // Escala de una escena: con el horizonte en `hor` y la cámara a `ojo` metros del suelo, algo apoyado
 // en la fila y mide (y - hor) / ojo píxeles por metro. Todos los tamaños salen de aquí.
 const escala = (hor, ojo) => (y) => (y - hor) / ojo;
+// Movimiento. Sin animar vale lo de aquí y las escenas salen fijas. animar.js lo cambia:
+// `luz` hace temblar los faroles, `aire` es Toby inspirando y `activo` pide a la escena que
+// no pinte lo que se mueve y devuelva en `b.vivo` cómo pintarlo en cada fotograma.
+const mov = { activo: false, luz: 1, aire: false };
+const copia = (b) => { const c = new P.Buf(b.w, b.h); c.px.set(b.px); return c; };
+// Pasa a `b` los píxeles de `nuevo` que nada tapaba: los que siguen igual en `final` que en `antes`
+const detras = (b, nuevo, antes, final, y0, y1) => { for (let i = y0 * W; i < y1 * W; i++) if (final.px[i] === antes.px[i]) b.px[i] = nuevo.px[i]; };
 // Dibuja a 4x y reduce quedándose con el color dominante de cada celda: bordes limpios en cosas pequeñas
 function fino(b, x0, y0, w, h, pinta, { k = 4, lleno = 0.45 } = {}) {
   const g = new P.Buf(w * k, h * k); pinta(g, k);
@@ -100,9 +107,9 @@ function sombra(b, x0, y0, rx, ry, col, a = 0.4) {
 function resplandor(b, x0, y0, r, col = [255, 190, 104], fuerza = 1) {
   for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) {
     const v = 1 - Math.hypot(x - x0, (y - y0) * 1.25) / r; if (v <= 0 || x < 0 || y < 0 || x >= W || y >= H) continue;
-    const a = [0, 0.04, 0.09, 0.15, 0.22, 0.3, 0.4][P.band(P.clamp(v), 7, x, y, 0.7)] * fuerza, c = P.unpack(b.get(x, y));
+    const a = [0, 0.04, 0.09, 0.15, 0.22, 0.3, 0.4][P.band(P.clamp(v), 7, x, y, 0.7)] * fuerza * mov.luz, c = P.unpack(b.get(x, y));
     const l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255; // lo claro se enciende más que lo oscuro
     b.pset(x, y, P.mix(c, col.map((q) => Math.min(255, q * (0.3 + l * 1.15))), Math.min(1, a * 1.75)));
   }
 }
-module.exports = { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, escala, fino, sombra, resplandor };
+module.exports = { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, escala, mov, copia, detras, fino, sombra, resplandor };

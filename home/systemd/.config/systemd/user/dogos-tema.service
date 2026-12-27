@@ -1,0 +1,11 @@
+[Unit]
+Description=DogOs: aplica el tema elegido
+After=graphical-session.target dogos-fondo.service
+Requisite=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/dogos-tema aplicar
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,6 +1,6 @@
 // Primavera: parque japonés con cerezos y un prado lleno de flores distintas.
 // Con perro: hecho una rosca en la manta de picnic, junto a la cesta.
-const { P, W, H, LUZ, hex, rampa, nocturno, cielos, loma, terreno, astro, estrellas, cumulo, escala, sombra, resplandor } = require("./comun");
+const { P, W, H, LUZ, hex, rampa, nocturno, cielos, loma, terreno, astro, estrellas, cumulo, escala, mov, sombra, resplandor } = require("./comun");
 const o = require("./objetos"), jardin = require("./flores");
 
 module.exports = function primavera(n, conPerro) {
@@ -58,6 +58,15 @@ module.exports = function primavera(n, conPerro) {
     o.apoyo(b, "rosca", 274, 181, n ? [12, 18, 34] : [84, 36, 48], 0.9); if (n) resplandor(b, 338, 202, 44);
     o.perro(b, "rosca", 274, 181, t1); [[268, 203], [318, 204], [330, 202], [300, 206], [282, 193]].forEach(([x, y]) => { b.pset(x, y, sakura[4]); b.pset(x + 1, y, sakura[3]); });
     if (n) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 344, 207, true, t1); }
+  }
+  if (mov.activo) { // pétalos que se sueltan de los cerezos y bajan meciéndose
+    const q = P.rng(41), petalos = Array.from({ length: 74 }, (_, i) => ({ x: i % 3 ? 262 + q() * 130 : q() * 300, y: i % 3 ? 44 + q() * 62 : 84 + q() * 34, ini: q(), vida: 0.6 + q() * 0.3, cae: 78 + q() * 60, lado: -26 - q() * 74, fase: q() * 7, am: 2 + q() * 4, tono: q() }));
+    b.vivo = (f, t, T) => { for (const p of petalos) {
+      const u = ((t / T - p.ini + 1) % 1) / p.vida; if (u > 1) continue;
+      const giro = 2 * Math.PI * (u * 5) + p.fase, x = Math.round(p.x + p.lado * u + Math.sin(giro) * p.am), y = Math.round(p.y + p.cae * u - Math.cos(giro * 2) * 0.9), a = Math.min(1, u * 9, (1 - u) * 9);
+      if (x < 0 || x >= W || y >= H) continue; P.blend(f, x, y, sakura[p.tono < 0.5 ? 4 : 5], a); if (Math.sin(giro) > -0.2 && x + 1 < W) P.blend(f, x + 1, y + (Math.sin(giro) > 0.75 ? 1 : 0), sakura[p.tono < 0.5 ? 3 : 4], a);
+    } };
+    return b;
   }
   for (let k = 0; k < 40; k++) { const x = 90 + r() * 280, y = 56 + r() * 130; b.pset(x, y, sakura[4 + (k % 2)]); if (k % 3 === 0) b.pset(x + 1, y + (k % 2), sakura[3]); } // pétalos en el aire
   return b;

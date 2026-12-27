@@ -1,9 +1,5 @@
-/* DogOs · Waybar. Colores provisionales: la Fase 5 los generará desde theme/palette.toml */
-@define-color fondo   #1a1b26;
-@define-color texto   #c0caf5;
-@define-color apagado #565f89;
-@define-color acento  #e0af68;
-@define-color alerta  #f7768e;
+/* DogOs · Waybar. Los colores los genera dogos-tema a partir de theme/temas/ */
+@import url("../../.local/state/dogos/colores.css");
 
 * {
   font-family: "Noto Sans Mono", "Symbols Nerd Font";
@@ -24,7 +20,7 @@ window#waybar { background: @fondo; color: @texto; }
 /* Casetas con el número dentro; el activo no lleva caseta: ahí está el perro.
    Para volver a los números solos, borra este bloque. */
 #workspaces:not(.apps) button:not(.active) {
-  background-image: url("sprites/caseta.svg");
+  background-image: url("../../.local/state/dogos/caseta.svg");
   background-size: 28px 28px;
   background-position: center;
   background-repeat: no-repeat;

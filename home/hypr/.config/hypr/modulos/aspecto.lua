@@ -1,13 +1,20 @@
 -- Aspecto ligero para una GPU integrada: sin blur, sombras ni animaciones.
--- Colores provisionales, iguales a los de Waybar. La Fase 5 los generará.
+-- Los colores los genera dogos-tema; si aún no existen, se usan estos grises.
+local hay, c = pcall(dofile, os.getenv("HOME") .. "/.local/state/dogos/hypr.lua")
+if not hay then
+    c = { fondo = "1a1a1a", texto = "eeeeee", apagado = "777777", acento = "dddddd",
+          grupo = "aaaaaa", grupo_medio = "666666", grupo_bajo = "444444" }
+end
+local function color(papel) return "rgba(" .. c[papel] .. "ff)" end  -- formato RRGGBBAA
+
 hl.config({
     general = {
         gaps_in     = 3,  -- espacio entre ventanas
         gaps_out    = 6,  -- espacio con el borde de la pantalla
         border_size = 2,
         col = {
-            active_border   = "rgba(e0af68ff)",  -- formato RRGGBBAA
-            inactive_border = "rgba(565f89ff)",
+            active_border   = color("acento"),
+            inactive_border = color("apagado"),
         },
         layout = "dwindle",  -- cada ventana nueva divide en dos el espacio de la activa
     },
@@ -22,12 +29,12 @@ hl.config({
 
     dwindle = { preserve_split = true },  -- mantiene la dirección de cada división
 
-    -- Grupos en turquesa, también con una sola ventana: donde veas este color y una
+    -- Grupos con su propio color, también con una sola ventana: donde veas este color y una
     -- barra de título, las ventanas nuevas entran como pestañas.
     group = {
         col = {
-            border_active   = "rgba(73dacaff)",
-            border_inactive = "rgba(3b7a72ff)",
+            border_active   = color("grupo"),
+            border_inactive = color("grupo_medio"),
         },
         groupbar = {
             font_family      = "Noto Sans Mono",
@@ -39,11 +46,11 @@ hl.config({
             gradient_rounding = 0,
             gaps_in          = 2,
             gaps_out         = 2,
-            text_color          = "rgba(1a1b26ff)",
-            text_color_inactive = "rgba(c0caf5ff)",
+            text_color          = color("fondo"),
+            text_color_inactive = color("texto"),
             col = {
-                active   = "rgba(73dacaff)",
-                inactive = "rgba(2b4f4cff)",
+                active   = color("grupo"),
+                inactive = color("grupo_bajo"),
             },
         },
     },

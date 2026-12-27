@@ -1,0 +1,8 @@
+/* Colores del tema para la barra, el menú de apps y los avisos (GTK) */
+@define-color fondo      #@fondo@;
+@define-color superficie #@superficie@;
+@define-color apagado    #@apagado@;
+@define-color texto      #@texto@;
+@define-color acento     #@acento@;
+@define-color grupo      #@grupo@;
+@define-color alerta     #@alerta@;

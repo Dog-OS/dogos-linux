@@ -1,5 +1,5 @@
 // Invierno: montañas nevadas. Con perro: dormido en la puerta de su caseta.
-const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, pinoNevado, sombra, resplandor } = require("./comun");
+const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, pinoNevado, mov, copia, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
 function invierno(n, conPerro) {
@@ -25,11 +25,13 @@ function invierno(n, conPerro) {
   });
   terreno(b, campo[2], nieve, { s: 31, sx: 0.012, sy: 0.05, relieve: 4 });
   terreno(b, campo[3], nieve, { s: 37, sx: 0.01, sy: 0.045, relieve: 4, gain: 1.18 });
-  let techo = () => false; // dentro de la caseta no nieva
+  const fondo = copia(b);
+  let techo = () => false, nariz; // dentro de la caseta no nieva
   if (conPerro) {
     const t1 = (v) => (n ? nocturno(v, 1.22, 0.5) : v), hx = 214, hy = 203;
     sombra(b, hx + 46, hy - 1, 38, 5, nieve[0], 0.6);
     const { puerta } = o.caseta(b, hx, hy, t1, { luz: n });
+    nariz = [hx + 22, hy - 5];
     techo = (x, y) => y < hy && puerta(Math.round(x), Math.round(y));
     const dentro = (x, y) => P.clamp(0.62 + (y - (hy - 18)) / 26, 0.6, 1);
     o.apoyo(b, "asomado", hx + 10, hy - 17, nieve[0], 0.9, hy); o.perro(b, "asomado", hx + 10, hy - 17, t1, { ver: puerta, luz: dentro });
@@ -38,6 +40,22 @@ function invierno(n, conPerro) {
   }
   [[12, 222, 126, 1], [54, 226, 76, 2], [368, 224, 142, 3], [329, 227, 74, 4]].forEach(([x, base, h, s]) =>
     pinoNevado(b, { x, base, h, rx: h * 0.3, cols: pino, bark: corteza, width: 3, seed: s * 31, light: LUZ, gain: 1.2 }, [nieve[2], nieve[5]]));
+  if (mov.activo) {
+    // Tres profundidades. La lejana queda detrás de los pinos y de la caseta. Cada copo baja un
+    // número entero de vueltas por bucle: 10, 5 y 3,3 píxeles por segundo
+    const q = P.rng(77), copos = [[26, 1, 240, H, 5], [58, 1, 120, 206, 3.4], [84, 1, 80, 172, 2]].flatMap(([k, v, alto, suelo, vaiven], capa) => Array.from({ length: k * (240 / alto) }, () => ({ x: q() * W, y: q() * alto, v, alto, suelo: suelo - q() * 24 * capa, vaiven: vaiven * (0.5 + q()), fase: q(), ciclos: 2 + Math.floor(q() * 4), capa, banda: q() * (240 / alto) | 0 })));
+    b.vivo = (f, t, T) => {
+      for (const c of copos) {
+        const y = Math.floor(((c.y + (t / T) * c.alto) % c.alto) + c.banda * c.alto) - 8, x = Math.round(c.x + Math.sin(2 * Math.PI * (c.ciclos * t / T + c.fase)) * c.vaiven + W) % W;
+        if (y < 0 || y > c.suelo || techo(x, y)) continue; const i = y * W + x;
+        if (c.capa === 2 && b.px[i] !== fondo.px[i]) continue;
+        P.blend(f, x, y, [250, 252, 255], (n ? 0.85 : 0.96) * [1, 0.8, 0.45][c.capa]);
+        if (c.capa === 0) { P.blend(f, x + 1, y, [250, 252, 255], n ? 0.7 : 0.9); P.blend(f, x, y + 1, [226, 234, 248], n ? 0.6 : 0.85); P.blend(f, x + 1, y + 1, [206, 218, 238], n ? 0.5 : 0.8); }
+      }
+      if (nariz) { const u = (t * 7 / T) % 1; if (u > 0.5 && u < 0.92) { const k = (u - 0.5) / 0.42, a = 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.15)); for (let i = 0; i < 9; i++) { const g = P.hash(i, 3), w = P.hash(i, 5) - 0.5; if (g > 0.35 + k * 0.4) continue; P.blend(f, Math.round(nariz[0] - 1 - k * 5 + w * (3 + k * 5)), Math.round(nariz[1] - k * 7 + (P.hash(i, 9) - 0.5) * 3), n ? [255, 226, 186] : [255, 255, 255], a * (1 - g * 0.6)); } } } // vaho al soltar el aire
+    };
+    return b;
+  }
   for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * 190; if (!techo(x, y)) P.blend(b, x, y, [250, 252, 255], n ? 0.8 : 0.95); }
   return b;
 }

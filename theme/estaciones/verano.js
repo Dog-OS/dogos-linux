@@ -1,6 +1,6 @@
 // Verano: la bahía de Santa Marta (Colombia), con El Morro al fondo y una canoa de pescadores.
 // Con perro: dormido en una toalla, bajo un parasol de colores.
-const { P, W, H, LUZ, hex, nocturno, cielos, monte, terreno, astro, estrellas, cumulo, fino, sombra, resplandor } = require("./comun");
+const { P, W, H, LUZ, hex, nocturno, cielos, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, fino, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
 // Perfil de El Morro tomado de fotografías: cresta larga a la izquierda y pared a la derecha
@@ -62,28 +62,37 @@ module.exports = function verano(n, conPerro) {
   // Mar en calma: ondas bajas en perspectiva, del azul profundo al turquesa transparente
   const orilla = (x) => 190 - 30 * P.clamp(x / 384) ** 1.1 - 13 * P.clamp((x - 170) / 214) ** 1.6 + (P.fbm(x * 0.022, 4, 2, 7) - 0.5) * 9;
   const mar = c(hex("#286a90 #3581a1 #4599ae #60b1b6 #8bcabe #bce2cb")), destello = n ? [150, 178, 206] : [244, 252, 244];
+  const arenoso = (l) => (n ? l.map((v) => nocturno(v, 1.02, 0.74)) : l), arena = arenoso(hex("#c4954f #d9ad60 #e9c477 #f2d58d #f9e4a8 #fdf0c6")), mojada = arenoso(hex("#a57c47 #bd935a #d2aa6d"));
+  terreno(b, orilla, arena, { s: 80, sx: 0.034, sy: 0.11, relieve: 1.5, gain: 1.14, dither: 0.3 });
+  // El mar completo en el instante t; con t = 0 es el fondo fijo. La orilla avanza y retrocede cada
+  // 6 s, y las ondas nacen lejos, crecen y se deshacen en la arena
+  const borde = new Float32Array(W), mareas = (t, T) => { for (let x = 0; x < W; x++) { const fase = P.fbm(x * 0.012, 6, 2, 50) * 9; borde[x] = orilla(x) + 1.7 * (Math.sin(2 * Math.PI * 4 * t / T + fase) - Math.sin(fase)); } };
+  const mareando = (b, t, T) => {
+  mareas(t, T);
   for (let y = hor; y < 200; y++) for (let x = 0; x < W; x++) {
-    if (y > orilla(x)) continue;
-    const d = y - hor + 1, u = d / (orilla(x) - hor), z = 46 / (d + 5), kx = 0.022 + z * 0.01;
-    const pend = (P.fbm(x * kx, z * 9, 3, 71) - 0.5) * 0.36 + (P.fbm(x * kx * 2.2 + 40, z * 21, 2, 73) - 0.5) * 0.36;
+    if (y > borde[x]) continue;
+    const d = y - hor + 1, u = Math.min(1, d / (orilla(x) - hor)), z = 46 / (d + 5), kx = 0.022 + z * 0.01;
+    const pend = (P.loopNoise(x * kx, z * 9, t, T, 0.011, 3, 71) - 0.5) * 0.36 + (P.loopNoise(x * kx * 2.2 + 40, z * 21, t, T, 0.024, 2, 73) - 0.5) * 0.36;
     const fondo = (P.fbm(x * 0.02, y * 0.07, 2, 90) - 0.5) * 0.3 * u; // bajíos de arena y manchas de algas
     b.pset(x, y, mar[P.band(P.clamp(u ** 1.7 * 0.92 + 0.05 + pend * 0.36 + fondo), 6, x, y, 0.2)]);
     const cam = Math.exp(-(((x - sx) / (8 + d * 0.3)) ** 2)), br = pend * 2.4 + cam * 0.62;
     if (br > 0.62) P.blend(b, x, y, destello, br > 0.86 ? 0.8 : 0.4);
   }
   for (let j = 1; j < 9; j++) for (let x = mx - 2; x < mx + mw + 2; x++) { const w = Math.round((P.fbm(x * 0.09, j, 2, 44) - 0.5) * (2 + j)), q = b.get(x + w, hor - Math.round(j * 1.5)); if (x + w > mx && cima(x + w) < hor - j * 1.5) P.blend(b, x, hor + j, P.unpack(q), 0.5 - j * 0.045); } // reflejo del Morro
-  o.canoa(b, 46, 121, t1, { farol: n }); if (n) resplandor(b, 72, 114, 24, [255, 196, 112], 0.8);
+  const bote = 121 + Math.round(Math.sin(2 * Math.PI * 6 * t / T) * 0.8); // la canoa sube y baja un píxel
+  o.canoa(b, 46, bote, t1, { farol: n }); if (n) resplandor(b, 72, bote - 7, 24, [255, 196, 112], 0.8);
 
-  const arenoso = (l) => (n ? l.map((v) => nocturno(v, 1.02, 0.74)) : l), arena = arenoso(hex("#c4954f #d9ad60 #e9c477 #f2d58d #f9e4a8 #fdf0c6")), mojada = arenoso(hex("#a57c47 #bd935a #d2aa6d"));
-  terreno(b, orilla, arena, { s: 80, sx: 0.034, sy: 0.11, relieve: 1.5, gain: 1.14, dither: 0.3 });
+  const paso = (4 * t / T) % 1, NUDOS = [[-26, 0.5, 0], [-17, 0.7, 0.4], [-8, 1, 0.62], [0, 1.4, 0.8]], lineas = [[0, 1.9, 1], ...[2, 1, 0].map((i) => NUDOS[i].map((v, k) => v + (NUDOS[i + 1][k] - v) * paso))];
   for (let x = 0; x < W; x++) {
-    const q = orilla(x), ancho = 7 + 4 * P.fbm(x * 0.03, 9, 2, 5);
-    for (let y = Math.floor(q); y < q + ancho; y++) b.pset(x, y, mojada[P.band(P.clamp((y - q) / ancho), 3, x, y, 0.3)]);
-    for (const [des, gr, k] of [[0, 1.9, 1], [-8, 1.0, 0.62], [-17, 0.7, 0.4]]) { // ondas mansas: poca espuma y fina
+    const q = borde[x], fin = orilla(x) + 7 + 4 * P.fbm(x * 0.03, 9, 2, 5), ancho = fin - orilla(x);
+    for (let y = Math.floor(q); y < fin; y++) b.pset(x, y, mojada[P.band(P.clamp((y - orilla(x)) / ancho), 3, x, y, 0.3)]);
+    for (const [des, gr, k] of lineas) { if (k < 0.05) continue; // ondas mansas: poca espuma y fina
       const yc = q + des + (P.fbm(x * 0.05, des, 3, 15) - 0.5) * 5, g = gr * (0.6 + P.fbm(x * 0.09, des + 3, 2, 19) * 0.9);
       for (let y = Math.floor(yc - g); y <= yc + g; y++) { const v = (1 - Math.abs(y - yc) / g) * k + (P.fbm(x * 0.3, y * 0.5, 2, 23) - 0.5) * 0.6; if (v > 0.14) P.blend(b, x, y, n ? [190, 206, 224] : [255, 255, 250], v > 0.5 ? 0.92 : v > 0.3 ? 0.6 : 0.3); }
     }
   }
+  };
+  const seco = copia(b); mareando(b, 0, 240); const mojado = copia(b);
   const sombraArena = c(hex("#8f6a45"))[0], r = P.rng(17);
   // Palmera al borde, con su sombra
   // a 160 px de alto la escala es 23 px/m: una palmera de 5,5 m
@@ -104,5 +113,6 @@ module.exports = function verano(n, conPerro) {
     if (n) resplandor(b, 238, 202, 50);
     o.perro(b, "estirado", 256, 187, t1); if (n) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
   }
+  if (mov.activo) b.vivo = (f, t, T) => { if (t % 2 === 0 || !b.agua) { b.agua = copia(seco); mareando(b.agua, t - t % 2, T); } detras(f, b.agua, mojado, b, hor, H); };
   return b;
 };

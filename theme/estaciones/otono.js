@@ -1,6 +1,6 @@
 // Otoño: un claro de la Selva Negra (Alemania) con prado, lago y bosque mixto.
 // Con perro: descansa abrigado con un jersey de lana sobre las hojas.
-const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, sombra, resplandor } = require("./comun");
+const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
 module.exports = function otono(n, conPerro) {
@@ -35,16 +35,20 @@ module.exports = function otono(n, conPerro) {
   const verdin = c(hex("#3a4a2c #5a6636 #7f8344")); // la orilla lejana es hierba y juncos, sin línea de barro
   P.grass(b, { x0: 0, x1: W, count: 420, ground: (x) => agua - 1 - P.hash(Math.round(x * 3), 7) * 3, hmin: 1, hmax: 4, cols: verdin, seed: 33 });
   // Lago: refleja el bosque; el sol se pinta después para que no se duplique
-  P.reflect(b, { y0: agua, y1: H, t: 0, T: 60, cols: c(hex("#a8a896 #7f8d90 #586b78")), keep: 0.76, falloff: 0.005, squash: 1.5 });
-  astro(b, 176, 44, 10, n ? [246, 234, 212] : [255, 246, 218], n ? [150, 136, 168] : [255, 240, 204], n);
-  for (let y = agua + 1; y < H; y++) for (let x = 0; x < W; x++) { const d = y - agua, v = P.fbm(x * 0.035, d * 0.85, 2, 77) - 0.5 + Math.exp(-(((x - 176) / (5 + d * 0.13)) ** 2)) * 0.22; if (v > 0.23) P.blend(b, x, y, n ? [204, 190, 190] : [255, 243, 212], v > 0.33 ? 0.6 : 0.26); }
-  for (let x = 0; x < W; x++) if (P.fbm(x * 0.03, 3, 2, 12) > 0.44) P.blend(b, x, agua + 1, aire, 0.4);
-  // Prado del claro
   const suave = (v) => { const u = P.clamp(v); return u * u * (3 - 2 * u); };
   const frente = (x) => 206 - 5 * P.clamp((80 - x) / 80) - 46 * suave((x - 126) / 140) - 14 * suave((x - 290) / 80) + 4 * (P.fbm(x * 0.05, 6, 2, 4) - 0.5);
   const prado = c(hex("#3f4a29 #5d6a33 #7f8a41 #a3a553 #c5bd70 #e0d596"));
+  const cielos0 = copia(b), lago = (b, t, T) => {
+  P.reflect(b, { y0: agua, y1: H, t, T, sp: -0.05, cols: c(hex("#a8a896 #7f8d90 #586b78")), keep: 0.76, falloff: 0.005, squash: 1.5 });
+  for (let y = agua + 1; y < H; y++) for (let x = 0; x < W; x++) { const d = y - agua, v = P.loopNoise(x * 0.035, d * 0.85, t, T, 0.03, 2, 77) - 0.5 + Math.exp(-(((x - 176) / (5 + d * 0.13)) ** 2)) * 0.22; if (v > 0.23) P.blend(b, x, y, n ? [204, 190, 190] : [255, 243, 212], v > 0.33 ? 0.6 : 0.26); }
+  for (let x = 0; x < W; x++) if (P.fbm(x * 0.03, 3, 2, 12) > 0.44) P.blend(b, x, agua + 1, aire, 0.4);
+  // Prado del claro
   // Orilla cercana: el fondo asoma en el agua baja y la hierba la cubre a trozos, sin borde marcado
   for (let x = 0; x < W; x++) { const q = frente(x), an = 5 + 7 * P.fbm(x * 0.04, 2, 2, 18); for (let y = Math.floor(q - an); y < q + 1; y++) P.blend(b, x, y, prado[1], [0, 0.14, 0.28, 0.44, 0.6][P.band(P.clamp(1 - (q - y) / an), 5, x, y, 0.9)]); }
+  };
+  lago(b, 0, 240);
+  astro(b, 176, 44, 10, n ? [246, 234, 212] : [255, 246, 218], n ? [150, 136, 168] : [255, 240, 204], n);
+  const orilla0 = copia(b);
   terreno(b, (x) => frente(x) + (P.fbm(x * 0.5, 4, 2, 41) - 0.5) * 3, prado, { s: 99, sx: 0.028, sy: 0.1, relieve: 4 });
   arbol("abedul", 318, frente(318) + 6, 62, 0.05, 23); arbol("arce", 240, frente(240) + 3, 26, 0.06, 51); arbol("tilo", 334, frente(334) + 2, 17, 0.08, 77, { depth: 2 });
   P.grass(b, { x0: 0, x1: W, count: 1100, ground: (x) => frente(x) + 3 + P.hash(Math.round(x * 7), 5) ** 0.8 * 58, hmin: 2, hmax: 6, cols: prado.slice(1), seed: 15 });
@@ -69,11 +73,23 @@ module.exports = function otono(n, conPerro) {
   sombra(b, 376, 199, 50, 9, prado[0], 0.5);
   P.branchTree(b, { x: 364, base: 199, trunk: 50, width: 7, depth: 5, spread: 0.6, up: 0.14, decay: 0.72, lean: -0.08, clumpR: [8, 13], tipClumps: 4, cols: cols.haya, bark: corteza, seed: 11, light: LUZ, cell: 2.6, gain: 1.2 });
   { const s = c(hex("#8f2420 #c93a2e #ea6a50 #fff3e2 #cbbfa9")); [[344, 207], [348, 209], [341, 209]].forEach(([x, y], k) => { b.pset(x, y, s[3]); b.pset(x + 1, y, s[4]); if (!k) { b.pset(x, y - 1, s[3]); y--; } b.pset(x - 1, y - 1, s[2]); b.pset(x, y - 1, s[1]); b.pset(x + 1, y - 1, s[1]); b.pset(x + 2, y - 1, s[0]); b.pset(x, y - 2, s[k ? 1 : 3]); b.pset(x + 1, y - 2, s[1]); }); } // setas
-  if (conPerro) { // unos 40 px por metro: manta de 1,6 m
+  if (conPerro) { // unos 52 px por metro: manta de 1,6 m
     o.tela(b, [[254, 194], [318, 192], [328, 208], [246, 210]], o.escoces, t1, { fleco: o.uno("#d9a441"), s: 8 });
-    o.apoyo(b, "echado", 266, 179, n ? [14, 16, 30] : [40, 40, 34], 0.9); if (n) resplandor(b, 244, 202, 50);
-    o.perro(b, "echado", 266, 179, t1); hojas(7, 248, 264, 194, 208); hojas(7, 308, 324, 194, 208);
+    o.apoyo(b, "abrigado", 265, 183, n ? [14, 16, 30] : [40, 40, 34], 0.9); if (n) resplandor(b, 244, 202, 50);
+    o.perro(b, "abrigado", 265, 183, t1); hojas(7, 248, 264, 194, 208); hojas(7, 308, 324, 194, 208);
     if (n) { resplandor(b, 252, 200, 22, [255, 190, 104], 0.7); o.farolillo(b, 240, 209, true, t1); }
+  }
+  if (mov.activo) { // hojas que se lleva el viento y agua que apenas se mueve
+    const q = P.rng(52), vuelan = Array.from({ length: 34 }, () => ({ x: 292 + q() * 96, y: 62 + q() * 56, ini: q(), vida: 0.42 + q() * 0.2, cae: 62 + q() * 52, lado: -50 - q() * 130, fase: q() * 7, am: 4 + q() * 6, p: caidas[(q() * 3) | 0] }));
+    b.vivo = (f, t, T) => {
+      if (t % 2 === 0 || !b.agua) { b.agua = copia(cielos0); lago(b.agua, t - t % 2, T); } detras(f, b.agua, orilla0, b, agua, H);
+      for (const h of vuelan) {
+        const u = ((t / T - h.ini + 1) % 1) / h.vida; if (u > 1.14) continue; const v = Math.min(1, u), giro = 2 * Math.PI * v * 3 + h.fase;
+        const x = Math.round(h.x + h.lado * v + Math.sin(giro) * h.am * (1 - v * 0.5)), y = Math.round(h.y + h.cae * v - Math.abs(Math.cos(giro)) * 2.4), a = Math.min(1, u * 12, (1.14 - u) * 9), pl = Math.sin(giro * 1.5); if (x < 0 || x >= W - 1) continue;
+        P.blend(f, x, y, h.p[4], a); if (pl > 0.35) P.blend(f, x + 1, y, h.p[3], a); else if (pl < -0.35) P.blend(f, x, y + 1, h.p[3], a); else P.blend(f, x + 1, y + 1, h.p[3], a);
+      }
+    };
+    return b;
   }
   for (let i = 0; i < 30; i++) { const u = r(), x = Math.round(330 - u * 230), y = Math.round(92 + u * 66 + (r() - 0.5) * 50), p = caidas[(r() * 3) | 0]; b.pset(x, y, p[4]); b.pset(x + 1, y + (r() < 0.5 ? 0 : 1), p[3]); }
   return b;
