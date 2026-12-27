@@ -1,0 +1,92 @@
+#!/usr/bin/python3 -I
+"""Viste Firefox y Chromium con la estación. Lo llama dogos-tema.
+
+  dogos-navegadores FONDO.png
+
+Los dos leen sus colores solo al abrirse: el cambio se ve la próxima vez que se abren.
+No toca marcadores, historial ni contraseñas, y respeta los archivos que no sean de DogOs.
+"""
+import configparser
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HECHOS = Path.home() / ".local/state/dogos/navegadores"
+
+
+def poner(ruta, datos):
+    """Escribe si cambia. Dice si cambió."""
+    if ruta.exists() and ruta.read_bytes() == datos:
+        return False
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    nuevo = ruta.with_name(f"{ruta.name}.{os.getpid()}")
+    nuevo.write_bytes(datos)
+    nuevo.replace(ruta)
+    return True
+
+
+def perfil_firefox():
+    """La carpeta del perfil con que se abre Firefox, o None si nunca se ha abierto."""
+    for base in (Path.home() / ".config/mozilla/firefox", Path.home() / ".mozilla/firefox"):
+        ini = configparser.ConfigParser(interpolation=None)
+        ini.read(base / "profiles.ini")
+        elegidos = [ini[s]["Default"] for s in ini.sections() if s.startswith("Install") and "Default" in ini[s]]
+        elegidos += [ini[s]["Path"] for s in ini.sections() if s.startswith("Profile") and ini[s].get("Default") == "1"]
+        for carpeta in elegidos:
+            if (base / carpeta).is_dir():
+                return base / carpeta
+    return None
+
+
+def firefox(fondo):
+    perfil = perfil_firefox()
+    if not perfil:
+        return
+    for archivo, sitio in {"user.js": "user.js", "userChrome.css": "chrome/userChrome.css", "userContent.css": "chrome/userContent.css"}.items():
+        destino = perfil / sitio
+        if destino.exists() and "DogOs" not in destino.read_text(errors="replace")[:200]:
+            print(f"dogos-navegadores: no toco {destino}, no es de DogOs", file=sys.stderr)
+            continue
+        poner(destino, (HECHOS / archivo).read_bytes())
+    poner(perfil / "chrome/dogos-fondo.png", fondo.read_bytes())
+
+
+def chromium(fondo):
+    if not shutil.which("chromium"):
+        return
+    tema = HECHOS / "chromium"
+    texto = (HECHOS / "chromium.json").read_text()
+    datos = json.loads(texto)
+    # Chromium pide cada color como [rojo, verde, azul]
+    colores = datos["theme"]["colors"]
+    for clave, c in colores.items():
+        colores[clave] = [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+    # Ampliado aquí, sin suavizar: Chromium difuminaría los píxeles. Un tamaño para pantalla normal y otro doble
+    if poner(tema / "origen.png", fondo.read_bytes()) or not (tema / "fondo-2.png").exists():
+        for n, ancho in ((1, 1536), (2, 3072)):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(fondo), "-vf", f"scale={ancho}:-1:flags=neighbor", str(tema / f"fondo-{n}.png")], check=True)
+    poner(tema / "manifest.json", (json.dumps(datos, indent=1, ensure_ascii=False) + "\n").encode())
+    opciones = Path.home() / ".config/chromium-flags.conf"
+    actuales = opciones.read_text() if opciones.exists() else ""
+    if not re.search(r"^--load-extension=", actuales, re.M):
+        if actuales and not actuales.endswith("\n"):
+            actuales += "\n"
+        poner(opciones, f"{actuales}# DogOs: colores y paisaje de la estación\n--load-extension={tema}\n".encode())
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__.strip())
+    fondo = Path(sys.argv[1])
+    for vestir in (firefox, chromium):  # si uno falla, el otro se viste igual
+        try:
+            vestir(fondo)
+        except (OSError, ValueError, KeyError, configparser.Error, subprocess.CalledProcessError) as error:
+            print(f"dogos-navegadores: {vestir.__name__}: {error}", file=sys.stderr)
+
+
+main()

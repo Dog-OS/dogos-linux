@@ -1,0 +1,138 @@
+#!/usr/bin/python3 -I
+"""Instala las carpetas y el cursor con los colores de la estación. Lo llama dogos-tema.
+
+  dogos-iconos NOMBRE     NOMBRE es el del tema, como "dogos-otono-noche"
+
+Toma los dibujos ya coloreados de ~/.local/state/dogos/iconos y crea un tema de iconos en
+~/.local/share/icons/NOMBRE. El cursor va dos veces: en el formato de Hyprland (hyprcursors),
+que se dibuja al tamaño exacto, y en el clásico (cursors), para los programas que lo cargan solos.
+"""
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+DIBUJOS = Path.home() / ".local/state/dogos/iconos"
+TEMAS = Path.home() / ".local/share/icons"
+TAMANO = 24  # del cursor, en píxeles lógicos
+# Cada dibujo sirve para varios nombres: los programas no los llaman igual
+CARPETAS = {
+    "carpeta": "folder folder-open folder-new folder-drag-accept inode-directory stock_folder",
+    "documentos": "folder-documents folder-document folder-text folder-txt folder-notes",
+    "descargas": "folder-download folder-downloads",
+    "imagenes": "folder-images folder-image folder-pictures folder-picture folder-photo",
+    "musica": "folder-music folder-sound",
+    "videos": "folder-videos folder-video",
+    "inicio": "user-home folder-home",
+    "escritorio": "user-desktop folder-desktop desktop",
+    "git": "folder-git",
+    "guiones": "folder-script folder-development",
+    "gestion": "folder-gestion",
+    "huella": "folder-huella folder-favorites",
+}
+# Carpetas propias que llevan dibujo especial, si existen y no se les ha puesto otro
+PROPIAS = {"GitHub": "folder-git", "Scripts": "folder-script", "Gestion": "folder-gestion", "Media": "folder-videos", "Others": "folder-huella"}
+
+
+def carpetas(tema):
+    # A 22 y 24 las celdas no caben enteras: ahí se dibuja a 1 píxel por celda, con margen
+    vistas = {"22": "-4 -4 27.5 27.5", "24": "-5 -5 30 30", "escalable": None}
+    for sitio, vista in vistas.items():
+        destino = tema / "places" / sitio
+        destino.mkdir(parents=True)
+        for dibujo, nombres in CARPETAS.items():
+            svg = (DIBUJOS / f"carpeta-{dibujo}.svg").read_text()
+            if vista:
+                svg = svg.replace('width="20" height="20" viewBox="0 0 20 20"', f'width="{sitio}" height="{sitio}" viewBox="{vista}"')
+            primero, *otros = nombres.split()
+            (destino / f"{primero}.svg").write_text(svg)
+            for otro in otros:
+                (destino / f"{otro}.svg").symlink_to(f"{primero}.svg")
+
+
+def xcursor(forma, colores):
+    """Formato clásico: una cabecera, un índice y cada imagen en ARGB, a varios tamaños."""
+    marcos, trozos, indice = forma["marcos"], [], []
+    lugar = 16 + 12 * len(marcos) * 4
+    for n in (1, 2, 3, 4):  # píxeles por celda
+        lado = 15 * n
+        for marco in marcos:
+            pixeles = b"".join(struct.pack("<I", colores.get(marco[y // n][x // n], 0)) for y in range(lado) for x in range(lado))
+            punta = [min(lado - 1, p * n) for p in forma["punta"]]
+            trozo = struct.pack("<9I", 36, 0xFFFD0002, lado, 1, lado, lado, *punta, forma["ms"]) + pixeles
+            indice.append(struct.pack("<3I", 0xFFFD0002, lado, lugar))
+            trozos.append(trozo)
+            lugar += len(trozo)
+    return b"Xcur" + struct.pack("<3I", 16, 0x10000, len(indice)) + b"".join(indice + trozos)
+
+
+def hyprcursor(ruta, forma, tonos):
+    """Formato de Hyprland: un zip con los dibujos en SVG y su descripción."""
+    meta = ["resize_algorithm = nearest"] + [f"hotspot_{eje} = {p / 15:.4f}" for eje, p in zip("xy", forma["punta"])]
+    meta += [f"define_override = {n}" for n in forma["nombres"][1:]]
+    with zipfile.ZipFile(ruta, "w") as z:
+        for i, marco in enumerate(forma["marcos"]):
+            tiras = [f'<path fill="{tonos[m[0][0]]}" d="M{m.start()} {y}h{len(m[0])}v1h-{len(m[0])}z"/>'
+                     for y, fila in enumerate(marco) for m in re.finditer(r"([^.])\1*", fila)]
+            z.writestr(f"{i:02}.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 15 15" shape-rendering="crispEdges">' + "".join(tiras) + "</svg>")
+            meta.append(f"define_size = 0, {i:02}.svg" + (f", {forma['ms']}" if forma["ms"] else ""))
+        z.writestr("meta.hl", "\n".join(meta) + "\n")
+
+
+def cursor(tema, nombre):
+    datos = json.loads((DIBUJOS / "cursor.json").read_text())
+    tonos = datos["colores"]
+    colores = {k: 0xFF000000 | int(v[1:], 16) for k, v in tonos.items()}
+    (tema / "cursors").mkdir()
+    (tema / "hyprcursors").mkdir()
+    (tema / "manifest.hl").write_text(f"name = {nombre}\ndescription = El cursor de DogOs\nversion = 1.0\ncursors_directory = hyprcursors\n")
+    for forma in datos["formas"].values():
+        primero, *otros = forma["nombres"]
+        (tema / "cursors" / primero).write_bytes(xcursor(forma, colores))
+        for otro in otros:
+            (tema / "cursors" / otro).symlink_to(primero)
+        hyprcursor(tema / "hyprcursors" / f"{primero}.hlc", forma, tonos)
+
+
+def main():
+    if len(sys.argv) != 2 or not re.fullmatch("dogos-[a-z-]+", sys.argv[1]):
+        sys.exit(__doc__.strip())
+    nombre, final = sys.argv[1], TEMAS / sys.argv[1]
+    nuevo = TEMAS / f".{nombre}.{os.getpid()}"
+    # Solo se rehace si cambió un dibujo, un color o este programa
+    origen = b"".join(p.read_bytes() for p in [Path(__file__), *sorted(DIBUJOS.iterdir())])
+    marca = final / "origen"
+    if not marca.exists() or marca.read_bytes() != origen:
+        try:
+            carpetas(nuevo)
+            cursor(nuevo, nombre)
+            (nuevo / "index.theme").write_text(
+                f"[Icon Theme]\nName={nombre}\nComment=Carpetas y cursor de DogOs\nInherits=breeze-dark,Adwaita,hicolor\nDirectories=places/22,places/24,places/escalable\n\n"
+                "[places/22]\nSize=22\nContext=Places\nType=Fixed\n\n[places/24]\nSize=24\nContext=Places\nType=Fixed\n\n"
+                "[places/escalable]\nSize=48\nMinSize=8\nMaxSize=512\nContext=Places\nType=Scalable\n")
+            (nuevo / "origen").write_bytes(origen)
+            shutil.rmtree(final, ignore_errors=True)
+            nuevo.replace(final)
+        finally:
+            shutil.rmtree(nuevo, ignore_errors=True)
+    # "dogos" es siempre el último: lo usan los programas que solo miran el nombre al arrancar
+    enlace = TEMAS / f".dogos.{os.getpid()}"
+    enlace.symlink_to(nombre)
+    enlace.replace(TEMAS / "dogos")
+
+    for carpeta, icono in PROPIAS.items():
+        ficha = Path.home() / carpeta / ".directory"
+        if ficha.parent.is_dir() and not ficha.exists():
+            ficha.write_text(f"[Desktop Entry]\nIcon={icono}\n")
+    for clave, valor in {"icon-theme": nombre, "cursor-theme": nombre, "cursor-size": str(TAMANO)}.items():
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", clave, valor], check=False)
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        subprocess.run(["hyprctl", "setcursor", nombre, str(TAMANO)], stdout=subprocess.DEVNULL, check=False)
+
+
+main()

@@ -81,7 +81,7 @@ def generar(tema, estacion, momento, barra):
         sys.exit(f"dogos-tema: {estacion}.toml [{momento}] tiene mal: {', '.join(malos)}")
     # Los archivos sueltos son para todos; las carpetas llevan variantes del mismo nombre
     base = TEMA / "plantillas"
-    carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/", base / "avisos": "avisos/", base / "programas": "programas/"}
+    carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/", base / "avisos": "avisos/", base / "programas": "programas/", base / "iconos": "iconos/", base / "navegadores": "navegadores/"}
     hechas = {destino + p.name: re.sub("@([a-z#][^@\\s;]*)@", lambda m: color(m[1], paleta), p.read_text())
               for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()}
     for nombre in [n for n in hechas if re.search("/(caseta-)?(toby|charlotte)", n)]:
@@ -92,6 +92,14 @@ def generar(tema, estacion, momento, barra):
     return any([escribir(ESTADO / nombre, texto) for nombre, texto in hechas.items()])
 
 
+def vestir_bloqueo(escena):
+    """El paisaje de la pantalla de bloqueo y los ojos que se abren al escribir."""
+    escribir(ESTADO / "bloqueo-ojos.conf", (TEMA / f"bloqueo/{escena}.conf").read_text())
+    nuevo = ESTADO / f"bloqueo.png.{os.getpid()}"
+    shutil.copyfile(TEMA / f"bloqueo/{escena}.png", nuevo)
+    nuevo.replace(ESTADO / "bloqueo.png")
+
+
 def vestir_programas(estacion, momento):
     """Pone los colores a los programas GTK, KDE y de Hyprland, también a los que están abiertos."""
     hechos, datos = ESTADO / "programas", Path.home() / ".local/share"
@@ -100,13 +108,14 @@ def vestir_programas(estacion, momento):
     for v in ("3.0", "4.0"):
         for archivo in ("gtk.css", "gtk-dark.css"):  # GTK4 pide el segundo en modo oscuro
             escribir(datos / f"themes/{nombre}/gtk-{v}/{archivo}", (hechos / f"gtk-{v}.css").read_text())
-    for clave, valor in {"color-scheme": "prefer-dark", "gtk-theme": nombre, "icon-theme": "breeze-dark"}.items():
+    for clave, valor in {"color-scheme": "prefer-dark", "gtk-theme": nombre}.items():
         subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", clave, valor], check=False)
     escribir(datos / "color-schemes/DogOs.colors", (hechos / "kde.colors").read_text())
     # En kdeglobals escriben también los programas: solo se añade lo que falta
     kde = Path.home() / ".config/kdeglobals"
-    if not kde.exists() or "ColorScheme=DogOs" not in kde.read_text():
-        for grupo, clave, valor in (("UiSettings", "ColorScheme", "DogOs"), ("Icons", "Theme", "breeze-dark")):
+    puesto = kde.read_text() if kde.exists() else ""
+    for grupo, clave, valor in (("UiSettings", "ColorScheme", "DogOs"), ("Icons", "Theme", "dogos")):
+        if f"\n{clave}={valor}\n" not in puesto:
             subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", grupo, "--key", clave, valor], check=False)
 
 
@@ -189,7 +198,9 @@ def main():
         print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']} · barra {e['barra']}")
         return
 
+    escena = f"{e['estacion']}-{momento}" + de_quien(e["tema"])
     cambio = generar(e["tema"], e["estacion"], momento, e["barra"])
+    vestir_bloqueo(escena)
     if orden == "colores":
         return
     escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
@@ -205,8 +216,11 @@ def main():
         if subprocess.run(["awww", "query"], capture_output=True).returncode == 0:
             break
         time.sleep(0.1)
-    escena = f"{e['estacion']}-{momento}" + de_quien(e["tema"])
     poner_fondo(TEMA / f"fondos/{escena}.png", "--transition-type", "fade", "--transition-duration", "0.6", "--transition-fps", "60")
+    # Después del fondo, que es lo que se está mirando. Si uno falla, lo demás sigue
+    propios = Path(__file__).resolve().parent
+    subprocess.run([str(propios / "dogos-iconos"), f"dogos-{e['estacion']}-{momento}"], check=False)
+    subprocess.run([str(propios / "dogos-navegadores"), str(TEMA / f"fondos/{escena}.png")], check=False)
     if e["fondo"] == "animado":
         try:
             poner_fondo(animacion(escena), "--transition-type", "none")

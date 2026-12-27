@@ -23,6 +23,7 @@ hl.bind(mod .. " + N",         hl.dsp.exec_cmd("$HOME/.local/bin/dogos-avisos pa
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-avisos silencio"))  -- no molestar
 
 ---- Sesión ----
+hl.bind(mod .. " + L", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-bloqueo"))  -- bloquear la pantalla
 -- "uwsm stop" cierra los programas en orden antes de salir.
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
 

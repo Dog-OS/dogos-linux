@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Bloquea la pantalla y guarda cuánto espera para hacerlo solo.
+#   dogos-bloqueo                      bloquea ahora
+#   dogos-bloqueo tiempo               enseña los minutos sin uso
+#   dogos-bloqueo tiempo cargador 15   los cambia: enchufado (0 = nunca)
+#   dogos-bloqueo tiempo bateria 5     los cambia: con batería
+# hypridle usa además "preparar" (al arrancar) y "inactivo SEGUNDOS" (al cumplirse un tiempo).
+set -euo pipefail
+
+estado=${XDG_STATE_HOME:-$HOME/.local/state}/dogos
+energia=${DOGOS_ENERGIA:-/sys/class/power_supply}   # otra carpeta, para las pruebas
+
+cargador=10 bateria=10   # minutos si no se ha elegido nada
+# Se lee línea a línea, sin ejecutar el archivo, y solo valen números
+while IFS='=' read -r clave valor; do
+    [[ $valor =~ ^[0-9]{1,3}$ ]] || continue
+    case $clave in cargador) cargador=$((10#$valor)) ;; bateria) bateria=$((10#$valor)) ;; esac
+done < <(cat "$estado/bloqueo-tiempos" 2>/dev/null || true)
+
+enchufado() {   # sin batería, como un sobremesa, cuenta como enchufado
+    local f hay=
+    for f in "$energia"/*/type; do
+        [[ -r $f ]] || continue
+        case $(<"$f") in
+            Mains|USB) [[ $(cat "${f%type}online" 2>/dev/null) == 1 ]] && return 0 ;;
+            Battery)   [[ $(cat "${f%type}scope" 2>/dev/null) == Device ]] || hay=1 ;;   # la de un ratón no cuenta
+        esac
+    done
+    [[ -z $hay ]]
+}
+
+bloquear() {
+    pidof -q hyprlock && return 0
+    # En su propia unidad: reiniciar hypridle no puede cerrar una pantalla bloqueada
+    systemd-run --user --quiet --collect --unit=dogos-bloqueo hyprlock
+}
+
+preparar() {   # un aviso por cada tiempo; "inactivo" decide si toca, según el cargador
+    local m
+    mkdir -p "$estado"
+    {
+        echo "# Lo escribe dogos-bloqueo"
+        for m in $(printf '%s\n' "$cargador" "$bateria" | sort -nu); do
+            (( m )) && printf 'listener {\n    timeout = %d\n    on-timeout = $HOME/.local/bin/dogos-bloqueo inactivo %d\n}\n' $((m * 60)) $((m * 60))
+        done
+        true
+    } > "$estado/hypridle.conf.$$"
+    mv "$estado/hypridle.conf.$$" "$estado/hypridle.conf"
+}
+
+minutos() { if (( $1 )); then echo "$1 min"; else echo "nunca"; fi; }
+
+case ${1-} in
+    "") bloquear ;;
+    preparar) preparar ;;
+    inactivo)
+        # Se compara con ">=" por si se desenchufa después de cumplirse el tiempo más corto
+        limite=$bateria; enchufado && limite=$cargador
+        if (( limite > 0 && ${2:?faltan los segundos} >= limite * 60 )); then bloquear; fi ;;
+    tiempo)
+        if [[ $# -eq 3 && $2 =~ ^(cargador|bateria)$ && $3 =~ ^[0-9]{1,3}$ ]]; then
+            printf -v "$2" '%d' "$((10#$3))"
+            mkdir -p "$estado"
+            printf 'cargador=%d\nbateria=%d\n' "$cargador" "$bateria" > "$estado/bloqueo-tiempos"
+            preparar
+            systemctl --user try-restart hypridle
+        elif [[ $# -ne 1 ]]; then
+            sed -n '2,6s/^# \?//p' "$0" >&2; exit 1
+        fi
+        echo "Con cargador: $(minutos "$cargador") · con batería: $(minutos "$bateria")" ;;
+    *) sed -n '2,6s/^# \?//p' "$0" >&2; exit 1 ;;
+esac
