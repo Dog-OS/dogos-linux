@@ -14,6 +14,7 @@ systemd usa además: "aplicar" (al entrar, a las 7 y a las 19) y "colores" (ante
 """
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -24,7 +25,7 @@ import tomllib
 from pathlib import Path
 
 TEMA = Path(__file__).resolve().parents[4] / "theme"  # el repo, siguiendo el enlace de Stow
-# Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css y aspecto.lua
+# Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css, aspecto.lua y mako
 ESTADO = Path.home() / ".local/state/dogos"
 CACHE = Path.home() / ".cache/dogos"  # animaciones; se regeneran solas
 PAPELES = ("fondo", "superficie", "apagado", "texto", "acento", "grupo", "alerta")
@@ -51,7 +52,7 @@ def escribir(ruta, texto):
     if ruta.exists() and ruta.read_text() == texto:
         return False
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    nuevo = ruta.with_name(ruta.name + ".nuevo")
+    nuevo = ruta.with_name(f"{ruta.name}.{os.getpid()}")  # al entrar lo piden varios servicios a la vez
     nuevo.write_text(texto)
     nuevo.replace(ruta)
     return True
@@ -77,7 +78,7 @@ def generar(estacion, momento, barra):
         sys.exit(f"dogos-tema: {estacion}.toml [{momento}] tiene mal: {', '.join(malos)}")
     # Los archivos sueltos son para todos; las carpetas llevan variantes del mismo nombre
     base = TEMA / "plantillas"
-    carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/"}
+    carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/", base / "avisos": "avisos/"}
     hechas = {destino + p.name: re.sub("@([a-z#][^@\\s;]*)@", lambda m: color(m[1], paleta), p.read_text())
               for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()}
     return any([escribir(ESTADO / nombre, texto) for nombre, texto in hechas.items()])
@@ -164,6 +165,7 @@ def main():
     if cambio:
         subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL, check=False)
         subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
+        subprocess.run(["systemctl", "--user", "try-reload-or-restart", "mako"], check=False)
 
     subprocess.run(["systemctl", "--user", "start", "dogos-fondo"], check=True)
     for _ in range(50):  # el servicio del fondo tarda un instante en responder

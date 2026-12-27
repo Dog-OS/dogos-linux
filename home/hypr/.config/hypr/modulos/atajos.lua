@@ -116,15 +116,16 @@ hl.bind(mod .. " + mouse:273",  hl.dsp.window.resize(), { mouse = true })  -- bo
 
 ---- Teclas multimedia ----
 -- locked: funcionan con la pantalla bloqueada. repeating: se repiten al mantenerlas.
+-- dogos-nivel hace el cambio y lo enseña en pantalla.
 local mantener = { locked = true, repeating = true }
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), mantener)
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      mantener)
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  mantener)
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  mantener)
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("~/.local/bin/dogos-nivel volumen +"), mantener)
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("~/.local/bin/dogos-nivel volumen -"), mantener)
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("~/.local/bin/dogos-nivel brillo +"),  mantener)
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("~/.local/bin/dogos-nivel brillo -"),  mantener)
 
 local bloqueada = { locked = true }
-hl.bind("XF86AudioMute",    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),   bloqueada)
-hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), bloqueada)
+hl.bind("XF86AudioMute",    hl.dsp.exec_cmd("~/.local/bin/dogos-nivel volumen silencio"), bloqueada)
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("~/.local/bin/dogos-nivel micro"),            bloqueada)
 hl.bind("XF86AudioNext",    hl.dsp.exec_cmd("playerctl next"),       bloqueada)
 hl.bind("XF86AudioPrev",    hl.dsp.exec_cmd("playerctl previous"),   bloqueada)
 hl.bind("XF86AudioPlay",    hl.dsp.exec_cmd("playerctl play-pause"), bloqueada)

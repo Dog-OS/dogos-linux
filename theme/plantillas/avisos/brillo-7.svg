@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="80" shape-rendering="crispEdges">
+<path fill="#f4e6c6" d="M0 0h253v3h-253zM0 3h3v74h-3z"/>
+<path fill="#c9b48c" d="M253 0h3v80h-3zM0 77h253v3h-253z"/>
+<path fill="#@fondo*0.750+#000000*0.250@" d="M3 3h250v7h-250zM3 10h218v6h-218zM237 10h16v67h-16zM3 16h195v6h-195zM214 16h7v61h-7zM3 22h173v7h-173zM192 22h6v55h-6zM3 29h151v6h-151zM170 29h6v48h-6zM3 35h128v7h-128zM147 35h7v42h-7zM3 42h106v6h-106zM125 42h6v35h-6zM3 48h83v6h-83zM102 48h7v29h-7zM3 54h61v7h-61zM80 54h6v23h-6zM3 61h39v6h-39zM58 61h6v16h-6zM3 67h16v10h-16zM35 67h7v10h-7z"/>
+<path fill="#@superficie*0.700+apagado*0.300@" d="M221 10h16v67h-16zM198 16h16v61h-16zM176 22h16v55h-16z"/>
+<path fill="#@#ffd25e*0.600+#ffffff*0.400@" d="M154 29h16v3h-16zM154 32h3v45h-3z"/>
+<path fill="#ffd25e" d="M157 32h9v45h-9z"/>
+<path fill="#@#ffd25e*0.700+fondo*0.300@" d="M166 32h4v45h-4z"/>
+<path fill="#@#e0a03f*0.200+#ffd25e*0.400+#ffffff*0.400@" d="M131 35h16v3h-16zM131 38h3v39h-3z"/>
+<path fill="#@#e0a03f*0.333+#ffd25e*0.667@" d="M134 38h10v39h-10z"/>
+<path fill="#@#e0a03f*0.233+#ffd25e*0.467+fondo*0.300@" d="M144 38h3v39h-3z"/>
+<path fill="#@#e0a03f*0.400+#ffd25e*0.200+#ffffff*0.400@" d="M109 42h16v3h-16zM109 45h3v32h-3z"/>
+<path fill="#@#e0a03f*0.667+#ffd25e*0.333@" d="M112 45h10v32h-10z"/>
+<path fill="#@#e0a03f*0.467+#ffd25e*0.233+fondo*0.300@" d="M122 45h3v32h-3z"/>
+<path fill="#@#e0a03f*0.600+#ffffff*0.400@" d="M86 48h16v3h-16zM86 51h4v26h-4z"/>
+<path fill="#e0a03f" d="M90 51h9v26h-9z"/>
+<path fill="#@#e0a03f*0.700+fondo*0.300@" d="M99 51h3v26h-3z"/>
+<path fill="#@#b9793a*0.200+#e0a03f*0.400+#ffffff*0.400@" d="M64 54h16v4h-16zM64 58h3v19h-3z"/>
+<path fill="#@#b9793a*0.333+#e0a03f*0.667@" d="M67 58h10v19h-10z"/>
+<path fill="#@#b9793a*0.233+#e0a03f*0.467+fondo*0.300@" d="M77 58h3v19h-3z"/>
+<path fill="#@#b9793a*0.400+#e0a03f*0.200+#ffffff*0.400@" d="M42 61h16v3h-16zM42 64h3v13h-3z"/>
+<path fill="#@#b9793a*0.667+#e0a03f*0.333@" d="M45 64h9v13h-9z"/>
+<path fill="#@#b9793a*0.467+#e0a03f*0.233+fondo*0.300@" d="M54 64h4v13h-4z"/>
+<path fill="#@#b9793a*0.600+#ffffff*0.400@" d="M19 67h16v3h-16zM19 70h3v7h-3z"/>
+<path fill="#b9793a" d="M22 70h10v7h-10z"/>
+<path fill="#@#b9793a*0.700+fondo*0.300@" d="M32 70h3v7h-3z"/>
+</svg>

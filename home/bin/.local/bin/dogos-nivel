@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Cambia el volumen, el micrófono o el brillo y lo enseña en pantalla.
+#   dogos-nivel volumen +|-|silencio
+#   dogos-nivel micro            enciende o apaga el micrófono
+#   dogos-nivel brillo  +|-
+set -euo pipefail
+
+avisar() {  # dibujo, texto
+    # El mismo "synchronous" hace que cada aviso sustituya al anterior en vez de apilarse
+    notify-send --app-name=dogos-nivel --hint=string:x-canonical-private-synchronous:dogos-nivel \
+        --icon="$HOME/.local/state/dogos/avisos/$1.svg" "$2"
+}
+
+# De 0 a 100 a barras encendidas, de 0 a 10. Hacia arriba: con un 3 % ya se ve una
+barras() { echo $(( ($1 + 9) / 10 )); }
+
+case "${1:-} ${2:-}" in
+    "volumen +") wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+    "volumen -") wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+    "volumen silencio") wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+    "micro ")
+        wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+        if [[ $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@) == *MUTED* ]]; then
+            avisar microfono-no "Micro apagado"
+        else
+            avisar microfono "Micro encendido"
+        fi
+        exit ;;
+    "brillo +" | "brillo -")
+        # -e4: pasos que el ojo nota iguales. -n2: nunca se apaga del todo
+        nivel=$(brightnessctl -m -e4 -n2 set "5%$2" | cut -d, -f4)
+        nivel=${nivel%\%}
+        avisar "brillo-$(barras "$nivel")" "Brillo $nivel%"
+        exit ;;
+    *) sed -n '2,5s/^# \{0,1\}//p' "$0" >&2; exit 1 ;;
+esac
+
+estado=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)   # "Volume: 0.85 [MUTED]"
+nivel=$(awk '{ print int($2 * 100 + 0.5) }' <<< "$estado")
+if [[ $estado == *MUTED* ]]; then
+    avisar volumen-no "En silencio"
+else
+    avisar "volumen-$(barras $(( nivel > 100 ? 100 : nivel )))" "Volumen $nivel%"
+fi

@@ -29,6 +29,7 @@ intel-ucode
 jq
 kitty
 less
+libnotify
 libva-intel-driver
 libva-utils
 libvpl
@@ -50,6 +51,7 @@ os-prober
 pavucontrol
 pipewire-alsa
 pipewire-pulse
+playerctl
 polkit-kde-agent
 python-gobject
 qt5-wayland
