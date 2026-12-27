@@ -1,17 +1,19 @@
 #!/usr/bin/python3 -I
 """Viste el escritorio: fondo, barra, menús y ventanas con los mismos colores.
 
-Uso: dogos-tema [toby|charlotte|dos|paisaje] [primavera|verano|otono|invierno] [dia|noche|auto] [animado|fijo]
-                [calle|islas|minima]
+Uso: dogos-tema [toby|charlotte|dos|paisaje] [primavera|verano|otono|invierno] [dia|noche|auto]
+                [animado|cargador|fijo] [calle|islas|minima]
 
 Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
   toby, charlotte   con uno de los perros
   dos / paisaje     con los dos, o solo naturaleza
   auto              de día de 7 a 19 y de noche el resto, según la hora real
+  cargador          animado solo con el cargador puesto; con batería, fijo
   calle, islas...   tipo de barra: entera con casetas, en tres bloques o fina
   menu              elegir con el ratón o el teclado (clic en el cielo de la barra)
   sin nada          enseña lo elegido
-systemd usa además: "aplicar" (al entrar, a las 7 y a las 19) y "colores" (antes de la barra).
+systemd usa además: "aplicar" (al entrar, a las 7 y a las 19), "colores" (antes de la barra)
+y "energia" (al enchufar o desenchufar el cargador).
 """
 import hashlib
 import json
@@ -36,7 +38,7 @@ OPCIONES = {
     "tema": ("toby", "charlotte", "dos", "paisaje"),
     "estacion": ("primavera", "verano", "otono", "invierno"),
     "momento": ("auto", "dia", "noche"),
-    "fondo": ("fijo", "animado"),
+    "fondo": ("fijo", "animado", "cargador"),
     "barra": ("calle", "islas", "minima"),
 }
 INICIAL = {"tema": "toby", "estacion": "invierno", "momento": "auto", "fondo": "fijo", "barra": "calle"}
@@ -122,7 +124,7 @@ def vestir_programas(estacion, momento):
 MENU = {
     "primavera": "Primavera", "verano": "Verano", "otono": "Otoño", "invierno": "Invierno",
     "auto": "Día o noche según la hora", "dia": "Siempre de día", "noche": "Siempre de noche",
-    "animado": "Fondo animado", "fijo": "Fondo fijo", "toby": "Con Toby", "charlotte": "Con Charlotte", "dos": "Con los dos", "paisaje": "Solo paisaje",
+    "animado": "Fondo animado", "cargador": "Animado solo con cargador", "fijo": "Fondo fijo", "toby": "Con Toby", "charlotte": "Con Charlotte", "dos": "Con los dos", "paisaje": "Solo paisaje",
     "calle": "Barra calle", "islas": "Barra islas", "minima": "Barra mínima",
 }
 
@@ -174,6 +176,27 @@ def animacion(escena):
     return hecha
 
 
+def se_mueve(e):
+    if e["fondo"] == "cargador":
+        orden = [str(Path(__file__).resolve().parent / "dogos-energia")]
+        return subprocess.run(orden, capture_output=True, text=True).stdout.strip() == "cargador"
+    return e["fondo"] == "animado"
+
+
+def mover_fondo(e, escena):
+    """Pone la animación si toca y dice si la puso. Lo apunta para el perro de la barra (dogos-toby)."""
+    try:
+        hecha = animacion(escena) if se_mueve(e) else None
+        mueve = bool(hecha) and se_mueve(e)  # crearla tarda: se pudo desenchufar mientras tanto
+        if mueve:
+            poner_fondo(hecha, "--transition-type", "none")
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"dogos-tema: se queda el fondo fijo, falló la animación: {error}", file=sys.stderr)
+        mueve = False
+    escribir(ESTADO / "movimiento", "si\n" if mueve else "no\n")
+    return mueve
+
+
 def momento_real(e):
     if e["momento"] != "auto":
         return e["momento"]
@@ -182,7 +205,7 @@ def momento_real(e):
 
 def main():
     pedido, e = sys.argv[1:], leer_eleccion()
-    orden = pedido[0] if len(pedido) == 1 and pedido[0] in ("aplicar", "colores") else None
+    orden = pedido[0] if len(pedido) == 1 and pedido[0] in ("aplicar", "colores", "energia") else None
     if pedido == ["menu"]:
         palabra = menu(e, momento_real(e))
         if not palabra:
@@ -199,6 +222,14 @@ def main():
         return
 
     escena = f"{e['estacion']}-{momento}" + de_quien(e["tema"])
+    fijo = [TEMA / f"fondos/{escena}.png", "--transition-type", "fade", "--transition-duration", "0.6", "--transition-fps", "60"]
+    if orden == "energia":
+        apuntado = ESTADO / "movimiento"
+        antes = apuntado.read_text() if apuntado.exists() else ""
+        if antes != ("si\n" if se_mueve(e) else "no\n"):  # si ya está como toca, no parpadea
+            if not mover_fondo(e, escena):
+                poner_fondo(*fijo)
+        return
     cambio = generar(e["tema"], e["estacion"], momento, e["barra"])
     vestir_bloqueo(escena)
     if orden == "colores":
@@ -216,16 +247,14 @@ def main():
         if subprocess.run(["awww", "query"], capture_output=True).returncode == 0:
             break
         time.sleep(0.1)
-    poner_fondo(TEMA / f"fondos/{escena}.png", "--transition-type", "fade", "--transition-duration", "0.6", "--transition-fps", "60")
+    poner_fondo(*fijo)
     # Después del fondo, que es lo que se está mirando. Si uno falla, lo demás sigue
     propios = Path(__file__).resolve().parent
     subprocess.run([str(propios / "dogos-iconos"), f"dogos-{e['estacion']}-{momento}"], check=False)
     subprocess.run([str(propios / "dogos-navegadores"), str(TEMA / f"fondos/{escena}.png")], check=False)
-    if e["fondo"] == "animado":
-        try:
-            poner_fondo(animacion(escena), "--transition-type", "none")
-        except (OSError, subprocess.CalledProcessError) as error:
-            sys.exit(f"dogos-tema: se queda el fondo fijo, falló la animación: {error}")
+    mover_fondo(e, escena)
+    # El vigilante del cargador solo vive si hace falta. Al arrancar mira si cambió algo entretanto
+    subprocess.run(["systemctl", "--user", "restart" if e["fondo"] == "cargador" else "stop", "dogos-energia"], check=False)
 
 
 main()

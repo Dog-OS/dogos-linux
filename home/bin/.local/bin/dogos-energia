@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Dice de dónde sale la corriente y avisa cuando cambia.
+#   dogos-energia            escribe "cargador" o "bateria"
+#   dogos-energia vigilar    al enchufar o desenchufar, llama a "dogos-tema energia"
+# Lo segundo lo arranca dogos-energia.service, solo con el fondo "animado solo con cargador".
+set -uo pipefail
+
+carpeta=${DOGOS_ENERGIA:-/sys/class/power_supply}   # otra carpeta, para las pruebas
+
+fuente() {   # sin batería, como un sobremesa, cuenta como enchufado
+    local f tipo valor hay=
+    for f in "$carpeta"/*/type; do
+        read -r tipo 2>/dev/null < "$f" || continue
+        valor=
+        case $tipo in
+            Mains|USB) read -r valor 2>/dev/null < "${f%type}online"; [[ $valor == 1 ]] && { echo cargador; return; } ;;
+            Battery)   read -r valor 2>/dev/null < "${f%type}scope"; [[ $valor == Device ]] || hay=1 ;;   # la de un ratón no cuenta
+        esac
+    done
+    if [[ $hay ]]; then echo bateria; else echo cargador; fi
+}
+
+case ${1-} in
+    "") fuente ;;
+    vigilar)
+        # Duerme hasta que el kernel avisa de algo de energía: no pregunta cada cierto tiempo.
+        # La primera línea vacía sirve para mirar también al arrancar.
+        antes=
+        while read -r _; do
+            ahora=$(fuente)
+            [[ $ahora == "$antes" ]] && continue
+            antes=$ahora
+            "$(dirname "$(readlink -f "$0")")/dogos-tema" energia
+        done < <(echo; exec stdbuf -oL udevadm monitor --udev --subsystem-match=power_supply)
+        exit 1 ;;   # solo se llega aquí si udevadm se cierra: systemd lo vuelve a arrancar
+    *) sed -n '2,5s/^# \?//p' "$0" >&2; exit 1 ;;
+esac

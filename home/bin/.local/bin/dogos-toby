@@ -4,7 +4,7 @@
 Entre un gesto y otro duerme con él: no dibuja ni gasta nada. Hacerlo con una animación CSS
 de Waybar costaba un 9 % de un núcleo todo el rato, porque la barra se repinta sin parar.
 
-  dogos-toby         lo arranca dogos-toby.service; solo actúa con el fondo animado
+  dogos-toby         lo arranca dogos-toby.service; solo actúa cuando el fondo se mueve
   dogos-toby ahora   hace un gesto y termina
 """
 import json
@@ -109,7 +109,7 @@ class Gesto:
 
 def intentar(al_acabar, obligado=False):
     try:
-        animado = json.loads((ESTADO / "eleccion.json").read_text())["fondo"] == "animado"
+        animado = (ESTADO / "movimiento").read_text() == "si\n"  # lo apunta dogos-tema, que sabe si hay cargador
         sitio = donde() if animado or obligado else None
         if sitio:
             Gesto(*sitio, al_acabar)
