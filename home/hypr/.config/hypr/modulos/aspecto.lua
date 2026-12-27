@@ -1,4 +1,4 @@
--- Aspecto ligero para una GPU integrada: sin blur, sombras ni animaciones.
+-- Aspecto ligero para una GPU integrada: sin blur ni sombras, y con movimiento corto.
 -- Los colores los genera dogos-tema; si aún no existen, se usan estos grises.
 local hay, c = pcall(dofile, os.getenv("HOME") .. "/.local/state/dogos/hypr.lua")
 if not hay then
@@ -28,7 +28,7 @@ hl.config({
         blur     = { enabled = false },
     },
 
-    animations = { enabled = false },
+    animations = { enabled = true },  -- false las apaga todas
 
     dwindle = { preserve_split = true },  -- mantiene la dirección de cada división
 
@@ -61,3 +61,15 @@ hl.config({
     -- Dentro de un grupo, las flechas recorren primero las pestañas, como en i3
     binds = { movefocus_cycles_groupfirst = true },
 })
+
+-- Movimiento de ventanas: corto y sin rebotes. La velocidad va en décimas de segundo (1.8 = 180 ms).
+-- Los menús y avisos no se animan: se abren muchas veces al día y deben salir al instante.
+hl.curve("salida", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })          -- arranca rápido y frena
+hl.curve("entrada_salida", { type = "bezier", points = { {0.77, 0}, {0.175, 1} } })  -- para cruzar la pantalla
+hl.animation({ leaf = "global",      enabled = false })
+hl.animation({ leaf = "windowsIn",   enabled = true, speed = 1.8, bezier = "salida", style = "popin 95%" })
+hl.animation({ leaf = "windowsOut",  enabled = true, speed = 1.5, bezier = "salida", style = "popin 95%" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 1.8, bezier = "entrada_salida" })
+hl.animation({ leaf = "fadeIn",      enabled = true, speed = 1.8, bezier = "salida" })
+hl.animation({ leaf = "fadeOut",     enabled = true, speed = 1.5, bezier = "salida" })
+hl.animation({ leaf = "workspaces",  enabled = true, speed = 1.2, bezier = "salida", style = "fade" })

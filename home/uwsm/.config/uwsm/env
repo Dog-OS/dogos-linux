@@ -1,2 +1,4 @@
 # DogOs · variables para toda la sesión. Se leen al entrar: los cambios piden cerrar sesión.
 export QT_QPA_PLATFORMTHEME=qt6ct   # los programas Qt toman de qt6ct la letra, los iconos y el color
+# Programas en español, si el idioma está generado en el sistema (/etc/locale.gen)
+if locale -a 2>/dev/null | grep -qix 'es_ES.utf-\?8'; then export LANG=es_ES.UTF-8; fi
