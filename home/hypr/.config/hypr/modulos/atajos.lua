@@ -16,6 +16,9 @@ abrir(mod .. " + SHIFT + Return", "kitty")
 abrir(mod .. " + E",              "dolphin")
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("fuzzel --launch-prefix='uwsm app --'"))
 
+-- Selector de ventanas. Ruta completa: la sesión no tiene ~/.local/bin en su PATH.
+hl.bind(mod .. " + W", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-windows"))
+
 ---- Sesión ----
 -- "uwsm stop" cierra los programas en orden antes de salir.
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))

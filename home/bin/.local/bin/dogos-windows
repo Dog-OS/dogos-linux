@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Selector de ventanas: lista las de todos los escritorios y salta a la elegida.
+set -euo pipefail
+
+# Una línea por ventana: "[escritorio] programa  título" TAB dirección.
+# Al final, \0icon\x1f<nombre> es la forma en que fuzzel recibe el icono.
+# gsub cambia tabuladores y saltos de línea del título, que romperían las columnas.
+listar() {
+    hyprctl clients -j | jq -r '
+        map(select(.mapped))
+        | sort_by(.workspace.id, .at[0], .at[1])[]
+        | "[\(.workspace.name)] \(.class)  \(.title | gsub("[\\t\\n\\r]"; " "))"
+          + "\t\(.address)\u0000icon\u001f\(.class)"'
+}
+
+# Se ve la columna 1 y se devuelve la 2. Cancelar con Esc no es un error.
+direccion=$(listar | fuzzel --dmenu --no-run-if-empty --only-match \
+    --with-nth=1 --accept-nth=2 --width=70 --prompt='Ventana: ') || exit 0
+
+# Solo se acepta una dirección hexadecimal: va dentro de código Lua.
+[[ $direccion =~ ^0x[0-9a-f]+$ ]] || exit 0
+
+hyprctl dispatch "hl.dsp.focus({ window = \"address:${direccion}\" })" >/dev/null
