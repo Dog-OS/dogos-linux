@@ -245,10 +245,11 @@ Rectangle {
             spacing: 12
             Texto {  // con otro idioma, la contraseña no entra
                 readonly property var actual: keyboard.layouts[keyboard.currentLayout]
-                readonly property var nombres: ({ it: "Italiano", es: "Español", us: "English" })
+                // En X11 el nombre corto llega vacío y el largo, en inglés
+                readonly property var nombres: ({ it: "Italiano", Italian: "Italiano", es: "Español", Spanish: "Español", us: "Inglés", "English (US)": "Inglés" })
                 rightPadding: 14
                 vale: keyboard.layouts.length > 1
-                text: actual ? "Teclado: " + (nombres[actual.shortName] || actual.longName) : ""
+                text: actual ? "Teclado: " + (nombres[actual.shortName] || nombres[actual.longName] || actual.longName) : ""
                 onPulsado: keyboard.currentLayout = (keyboard.currentLayout + 1) % keyboard.layouts.length
             }
             Boton {

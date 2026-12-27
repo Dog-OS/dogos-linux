@@ -10,6 +10,7 @@ Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
   auto              de día de 7 a 19 y de noche el resto, según la hora real
   cargador          animado solo con el cargador puesto; con batería, fijo
   calle, islas...   tipo de barra: entera con casetas, en tres bloques o fina
+  entrada ESTACIÓN  el inicio de sesión, siempre con esa estación; "entrada igual" sigue al escritorio
   menu              elegir con el ratón o el teclado (clic en el cielo de la barra)
   sin nada          enseña lo elegido
 systemd usa además: "aplicar" (al entrar, a las 7 y a las 19), "colores" (antes de la barra)
@@ -31,6 +32,8 @@ TEMA = Path(__file__).resolve().parents[4] / "theme"  # el repo, siguiendo el en
 # Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css, aspecto.lua, mako y las terminales
 ESTADO = Path.home() / ".local/state/dogos"
 CACHE = Path.home() / ".cache/dogos"  # animaciones; se regeneran solas
+# La carpeta personal es privada y el inicio de sesión no puede leerla. Esta la crea system/sddm/instalar.sh
+ENTRADA = Path("/var/lib/dogos")
 # Quién vive en los escritorios impares y en los pares de la barra
 VECINOS = {"toby": ("toby", "toby"), "charlotte": ("charlotte", "charlotte"), "dos": ("toby", "charlotte"), "paisaje": ("toby", "toby")}
 PAPELES = ("fondo", "superficie", "apagado", "texto", "acento", "grupo", "alerta")
@@ -41,7 +44,8 @@ OPCIONES = {
     "fondo": ("fijo", "animado", "cargador"),
     "barra": ("calle", "islas", "minima"),
 }
-INICIAL = {"tema": "toby", "estacion": "invierno", "momento": "auto", "fondo": "fijo", "barra": "calle"}
+INICIAL = {"tema": "toby", "estacion": "invierno", "momento": "auto", "fondo": "fijo", "barra": "calle", "entrada": "igual"}
+OPCIONES["entrada"] = ("igual", *OPCIONES["estacion"])  # la última: una estación suelta es la del escritorio
 
 
 def leer_eleccion():
@@ -121,6 +125,19 @@ def vestir_programas(estacion, momento):
             subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", grupo, "--key", clave, valor], check=False)
 
 
+def vestir_entrada(e):
+    """Deja dicho al inicio de sesión qué paisaje toca. Sin su tema instalado, no hace nada."""
+    if not os.access(ENTRADA, os.W_OK):
+        return
+    estacion = e["estacion"] if e["entrada"] == "igual" else e["entrada"]
+    # "nadie" y no vacío: con un valor vacío SDDM se queda con el de theme.conf
+    perros = "nadie" if e["tema"] == "paisaje" else e["tema"]
+    escribir(ENTRADA / "sddm.conf", f"[General]\nestacion={estacion}\nperros={perros}\nmomento={e['momento']}\n")
+    cursor = Path.home() / ".local/share/icons/dogos/cursors"
+    if cursor.is_dir():
+        subprocess.run(["cp", "-a", "--remove-destination", f"{cursor}/.", str(ENTRADA / "cursors")], check=False)
+
+
 MENU = {
     "primavera": "Primavera", "verano": "Verano", "otono": "Otoño", "invierno": "Invierno",
     "auto": "Día o noche según la hora", "dia": "Siempre de día", "noche": "Siempre de noche",
@@ -134,20 +151,33 @@ def de_quien(tema):
     return "" if tema == "paisaje" else f"-{tema}"
 
 
-def menu(e, momento):
+MENU_ENTRADA = {"igual": "Igual que el escritorio", **{x: f"Siempre {MENU[x].lower()}" for x in OPCIONES["estacion"]}}
+
+
+def preguntar(titulo, opciones, elegidas, momento, sufijo):
     """Enseña las opciones con fuzzel y devuelve la palabra elegida, o None al cancelar."""
+    lineas = []
+    for palabra, texto in opciones.items():
+        marca = "●" if palabra in elegidas else "  "
+        muestra = TEMA / f"fondos/{palabra}-{momento}{sufijo}.png"  # solo las estaciones tienen miniatura
+        lineas.append(f"{marca} {texto}" + (f"\0icon\x1f{muestra}" if muestra.exists() else ""))
+    hecho = subprocess.run(["fuzzel", "--dmenu", "--index", "--only-match", "--width=36", f"--lines={len(opciones)}", f"--prompt={titulo}: "],
+                           input="\n".join(lineas), capture_output=True, text=True)
+    return list(opciones)[int(hecho.stdout)] if hecho.returncode == 0 and hecho.stdout.strip().isdigit() else None
+
+
+def menu(e, momento):
+    """Devuelve lo elegido como si se hubiera escrito en la orden, o None al cancelar."""
     # Si ya hay un menú abierto, pulsar otra vez lo cierra
     if subprocess.run(["pkill", "-x", "fuzzel"]).returncode == 0:
         return None
-    sufijo = de_quien(e["tema"])
-    lineas = []
-    for palabra, texto in MENU.items():
-        marca = "●" if palabra in e.values() else "  "
-        muestra = TEMA / f"fondos/{palabra}-{momento}{sufijo}.png"  # solo las estaciones tienen miniatura
-        lineas.append(f"{marca} {texto}" + (f"\0icon\x1f{muestra}" if muestra.exists() else ""))
-    hecho = subprocess.run(["fuzzel", "--dmenu", "--index", "--only-match", "--width=36", f"--lines={len(MENU)}", "--prompt=Tema: "],
-                           input="\n".join(lineas), capture_output=True, text=True)
-    return list(MENU)[int(hecho.stdout)] if hecho.returncode == 0 and hecho.stdout.strip().isdigit() else None
+    sufijo, puestas = de_quien(e["tema"]), [v for k, v in e.items() if k != "entrada"]
+    entrada = {"entrada": "Inicio de sesión…"} if ENTRADA.is_dir() else {}
+    palabra = preguntar("Tema", MENU | entrada, puestas, momento, sufijo)
+    if palabra != "entrada":
+        return palabra and [palabra]
+    palabra = preguntar("Inicio de sesión", MENU_ENTRADA, [e["entrada"]], momento, sufijo)
+    return palabra and ["entrada", palabra]
 
 
 def poner_fondo(imagen, *transicion):
@@ -207,10 +237,18 @@ def main():
     pedido, e = sys.argv[1:], leer_eleccion()
     orden = pedido[0] if len(pedido) == 1 and pedido[0] in ("aplicar", "colores", "energia") else None
     if pedido == ["menu"]:
-        palabra = menu(e, momento_real(e))
-        if not palabra:
+        pedido = menu(e, momento_real(e))
+        if not pedido:
             return
-        pedido = [palabra]
+    if pedido[:1] == ["entrada"]:  # no cambia nada del escritorio
+        if len(pedido) != 2 or pedido[1] not in OPCIONES["entrada"]:
+            sys.exit(__doc__.strip())
+        if not ENTRADA.is_dir():
+            sys.exit("dogos-tema: falta instalar el inicio de sesión (system/sddm/instalar.sh)")
+        e["entrada"] = pedido[1]
+        escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
+        vestir_entrada(e)
+        return
     for palabra in [] if orden else pedido:
         clave = next((k for k, v in OPCIONES.items() if palabra in v), None)
         if not clave:
@@ -218,7 +256,7 @@ def main():
         e[clave] = palabra
     momento = momento_real(e)
     if not pedido:
-        print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']} · barra {e['barra']}")
+        print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']} · barra {e['barra']} · inicio de sesión: {e['entrada']}")
         return
 
     escena = f"{e['estacion']}-{momento}" + de_quien(e["tema"])
@@ -252,6 +290,7 @@ def main():
     propios = Path(__file__).resolve().parent
     subprocess.run([str(propios / "dogos-iconos"), f"dogos-{e['estacion']}-{momento}"], check=False)
     subprocess.run([str(propios / "dogos-navegadores"), str(TEMA / f"fondos/{escena}.png")], check=False)
+    vestir_entrada(e)  # después de los iconos, que traen el cursor
     mover_fondo(e, escena)
     # El vigilante del cargador solo vive si hace falta. Al arrancar mira si cambió algo entretanto
     subprocess.run(["systemctl", "--user", "restart" if e["fondo"] == "cargador" else "stop", "dogos-energia"], check=False)
