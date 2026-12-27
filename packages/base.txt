@@ -50,6 +50,7 @@ pavucontrol
 pipewire-alsa
 pipewire-pulse
 polkit-kde-agent
+python-gobject
 qt5-wayland
 qt6-wayland
 sddm

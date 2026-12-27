@@ -1,0 +1,71 @@
+#!/usr/bin/python3 -I
+"""Sombrea la zona donde se abrirá la próxima ventana.
+
+Uso: dogos-lado X Y ANCHO ALTO FLECHA
+Lo lanza y lo cierra dogos.lado(), en modulos/atajos.lua. Un clic encima lo cancela.
+"""
+import subprocess
+import sys
+
+import gi
+
+# Sin fijar las dos, Python puede mezclar GTK 3 con la parte de GTK 4.
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, Gtk, GtkLayerShell  # noqa: E402
+
+# Colores provisionales (Fase 5), los mismos que la barra.
+CSS = b"""
+window { background-color: rgba(224, 175, 104, 0.30); border: 3px dashed #e0af68; }
+label  { background-color: #1a1b26; color: #e0af68; padding: 8px 16px;
+         font-family: "Noto Sans Mono"; font-size: 15px; font-weight: bold; }
+"""
+
+x, y, ancho, alto = map(int, sys.argv[1:5])
+flecha = sys.argv[5]
+
+
+def cancelar(*_):
+    subprocess.run(["hyprctl", "eval", "dogos.cancelar_lado()"], check=False)
+    Gtk.main_quit()
+
+
+pantalla = Gdk.Screen.get_default()
+estilo = Gtk.CssProvider()
+estilo.load_from_data(CSS)
+Gtk.StyleContext.add_provider_for_screen(pantalla, estilo, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+
+ventana = Gtk.Window()
+ventana.set_visual(pantalla.get_rgba_visual())  # permite la transparencia
+ventana.set_size_request(ancho, alto)
+
+# "Layer shell" coloca la ventana como la barra: encima de todo y fuera del mosaico.
+GtkLayerShell.init_for_window(ventana)
+GtkLayerShell.set_namespace(ventana, "dogos-lado")
+GtkLayerShell.set_layer(ventana, GtkLayerShell.Layer.TOP)
+GtkLayerShell.set_exclusive_zone(ventana, -1)  # medir desde el borde real, no desde la barra
+
+# Las coordenadas son globales; el margen se cuenta desde el monitor que las contiene.
+monitores = Gdk.Display.get_default()
+for i in range(monitores.get_n_monitors()):
+    monitor = monitores.get_monitor(i)
+    zona = monitor.get_geometry()
+    if zona.x <= x < zona.x + zona.width and zona.y <= y < zona.y + zona.height:
+        GtkLayerShell.set_monitor(ventana, monitor)
+        x, y = x - zona.x, y - zona.y
+        break
+for borde, margen in ((GtkLayerShell.Edge.LEFT, x), (GtkLayerShell.Edge.TOP, y)):
+    GtkLayerShell.set_anchor(ventana, borde, True)
+    GtkLayerShell.set_margin(ventana, borde, margen)
+
+etiqueta = Gtk.Label(label=f"{flecha}  La próxima ventana se abre aquí")
+etiqueta.set_line_wrap(True)
+etiqueta.set_halign(Gtk.Align.CENTER)
+etiqueta.set_valign(Gtk.Align.CENTER)
+ventana.add(etiqueta)
+
+ventana.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+ventana.connect("button-press-event", cancelar)
+ventana.show_all()
+Gtk.main()

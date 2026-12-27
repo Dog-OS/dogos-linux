@@ -32,21 +32,46 @@ hl.bind(mod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))  -- gira la división: al lado o debajo
 
 -- SUPER+ALT+flecha: en qué lado de la ventana activa se abrirá la siguiente
-local lado_pendiente = false
+-- Se sombrea la zona elegida. La misma flecha otra vez, o cambiar de ventana, lo cancela.
+local pendiente = nil  -- { letra, ventana } mientras se espera a que se abra una
 
-function dogos.lado(letra)
-    -- Desde un grupo, la ventana nueva entraría como pestaña: se evita solo esta vez.
-    lado_pendiente = true
-    hl.config({ group = { auto_group = false } })
-    hl.dispatch(hl.dsp.layout("preselect " .. letra))
+local function terminar_lado()
+    pendiente = nil
+    hl.config({ group = { auto_group = true } })
+    hl.exec_cmd("pkill -x dogos-lado")
 end
 
-hl.on("window.open", function()
-    if lado_pendiente then
-        lado_pendiente = false
-        hl.config({ group = { auto_group = true } })
-    end
+function dogos.cancelar_lado()
+    if not pendiente then return end
+    hl.dispatch(hl.dsp.layout("preselect none"))
+    terminar_lado()
+end
+
+function dogos.lado(letra)
+    local v = hl.get_active_window()
+    if not v or v.floating then return end  -- solo tiene sentido en el mosaico
+    if pendiente and pendiente.letra == letra then return dogos.cancelar_lado() end
+
+    pendiente = { letra = letra, ventana = v.address }
+    -- Desde un grupo, la ventana nueva entraría como pestaña: se evita solo esta vez.
+    hl.config({ group = { auto_group = false } })
+    hl.dispatch(hl.dsp.layout("preselect " .. letra))
+
+    -- Mitad de la ventana activa que ocupará la nueva
+    local x, y, an, al = v.at.x, v.at.y, v.size.x, v.size.y
+    if letra == "l" or letra == "r" then an = an // 2 else al = al // 2 end
+    if letra == "r" then x = x + v.size.x - an end
+    if letra == "d" then y = y + v.size.y - al end
+    local flecha = ({ l = "←", r = "→", u = "↑", d = "↓" })[letra]
+    hl.exec_cmd(string.format("pkill -x dogos-lado; exec $HOME/.local/bin/dogos-lado %d %d %d %d %s",
+        x, y, an, al, flecha))
+end
+
+hl.on("window.open", function() if pendiente then terminar_lado() end end)
+hl.on("window.active", function(v)
+    if pendiente and v and v.address ~= pendiente.ventana then dogos.cancelar_lado() end
 end)
+hl.on("workspace.active", dogos.cancelar_lado)
 
 for dir, letra in pairs({ left = "l", right = "r", up = "u", down = "d" }) do
     hl.bind(mod .. " + ALT + " .. dir, function() dogos.lado(letra) end)
@@ -54,7 +79,8 @@ end
 
 ---- Grupos: varias ventanas en el mismo sitio, como pestañas ----
 hl.bind(mod .. " + G",           hl.dsp.group.toggle())
-hl.bind(mod .. " + SHIFT + Tab", hl.dsp.group.next())  -- también con las flechas
+-- Las flechas recorren las pestañas; esto cambia la activa de sitio. Al final, da la vuelta.
+hl.bind(mod .. " + SHIFT + Tab", hl.dsp.group.move_window({ forward = true }))
 
 -- Títulos en fila (pestañas) o en columna (apilados). Afecta a todos los grupos.
 function dogos.alternar_titulos()
