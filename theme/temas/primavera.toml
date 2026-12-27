@@ -1,0 +1,19 @@
+nombre = "Primavera"
+
+[dia]
+fondo      = "#2a2f3a"
+superficie = "#46505e"
+apagado    = "#a3adb8"
+texto      = "#f7eef0"
+acento     = "#f2b3c4"
+grupo      = "#a9d8a0"
+alerta     = "#f08a7e"
+
+[noche]
+fondo      = "#1b1f33"
+superficie = "#343b58"
+apagado    = "#8f97ba"
+texto      = "#f0e8f2"
+acento     = "#e3a5c3"
+grupo      = "#8fcdb0"
+alerta     = "#ef7f88"

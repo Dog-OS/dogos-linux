@@ -1,6 +1,7 @@
 #!/bin/bash
-# Prueba un paisaje y su paleta en la sesión actual, sin tocar la configuración.
-#   probar-paisaje lago|bosque|nieve     probar-paisaje volver
+# Prueba una estación y su paleta en la sesión actual, sin tocar la configuración.
+#   probar-paisaje primavera|verano|otono|invierno [dia|noche]     probar-paisaje volver
+# Sin momento, usa la hora: día de 7 a 19.
 # Provisional: lo sustituirá dogos-tema. Los menús de fuzzel aún no cambian de color.
 set -euo pipefail
 aqui=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
@@ -9,6 +10,8 @@ tmp=$XDG_RUNTIME_DIR/dogos-prueba
 parar() { systemctl --user stop "$1" 2>/dev/null || true; }
 
 tema=${1:-}
+hora=$(date +%-H)
+momento=${2:-$([ "$hora" -ge 7 ] && [ "$hora" -lt 19 ] && echo dia || echo noche)}
 if [ "$tema" = volver ]; then
     parar dogos-prueba-barra; parar dogos-prueba-fondo
     systemctl --user start waybar
@@ -16,15 +19,15 @@ if [ "$tema" = volver ]; then
     rm -rf "$tmp"
     exit
 fi
-[[ $tema =~ ^[a-z]+$ && -f $aqui/temas/$tema.toml ]] || { sed -n '2,4p' "$0"; exit 1; }
+[[ $tema =~ ^[a-z]+$ && -f $aqui/temas/$tema.toml && $momento =~ ^(dia|noche)$ ]] || { sed -n '2,5p' "$0"; exit 1; }
 
 mkdir -p "$tmp/sprites"
-python3 "$aqui/paisajes.py" "$tmp" "$tema"
+python3 "$aqui/paisajes.py" "$tmp" "$tema-$momento"
 
 # Traduce los colores provisionales de la Fase 4 a los del tema
-python3 - "$aqui/temas/$tema.toml" > "$tmp/colores.sed" <<'PY'
+python3 - "$aqui/temas/$tema.toml" "$momento" > "$tmp/colores.sed" <<'PY'
 import sys, tomllib
-c = {k: v[1:] for k, v in tomllib.load(open(sys.argv[1], "rb"))["colores"].items()}
+c = {k: v[1:] for k, v in tomllib.load(open(sys.argv[1], "rb"))[sys.argv[2]].items()}
 def mezcla(a, b, t):
     return "".join(f"{round(int(a[i:i+2], 16) * (1 - t) + int(b[i:i+2], 16) * t):02x}" for i in (0, 2, 4))
 viejos = {"1a1b26": c["fondo"], "c0caf5": c["texto"], "565f89": c["apagado"], "414868": c["superficie"],
@@ -43,6 +46,6 @@ if ! systemctl --user -q is-active dogos-prueba-fondo; then
     systemd-run --user -q --collect -u dogos-prueba-fondo awww-daemon
     for _ in {1..30}; do awww query >/dev/null 2>&1 && break; sleep .1; done
 fi
-awww img "$tmp/$tema.png" --resize no --transition-type fade --transition-duration 0.6 --transition-fps 60
+awww img "$tmp/$tema-$momento.png" --resize no --transition-type fade --transition-duration 0.6 --transition-fps 60
 systemctl --user stop waybar; parar dogos-prueba-barra
 systemd-run --user -q --collect -u dogos-prueba-barra waybar -c "$casa/waybar/.config/waybar/config.jsonc" -s "$tmp/style.css"

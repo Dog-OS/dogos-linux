@@ -1,0 +1,19 @@
+nombre = "Otoño"
+
+[dia]
+fondo      = "#2e211d"
+superficie = "#54392e"
+apagado    = "#b79a85"
+texto      = "#f8ead6"
+acento     = "#f0a860"
+grupo      = "#b9c27a"
+alerta     = "#f07a66"
+
+[noche]
+fondo      = "#211b2b"
+superficie = "#42344c"
+apagado    = "#9d8ba6"
+texto      = "#f1e4dc"
+acento     = "#e69a5c"
+grupo      = "#a8b98a"
+alerta     = "#ee7472"

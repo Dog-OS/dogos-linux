@@ -1,0 +1,19 @@
+nombre = "Invierno"
+
+[dia]
+fondo      = "#22314a"
+superficie = "#3d5273"
+apagado    = "#a0b1cc"
+texto      = "#f3f7fc"
+acento     = "#f5c78a"
+grupo      = "#9fdcea"
+alerta     = "#f28b8b"
+
+[noche]
+fondo      = "#131c30"
+superficie = "#293a5a"
+apagado    = "#7f94b8"
+texto      = "#e6edf7"
+acento     = "#f3bd72"
+grupo      = "#8fd0e0"
+alerta     = "#ee8080"

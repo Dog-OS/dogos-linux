@@ -1,0 +1,19 @@
+nombre = "Verano"
+
+[dia]
+fondo      = "#12343f"
+superficie = "#245563"
+apagado    = "#8fb3b8"
+texto      = "#fbf3df"
+acento     = "#f7cf7d"
+grupo      = "#86dcd0"
+alerta     = "#f58d78"
+
+[noche]
+fondo      = "#10203a"
+superficie = "#24406a"
+apagado    = "#829cc0"
+texto      = "#eaf0f5"
+acento     = "#f3c98a"
+grupo      = "#7fd0d6"
+alerta     = "#ee8080"
