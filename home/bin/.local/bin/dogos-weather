@@ -48,23 +48,23 @@ mostrar() {
 
     # weather_code usa los códigos de la Organización Meteorológica Mundial.
     jq -c --arg n "$nombre" '
-        def cielo(c; dia):
-            if   c == 0  then [(if dia then "☀️" else "🌙" end), "Despejado"]
-            elif c <= 2  then [(if dia then "⛅" else "☁️" end), "Algo nuboso"]
-            elif c == 3  then ["☁️", "Nublado"]
-            elif c <= 48 then ["🌫️", "Niebla"]
-            elif c <= 57 then ["🌦️", "Llovizna"]
-            elif c <= 67 then ["🌧️", "Lluvia"]
-            elif c <= 77 then ["❄️", "Nieve"]
-            elif c <= 82 then ["🌧️", "Chubascos"]
-            elif c <= 86 then ["❄️", "Chubascos de nieve"]
-            else              ["⛈️", "Tormenta"] end;
+        def cielo(c; dia):   # clase CSS (elige el dibujo en la barra) y texto
+            if   c == 0  then [(if dia then "sol" else "luna" end), "Despejado"]
+            elif c <= 2  then [(if dia then "sol-nube" else "luna-nube" end), "Algo nuboso"]
+            elif c == 3  then ["nube", "Nublado"]
+            elif c <= 48 then ["niebla", "Niebla"]
+            elif c <= 57 then ["lluvia", "Llovizna"]
+            elif c <= 67 then ["lluvia", "Lluvia"]
+            elif c <= 77 then ["nieve", "Nieve"]
+            elif c <= 82 then ["lluvia", "Chubascos"]
+            elif c <= 86 then ["nieve", "Chubascos de nieve"]
+            else              ["tormenta", "Tormenta"] end;
         def g: round | if . == 0 then 0 else . end;   # evita "-0"
         .current as $a | .daily as $d
-        | cielo($a.weather_code; $a.is_day == 1) as [$icono, $texto]
-        | { text: "\($icono) \($a.temperature_2m | g)°",
+        | cielo($a.weather_code; $a.is_day == 1) as [$dibujo, $texto]
+        | { text: "\($a.temperature_2m | g)°",
             tooltip: "\($n | @html): \($texto)\nSensación \($a.apparent_temperature | g)° · Humedad \($a.relative_humidity_2m)%\nHoy \($d.temperature_2m_min[0] | g)° a \($d.temperature_2m_max[0] | g)°",
-            class: "ok" }' <<< "$datos"
+            class: $dibujo }' <<< "$datos"
 }
 
 menu() { fuzzel --dmenu --width=50 "$@"; }

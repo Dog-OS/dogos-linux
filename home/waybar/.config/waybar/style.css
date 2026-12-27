@@ -1,54 +1,92 @@
-/* DogOs · Waybar. Los colores los genera dogos-tema a partir de theme/temas/ */
+/* DogOs · Waybar. Colores, dibujos y tipo de barra los genera dogos-tema en ~/.local/state/dogos/
+   Todo mide múltiplos de 4 px: a escala 1,25 son píxeles enteros y los dibujos salen nítidos. */
 @import url("../../.local/state/dogos/colores.css");
 
 * {
-  font-family: "Noto Sans Mono", "Symbols Nerd Font";
-  font-size: 13px;
+  font-family: "Jersey 10", "Noto Sans Mono", "Symbols Nerd Font";
+  font-size: 17px;
   border: none;
-  border-radius: 0;   /* esquinas rectas: encajan con pixel art */
+  border-radius: 0;
   min-height: 0;
+  padding: 0;
+  margin: 0;
 }
 
 window#waybar { background: @fondo; color: @texto; }
+tooltip { background: @fondo; border: 2px solid @superficie; }
+tooltip label { color: @texto; padding: 4px 8px; }
 
-#workspaces button { padding: 0 8px; color: @texto; }
-#workspaces button:hover { box-shadow: none; text-shadow: none; background-color: @apagado; }
-#workspaces button.empty { color: @apagado; }
-#workspaces button.active { background: @acento; color: @fondo; }
-#workspaces button.urgent { background: @alerta; color: @fondo; }
-
-/* Casetas con el número dentro; el activo no lleva caseta: ahí está el perro.
-   Para volver a los números solos, borra este bloque. */
-#workspaces:not(.apps) button:not(.active) {
-  background-image: url("../../.local/state/dogos/caseta.svg");
-  background-size: 28px 28px;
-  background-position: center;
+/* Los dibujos van de fondo, arriba a la izquierda de su hueco */
+#custom-menu, #network, #pulseaudio, #backlight, #battery, #custom-clima, #workspaces button {
   background-repeat: no-repeat;
-  min-width: 28px;
-  padding: 6px 2px 0 2px;   /* baja el número al hueco de la caseta */
-  font-size: 11px;
-  color: @texto;
+  background-position: 0 0;
 }
 
-/* Escritorio con ventanas: número destacado */
-#workspaces:not(.apps) button:not(.active):not(.empty) { color: @acento; font-weight: bold; }
+/* ---- Casetas: con luz si hay ventanas, apagada si no, y Toby en la actual */
+#workspaces button { min-width: 32px; min-height: 32px; margin-right: 4px; background-size: 32px 32px; color: @fondo; transition: none; box-shadow: none; text-shadow: none; }
+#workspaces button label { font-size: 16px; padding-top: 9px; }
+#workspaces button { background-image: url("../../.local/state/dogos/barra/caseta-luz.svg"); }
+#workspaces button.empty { background-image: url("../../.local/state/dogos/barra/caseta-vacia.svg"); color: @apagado; }
+#workspaces button.urgent { background-image: url("../../.local/state/dogos/barra/caseta-aviso.svg"); }
+#workspaces button.active { background-image: url("../../.local/state/dogos/barra/caseta-toby.svg"); background-size: 40px 32px; min-width: 40px; }
+#workspaces button.active.empty { background-image: url("../../.local/state/dogos/barra/caseta-toby-duerme.svg"); }
+#workspaces button:hover { color: @texto; background-color: transparent; }
 
-/* Apps abiertas del escritorio actual */
-#workspaces.apps button, #workspaces.apps button.active { background: none; padding: 0 4px; }
-#workspaces.apps .taskbar-window { padding: 0 4px; border-bottom: 2px solid transparent; }
+/* ---- Apps abiertas del escritorio actual */
+#workspaces.apps button, #workspaces.apps button.active, #workspaces.apps button.empty { background: none; min-width: 0; min-height: 0; margin: 0; }
+#workspaces.apps button label { padding: 0; }
+#workspaces.apps .taskbar-window { padding: 2px 4px 0 4px; border-bottom: 2px solid transparent; }
 #workspaces.apps .taskbar-window.active { border-bottom-color: @acento; }
 
-#custom-menu { padding: 0 10px; font-size: 16px; }
-#custom-menu:hover { background: @apagado; }
-#custom-clima { padding: 0 12px; }
-#custom-clima.sin-datos { color: @apagado; }
+/* ---- Iconos de 16x16 centrados en los 32 de alto */
+#custom-menu, #network, #pulseaudio, #backlight { min-width: 16px; background-size: 16px 16px; background-position: 0 8px; }
+#custom-menu { background-image: url("../../.local/state/dogos/barra/huella.svg"); }
+#network.n1 { background-image: url("../../.local/state/dogos/barra/wifi-1.svg"); }
+#network.n2 { background-image: url("../../.local/state/dogos/barra/wifi-2.svg"); }
+#network.n3 { background-image: url("../../.local/state/dogos/barra/wifi-3.svg"); }
+#network.ethernet { background-image: url("../../.local/state/dogos/barra/cable.svg"); }
+#network.disconnected, #network.disabled { background-image: url("../../.local/state/dogos/barra/wifi-no.svg"); }
+#pulseaudio.n1 { background-image: url("../../.local/state/dogos/barra/volumen-1.svg"); }
+#pulseaudio.n2 { background-image: url("../../.local/state/dogos/barra/volumen-2.svg"); }
+#pulseaudio.n3 { background-image: url("../../.local/state/dogos/barra/volumen-3.svg"); }
+#pulseaudio.muted { background-image: url("../../.local/state/dogos/barra/volumen-no.svg"); }
+#backlight.n1 { background-image: url("../../.local/state/dogos/barra/brillo-1.svg"); }
+#backlight.n2 { background-image: url("../../.local/state/dogos/barra/brillo-2.svg"); }
+#backlight.n3 { background-image: url("../../.local/state/dogos/barra/brillo-3.svg"); }
 
-#window { padding: 0 12px; color: @apagado; }
-
-#clock { font-weight: bold; }
-
-#tray, #network, #pulseaudio, #backlight, #language, #battery { padding: 0 10px; }
-
-#network.disconnected, #pulseaudio.muted { color: @apagado; }
+/* ---- Batería: hueso con carne de 32x24 y el número a 8 px */
+#battery { background-size: 32px 24px; background-position: 0 4px; padding-left: 40px; min-width: 16px; }
+#battery.critical { background-image: url("../../.local/state/dogos/barra/carne-0.svg"); }
+#battery.charging.critical { background-image: url("../../.local/state/dogos/barra/carne-0-carga.svg"); }
+#battery.warning { background-image: url("../../.local/state/dogos/barra/carne-1.svg"); }
+#battery.charging.warning { background-image: url("../../.local/state/dogos/barra/carne-1-carga.svg"); }
+#battery.n2 { background-image: url("../../.local/state/dogos/barra/carne-2.svg"); }
+#battery.charging.n2 { background-image: url("../../.local/state/dogos/barra/carne-2-carga.svg"); }
+#battery.n3 { background-image: url("../../.local/state/dogos/barra/carne-3.svg"); }
+#battery.charging.n3 { background-image: url("../../.local/state/dogos/barra/carne-3-carga.svg"); }
+#battery.n4 { background-image: url("../../.local/state/dogos/barra/carne-4.svg"); }
+#battery.charging.n4 { background-image: url("../../.local/state/dogos/barra/carne-4-carga.svg"); }
+#battery.n5 { background-image: url("../../.local/state/dogos/barra/carne-5.svg"); }
+#battery.charging.n5 { background-image: url("../../.local/state/dogos/barra/carne-5-carga.svg"); }
 #battery.warning:not(.charging) { color: @acento; }
-#battery.critical:not(.charging) { background: @alerta; color: @fondo; }
+#battery.critical:not(.charging) { color: @alerta; }
+
+/* ---- Reloj y cielo. Con anchos fijos la hora no se mueve al cambiar de 11:11 a 20:00 */
+#clock { font-size: 22px; min-width: 40px; }
+#clock.fecha { font-size: 17px; min-width: 72px; color: @apagado; }
+#custom-clima { background-size: 16px 16px; background-position: 0 8px; padding-left: 24px; min-width: 48px; }
+#custom-clima.sin-datos { color: @apagado; }
+#custom-clima.sol { background-image: url("../../.local/state/dogos/barra/cielo-sol.svg"); }
+#custom-clima.luna { background-image: url("../../.local/state/dogos/barra/cielo-luna.svg"); }
+#custom-clima.sol-nube { background-image: url("../../.local/state/dogos/barra/cielo-sol-nube.svg"); }
+#custom-clima.luna-nube { background-image: url("../../.local/state/dogos/barra/cielo-luna-nube.svg"); }
+#custom-clima.nube { background-image: url("../../.local/state/dogos/barra/cielo-nube.svg"); }
+#custom-clima.niebla { background-image: url("../../.local/state/dogos/barra/cielo-niebla.svg"); }
+#custom-clima.lluvia { background-image: url("../../.local/state/dogos/barra/cielo-lluvia.svg"); }
+#custom-clima.nieve { background-image: url("../../.local/state/dogos/barra/cielo-nieve.svg"); }
+#custom-clima.tormenta { background-image: url("../../.local/state/dogos/barra/cielo-tormenta.svg"); }
+#language { min-width: 16px; }
+#window { color: @apagado; }
+
+/* El orden y los espacios de cada tipo de barra. Va al final para que mande. */
+@import url("../../.local/state/dogos/barra/tipo.css");

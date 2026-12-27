@@ -1,0 +1,8 @@
+/* Barra "calle". Espacios: 12 al borde, 16 entre elementos, 24 entre grupos */
+#custom-menu { margin: 0 16px 0 12px; }
+#workspaces.apps { margin-left: 20px; }
+#clock { margin: 0 16px; }
+#clock.fecha { margin: 0; }
+#tray { margin-right: 24px; }
+#network, #pulseaudio, #language { margin-right: 16px; }
+#battery { margin-right: 12px; }

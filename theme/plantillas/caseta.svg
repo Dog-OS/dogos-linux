@@ -1,5 +1,0 @@
-<!-- Caseta de perro en pixel art, cuadrícula de 14x14. Dibujo propio de DogOs (MIT). -->
-<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 14 14" shape-rendering="crispEdges">
-  <path fill="#@acento@" d="M6 0h2v1h1v1h1v1h1v1h1v1h1v1h1v1H0V6h1V5h1V4h1V3h1V2h1V1h1z"/>
-  <path fill="#@superficie@" d="M6 2h2v1h1v1h1v1h1v1h1v1h0v7H2V6h1V5h1V4h1V3h1z"/>
-</svg>

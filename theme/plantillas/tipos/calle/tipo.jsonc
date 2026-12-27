@@ -1,0 +1,8 @@
+// Barra "calle": entera, con las casetas en fila
+{
+  "height": 32,
+  "battery": { "format": "{capacity}" },
+  "modules-left":   ["custom/menu", "hyprland/workspaces", "hyprland/workspaces#apps"],
+  "modules-center": ["clock#fecha", "clock", "custom/clima"],
+  "modules-right":  ["tray", "network", "pulseaudio", "hyprland/language", "battery"]
+}

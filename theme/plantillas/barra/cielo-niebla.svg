@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" shape-rendering="crispEdges">
+<path fill="#@texto@" d="M6 2h20v3h-20zM0 8h29v3h-29z"/>
+<path fill="#@apagado*0.650+texto*0.350@" d="M3 14h29v4h-29zM0 21h26v3h-26z"/>
+<path fill="#@superficie*0.650+apagado*0.350@" d="M6 27h20v3h-20z"/>
+</svg>

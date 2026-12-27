@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" shape-rendering="crispEdges">
+<path fill="#@acento@" d="M19 3h7v13h-7zM16 6h3v7h-3zM26 6h3v13h-3zM29 10h3v6h-3zM22 16h4v3h-4z"/>
+<path fill="#@texto@" d="M6 6h7v20h-7zM3 10h3v16h-3zM13 10h3v16h-3zM0 13h3v13h-3zM16 13h3v9h-3zM19 16h3v3h-3z"/>
+<path fill="#@apagado*0.650+texto*0.350@" d="M19 19h10v10h-10zM16 22h3v7h-3zM29 22h3v4h-3zM3 26h13v3h-13z"/>
+</svg>

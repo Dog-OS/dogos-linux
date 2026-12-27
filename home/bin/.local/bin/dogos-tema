@@ -2,10 +2,12 @@
 """Viste el escritorio: fondo, barra, menús y ventanas con los mismos colores.
 
 Uso: dogos-tema [toby|paisaje] [primavera|verano|otono|invierno] [dia|noche|auto] [animado|fijo]
+                [calle|islas|minima]
 
 Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
   toby / paisaje    con el perro o solo naturaleza
   auto              de día de 7 a 19 y de noche el resto, según la hora real
+  calle, islas...   tipo de barra: entera con casetas, en tres bloques o fina
   sin nada          enseña lo elegido
 systemd usa además: "aplicar" (al entrar, a las 7 y a las 19) y "colores" (antes de la barra).
 """
@@ -30,8 +32,9 @@ OPCIONES = {
     "estacion": ("primavera", "verano", "otono", "invierno"),
     "momento": ("auto", "dia", "noche"),
     "fondo": ("fijo", "animado"),
+    "barra": ("calle", "islas", "minima"),
 }
-INICIAL = {"tema": "toby", "estacion": "invierno", "momento": "auto", "fondo": "fijo"}
+INICIAL = {"tema": "toby", "estacion": "invierno", "momento": "auto", "fondo": "fijo", "barra": "calle"}
 
 
 def leer_eleccion():
@@ -53,23 +56,29 @@ def escribir(ruta, texto):
     return True
 
 
-def mezcla(a, b, t):
-    canales = ((int(a[i:i + 2], 16), int(b[i:i + 2], 16)) for i in (0, 2, 4))
-    return "".join(f"{round(x * (1 - t) + y * t):02x}" for x, y in canales)
+def color(formula, paleta):
+    """Calcula "acento" o una mezcla como "superficie*0.75+#000000*0.25". Devuelve RRGGBB."""
+    canales = [0.0, 0.0, 0.0]
+    for parte in formula.split("+"):
+        nombre, _, peso = parte.partition("*")
+        tono = nombre if nombre.startswith("#") else paleta[nombre]
+        for i in range(3):
+            canales[i] += int(tono[1 + 2 * i:3 + 2 * i], 16) * float(peso or 1)
+    return "".join(f"{min(255, max(0, round(c))):02x}" for c in canales)
 
 
-def generar(estacion, momento):
+def generar(estacion, momento, barra):
     """Rellena todas las plantillas. Si algo falla, no toca ningún archivo."""
     with open(TEMA / f"temas/{estacion}.toml", "rb") as f:
         paleta = tomllib.load(f)[momento]
     malos = [p for p in PAPELES if not re.fullmatch("#[0-9a-f]{6}", str(paleta.get(p)))]
     if malos:
         sys.exit(f"dogos-tema: {estacion}.toml [{momento}] tiene mal: {', '.join(malos)}")
-    c = {p: paleta[p][1:] for p in PAPELES}
-    c["grupo_medio"] = mezcla(c["grupo"], c["fondo"], 0.5)
-    c["grupo_bajo"] = mezcla(c["grupo"], c["fondo"], 0.7)
-    hechas = {p.name: re.sub("@([a-z_]+)@", lambda m: c[m[1]], p.read_text())
-              for p in sorted((TEMA / "plantillas").iterdir())}
+    # Los archivos sueltos son para todos; las carpetas llevan variantes del mismo nombre
+    base = TEMA / "plantillas"
+    carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/"}
+    hechas = {destino + p.name: re.sub("@([a-z#][^@\\s;]*)@", lambda m: color(m[1], paleta), p.read_text())
+              for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()}
     return any([escribir(ESTADO / nombre, texto) for nombre, texto in hechas.items()])
 
 
@@ -111,10 +120,10 @@ def main():
     if momento == "auto":
         momento = "dia" if 7 <= time.localtime().tm_hour < 19 else "noche"
     if not pedido:
-        print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']}")
+        print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']} · barra {e['barra']}")
         return
 
-    cambio = generar(e["estacion"], momento)
+    cambio = generar(e["estacion"], momento, e["barra"])
     if orden == "colores":
         return
     escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
