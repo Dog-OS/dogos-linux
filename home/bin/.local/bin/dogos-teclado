@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Menú para elegir el idioma del teclado. Los idiomas salen de kb_layout, en
+# modulos/entrada.lua: si añades uno allí, aparece aquí.
+set -euo pipefail
+
+pkill -x fuzzel && exit 0   # si ya hay un menú abierto, lo cierra
+
+# "it,es,us" y el índice del que está en uso (empieza en 0)
+IFS=$'\t' read -r layouts activo < <(hyprctl devices -j \
+    | jq -r '[.keyboards[] | select(.main)][0] | "\(.layout)\t\(.active_layout_index)"')
+
+nombre() {   # cada idioma, escrito en su propia lengua
+    case $1 in
+        it) echo "Italiano" ;;
+        es) echo "Español" ;;
+        us) echo "English (US)" ;;
+        latam) echo "Español (Latinoamérica)" ;;
+        *)  echo "$1" ;;
+    esac
+}
+
+IFS=, read -ra lista <<< "$layouts"
+elegido=$(for i in "${!lista[@]}"; do
+        marca=" "; [[ $i == "$activo" ]] && marca="●"
+        printf '%s %-3s %s\n' "$marca" "${lista[i]}" "$(nombre "${lista[i]}")"
+    done | fuzzel --dmenu --index --only-match --minimal-lines --width=34 \
+        --select-index="$activo" --prompt='Teclado: ') || exit 0
+
+[[ $elegido =~ ^[0-9]+$ ]] || exit 0
+hyprctl switchxkblayout all "$elegido" >/dev/null

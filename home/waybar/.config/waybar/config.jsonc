@@ -86,7 +86,7 @@
 
   "hyprland/language": {
     "format": "{short}",
-    "on-click": "hyprctl switchxkblayout all next"   // igual que Alt+Shift
+    "on-click": "$HOME/.local/bin/dogos-teclado"   // el mismo menú que SUPER+Espacio
   },
 
   "battery": {

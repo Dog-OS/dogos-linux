@@ -16,8 +16,9 @@ abrir(mod .. " + SHIFT + Return", "kitty")
 abrir(mod .. " + E",              "dolphin")
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("fuzzel --launch-prefix='uwsm app --'"))
 
--- Selector de ventanas. Ruta completa: la sesión no tiene ~/.local/bin en su PATH.
-hl.bind(mod .. " + W", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-windows"))
+-- Menús propios. Ruta completa: la sesión no tiene ~/.local/bin en su PATH.
+hl.bind(mod .. " + Tab",   hl.dsp.exec_cmd("$HOME/.local/bin/dogos-windows"))  -- ventanas
+hl.bind(mod .. " + space", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-teclado"))  -- idioma del teclado
 
 ---- Sesión ----
 -- "uwsm stop" cierra los programas en orden antes de salir.
@@ -53,8 +54,7 @@ end
 
 ---- Grupos: varias ventanas en el mismo sitio, como pestañas ----
 hl.bind(mod .. " + G",           hl.dsp.group.toggle())
-hl.bind(mod .. " + Tab",         hl.dsp.group.next())
-hl.bind(mod .. " + SHIFT + Tab", hl.dsp.group.prev())
+hl.bind(mod .. " + SHIFT + Tab", hl.dsp.group.next())  -- también con las flechas
 
 -- Títulos en fila (pestañas) o en columna (apilados). Afecta a todos los grupos.
 function dogos.alternar_titulos()
