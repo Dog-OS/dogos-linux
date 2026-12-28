@@ -61,7 +61,7 @@
     "return-type": "json",
     "interval": 900,   // segundos: 15 minutos
     "signal": 8,       // se actualiza al momento cuando eliges ciudad
-    "on-click": "setsid -f $HOME/.local/bin/dogos-tema menu",     // estación, momento y tipo de barra
+    "on-click": "setsid -f $HOME/.local/bin/dogos-tema menu",     // estación, momento, tipo de barra e iconos
     "on-click-right": "$HOME/.local/bin/dogos-weather elegir"     // ciudad
   },
 

@@ -3,6 +3,7 @@
 
 Uso: dogos-tema [toby|charlotte|dos|paisaje] [primavera|verano|otono|invierno] [dia|noche|auto]
                 [animado|cargador|fijo] [calle|islas|minima]
+                [cielo|claro|arcoiris] [bafle|altavoz|barras]
 
 Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
   toby, charlotte   con uno de los perros
@@ -10,6 +11,7 @@ Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
   auto              de día de 7 a 19 y de noche el resto, según la hora real
   cargador          animado solo con el cargador puesto; con batería, fijo
   calle, islas...   tipo de barra: entera con casetas, en tres bloques o fina
+  cielo, bafle...   dibujo del wifi y del sonido en la barra
   entrada ESTACIÓN  el inicio de sesión, siempre con esa estación; "entrada igual" sigue al escritorio
   menu              elegir con el ratón o el teclado (clic en el cielo de la barra)
   sin nada          enseña lo elegido
@@ -44,7 +46,10 @@ OPCIONES = {
     "fondo": ("fijo", "animado", "cargador"),
     "barra": ("calle", "islas", "minima"),
 }
-INICIAL = {"tema": "toby", "estacion": "invierno", "momento": "auto", "fondo": "fijo", "barra": "calle", "entrada": "igual"}
+# Dibujos de la barra con varias versiones: cada carpeta de plantillas/piezas/wifi es una opción de "wifi"
+PIEZAS = {p.name: tuple(sorted(o.name for o in p.iterdir())) for p in sorted((TEMA / "plantillas/piezas").iterdir())}
+OPCIONES |= PIEZAS
+INICIAL = {"tema": "toby", "estacion": "invierno", "momento": "auto", "fondo": "fijo", "barra": "calle", "wifi": "cielo", "sonido": "bafle", "entrada": "igual"}
 OPCIONES["entrada"] = ("igual", *OPCIONES["estacion"])  # la última: una estación suelta es la del escritorio
 
 
@@ -78,8 +83,9 @@ def color(formula, paleta):
     return "".join(f"{min(255, max(0, round(c))):02x}" for c in canales)
 
 
-def generar(tema, estacion, momento, barra):
+def generar(e, momento):
     """Rellena todas las plantillas. Si algo falla, no toca ningún archivo."""
+    tema, estacion, barra = e["tema"], e["estacion"], e["barra"]
     with open(TEMA / f"temas/{estacion}.toml", "rb") as f:
         paleta = tomllib.load(f)[momento]
     malos = [p for p in PAPELES if not re.fullmatch("#[0-9a-f]{6}", str(paleta.get(p)))]
@@ -88,6 +94,7 @@ def generar(tema, estacion, momento, barra):
     # Los archivos sueltos son para todos; las carpetas llevan variantes del mismo nombre
     base = TEMA / "plantillas"
     carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/", base / "avisos": "avisos/", base / "programas": "programas/", base / "iconos": "iconos/", base / "navegadores": "navegadores/"}
+    carpetas |= {base / "piezas" / p / e[p]: "barra/" for p in PIEZAS}
     hechas = {destino + p.name: re.sub("@([a-z#][^@\\s;]*)@", lambda m: color(m[1], paleta), p.read_text())
               for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()}
     for nombre in [n for n in hechas if re.search("/(caseta-)?(toby|charlotte)", n)]:
@@ -144,6 +151,10 @@ MENU = {
     "animado": "Fondo animado", "cargador": "Animado solo con cargador", "fijo": "Fondo fijo", "toby": "Con Toby", "charlotte": "Con Charlotte", "dos": "Con los dos", "paisaje": "Solo paisaje",
     "calle": "Barra calle", "islas": "Barra islas", "minima": "Barra mínima",
 }
+MENU_ICONOS = {
+    "cielo": "Wifi: ondas azules", "claro": "Wifi: ondas claras", "arcoiris": "Wifi: ondas de colores",
+    "bafle": "Sonido: bafle de madera", "altavoz": "Sonido: altavoz", "barras": "Sonido: barras de colores",
+}
 
 
 def de_quien(tema):
@@ -173,7 +184,9 @@ def menu(e, momento):
         return None
     sufijo, puestas = de_quien(e["tema"]), [v for k, v in e.items() if k != "entrada"]
     entrada = {"entrada": "Inicio de sesión…"} if ENTRADA.is_dir() else {}
-    palabra = preguntar("Tema", MENU | entrada, puestas, momento, sufijo)
+    palabra = preguntar("Tema", MENU | {"iconos": "Iconos de la barra…"} | entrada, puestas, momento, sufijo)
+    if palabra == "iconos":
+        palabra = preguntar("Iconos", MENU_ICONOS, puestas, momento, sufijo)
     if palabra != "entrada":
         return palabra and [palabra]
     palabra = preguntar("Inicio de sesión", MENU_ENTRADA, [e["entrada"]], momento, sufijo)
@@ -256,7 +269,7 @@ def main():
         e[clave] = palabra
     momento = momento_real(e)
     if not pedido:
-        print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']} · barra {e['barra']} · inicio de sesión: {e['entrada']}")
+        print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']} · barra {e['barra']} · wifi {e['wifi']} · sonido {e['sonido']} · inicio de sesión: {e['entrada']}")
         return
 
     escena = f"{e['estacion']}-{momento}" + de_quien(e["tema"])
@@ -268,11 +281,14 @@ def main():
             if not mover_fondo(e, escena):
                 poner_fondo(*fijo)
         return
-    cambio = generar(e["tema"], e["estacion"], momento, e["barra"])
+    cambio = generar(e, momento)
     vestir_bloqueo(escena)
     if orden == "colores":
         return
     escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
+    if pedido and all(any(palabra in v for v in PIEZAS.values()) for palabra in pedido):  # solo la barra: lo demás no se toca
+        subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
+        return
     vestir_programas(e["estacion"], momento)
     if cambio:
         subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL, check=False)

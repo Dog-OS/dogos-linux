@@ -1,0 +1,46 @@
+# Medidas de los dibujos
+
+Para añadir un dibujo propio a DogOS sin que se vea borroso ni cortado.
+
+## La regla
+La pantalla está ampliada a 1,25 y cada **celda** del dibujo ocupa 2x2 píxeles de pantalla.
+Por eso se dibuja en celdas, y el tamaño se cuenta así:
+
+| Pieza | Dibuja en (celdas) | En pantalla (píxeles) | En la barra (tamaño lógico) |
+|---|---|---|---|
+| Wifi y sonido | **20x15** | 40x30 | 32x24 |
+| Campana, clima, cable, menú, música | **15x15** | 30x30 | 24x24 |
+| Batería | **20x15** | 40x30 | 32x24 |
+| Caseta | **20x20** | 40x40 | 32x32 |
+| Caseta con perro | **25x20** | 50x40 | 40x32 |
+| Aviso grande de volumen y brillo | **80x25** | 160x50 | 128x40 |
+| Aviso grande del micrófono | **30x30** | 60x60 | 48x48 |
+
+## Si tienes una imagen más grande
+Redúcela a las celdas de la tabla **antes** de usarla, sin suavizado («vecino más próximo»). Con ffmpeg, para el wifi:
+```bash
+ffmpeg -i mi-dibujo.png -vf scale=20:15:flags=neighbor wifi-3.png
+```
+Queda limpia si la imagen es un múltiplo exacto (200x150, 400x300...). Una foto reducida así no se entenderá: a
+este tamaño hay que dibujar pensando en 20x15.
+
+## Qué dibujos hacen falta
+| Pieza | Archivos | Cuándo sale cada uno |
+|---|---|---|
+| Wifi | `wifi-1`, `wifi-2`, `wifi-3`, `wifi-no` | señal menor de 35 %, de 35 a 59 %, 60 % o más, sin red |
+| Sonido | `volumen-0` a `volumen-5`, `volumen-no` | 0 %, hasta 20, 40, 60, 80 %, más de 80 %, en silencio |
+
+## Consejos
+- Fondo transparente. La barra siempre es oscura: el dibujo tiene que leerse sobre los ocho fondos de `theme/temas/`.
+- Tres tonos por forma (luz, base y sombra), con la luz arriba a la izquierda.
+- Todos los estados, del mismo ancho y en el mismo sitio, o el icono dará saltos.
+- Míralo a tamaño real antes de darlo por bueno, no solo ampliado.
+
+## Dónde van
+Cada opción es una carpeta: `theme/plantillas/piezas/wifi/<nombre>/`. Con eso ya aparece en `dogos-tema`:
+```bash
+dogos-tema bafle      # sonido: un bafle de madera
+dogos-tema claro      # wifi: ondas del color del texto
+```
+Los archivos son SVG y los escribe `node theme/barra/dibujar.js`, que coloca cada celda para que la pantalla la
+enseñe nítida. Por ahora un PNG propio no se puede añadir directamente: lo hará la app «DogOS Ajustes».

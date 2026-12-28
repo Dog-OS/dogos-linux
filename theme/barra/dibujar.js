@@ -190,8 +190,8 @@ const barras = ({ cuantas, ancho, hueco, base, paso, nivel, tinta }) => {
   return b;
 };
 const barritas = (nivel) => barras({ cuantas: 5, ancho: 3, hueco: 1, base: 3, paso: 2, nivel, tinta: "volumen" });
-for (let n = 0; n <= 5; n++) guardar(`volumen-${n}`, barritas(n), 32, 24);
-guardar("volumen-no", aspa(barritas(-1), 5, 4, 3), 32, 24);
+for (let n = 0; n <= 5; n++) guardar(`../piezas/sonido/barras/volumen-${n}`, barritas(n), 32, 24);
+guardar("../piezas/sonido/barras/volumen-no", aspa(barritas(-1), 5, 4, 3), 32, 24);
 
 // Wifi: solo las ondas, cada una de un color, con un punto en la base. Curvas de dos celdas de
 // grosor y dos de hueco, con escalones que bajan parejos (7-3-2-1) y luz por el lado de fuera
@@ -220,7 +220,7 @@ const ondas = (nivel) => {
   }));
   return b;
 };
-[1, 2, 3].forEach((n) => guardar(`wifi-${n}`, ondas(n), 32, 24)); guardar("wifi-no", aspa(ondas(-1), 9, 7, 4), 32, 24);
+[1, 2, 3].forEach((n) => guardar(`../piezas/wifi/arcoiris/wifi-${n}`, ondas(n), 32, 24)); guardar("../piezas/wifi/arcoiris/wifi-no", aspa(ondas(-1), 9, 7, 4), 32, 24);
 icono("cable", `
 ...............
 ......aab......
@@ -236,6 +236,93 @@ icono("cable", `
 ....yoyoyoyo...
 ...............`, { a: "#8fe0f5", b: "#3c86dc", l: "#fff6e6", w: "#f4e6c6", s: "#c9b48c", y: "#ffd25e", o: "#8a6a2c" });
 
+// ---- Piezas con varias opciones: cada carpeta de plantillas/piezas/<pieza>/ es una opción de dogos-tema.
+// Todas en un hueco de 32x24 (20x15 celdas) y con los mismos nombres de estado que las de arriba
+const pieza = (cual, opcion, estado, b) => guardar(`../piezas/${cual}/${opcion}/${estado}`, b, 32, 24);
+const tres = (c, claro = 0.35, oscuro = 0.28) => [mez(c, BLANCO, claro), c, mez(c, FONDO, oscuro)];   // luz, base y sombra de un color
+// Pinta un mapa de números con un color: 0 siempre encendido, 1 a 3 según el nivel. El filo de arriba, más claro
+const porNivel = (b, f, nivel, [claro, base], x0 = 0, y0 = 0) => {
+  f.forEach((l, y) => [...l].forEach((k, x) => {
+    if (k === ".") return;
+    const filo = y === 0 || (f[y - 1][x] || ".") !== k;
+    pon(b, x + x0, y + y0, nivel < 0 || +k > nivel ? OFF : filo ? claro : base);
+  }));
+  return b;
+};
+const despeja = (b, cx, cy, r) => { for (let i = -r; i <= r; i++) for (const d of [-1, 0, 1, 2]) { pon(b, cx + i + d, cy + i, null); pon(b, cx - i + d, cy + i, null); } return b; };   // un filo vacío para el aspa
+const deWifi = (opcion, hacer, x, y, r = 3) => { [1, 2, 3].forEach((n) => pieza("wifi", opcion, `wifi-${n}`, hacer(n))); pieza("wifi", opcion, "wifi-no", aspa(despeja(hacer(-1), x, y, r), x, y, r)); };
+// Las mismas ondas en un solo color: azul cielo, o el del texto de la estación. Un azul por onda no servía:
+// el más oscuro, justo el de la mejor señal, casi no se distinguía de una onda apagada
+const CLARO = [TEX, mez(TEX, FONDO, 0.15), mez(TEX, FONDO, 0.42)];
+for (const [opcion, tonos] of [["cielo", tres(col("#7fd3f3"))], ["claro", CLARO]]) deWifi(opcion, (n) => porNivel(lienzo(20, 15), ONDAS, n, tonos), 15, 11);
+
+// Sonido: algo que suena, con una, dos o tres ondas. En silencio no hay ondas, solo el aspa
+const SUENA = [0, 1, 1, 2, 2, 3];
+const GRUESAS = `
+......33...
+.......33..
+...22...33.
+....22..33.
+11...22..33
+.11..22..33
+.11..22..33
+.11..22..33
+11...22..33
+....22..33.
+...22...33.
+.......33..
+......33...`.trim().split("\n");
+const FINAS = `
+....3...
+.....3..
+..2...3.
+...2..3.
+1...2..3
+.1..2..3
+.1..2..3
+.1..2..3
+1...2..3
+...2..3.
+..2...3.
+.....3..
+....3...`.trim().split("\n");
+const deSonido = (opcion, quien, tonos, x, ondas, aparte = 3) => {
+  for (let n = 0; n <= 5; n++) pieza("sonido", opcion, `volumen-${n}`, pega(porNivel(lienzo(20, 15), ondas, SUENA[n], tonos, x, 1), quien(false), 0, 0));
+  pieza("sonido", opcion, "volumen-no", aspa(pega(lienzo(20, 15), quien(true), 0, 0), x + aparte, 7, 3));
+};
+const ALTAVOZ = `
+.......
+.......
+......l
+.....lm
+....lmm
+lllllmm
+lmmmmmm
+lmmmmmm
+mmmmmms
+msssmms
+....sms
+.....ss
+......s`;
+deSonido("altavoz", (calla) => { const [l, m, s] = calla ? tres(APA) : CLARO; return mapa(ALTAVOZ, { l, m, s }); }, CLARO, 8, GRUESAS, 4);
+// Un bafle de madera, con sus dos conos. En silencio pierde el color
+const BAFLE = `
+lllllllll
+lmmmmmmms
+lmmkkkmms
+lmmkgkmms
+lmmkkkmms
+lmmmmmmms
+lmmkkkmms
+lmkkgkkms
+lmkgwgkms
+lmkkgkkms
+lmmkkkmms
+lmmmmmmms
+sssssssss
+.s.....s.`;
+const MADERA = { l: "#e3a873", m: "#b97a48", s: "#7d4a2c", g: "#8f9bb0", w: "#dfe7f3" };
+deSonido("bafle", (calla) => mapa(BAFLE, { k: "#33242a", ...Object.fromEntries(Object.entries(MADERA).map(([k, c]) => [k, calla ? mez(col(c), OFF, 0.6) : c])) }), tres(col("#ffd25e")), 11, FINAS);
 // Avisos grandes, al pulsar las teclas de volumen y brillo
 const AVISO = { cuantas: 10, ancho: 6, hueco: 2, base: 4, paso: 2 };
 for (let n = 0; n <= 10; n++) for (const tinta of ["volumen", "brillo"]) guardar(`../avisos/${tinta}-${n}`, barras({ ...AVISO, nivel: n, tinta }), 128, 40);
