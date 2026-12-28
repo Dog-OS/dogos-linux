@@ -11,9 +11,10 @@
 
   "custom/menu": {
     "format": " ",
-    "tooltip-format": "Aplicaciones",
+    "tooltip-format": "Aplicaciones\nClic derecho: ajustes",
     // -wm uwsm: abre cada app como unidad de systemd. -nofs: sin búsqueda de archivos.
-    "on-click": "setsid -f nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7"
+    "on-click": "setsid -f nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7",
+    "on-click-right": "setsid -f $HOME/.local/bin/dogos-ajustes"
   },
 
   "hyprland/workspaces": {
@@ -61,8 +62,7 @@
     "return-type": "json",
     "interval": 900,   // segundos: 15 minutos
     "signal": 8,       // se actualiza al momento cuando eliges ciudad
-    "on-click": "setsid -f $HOME/.local/bin/dogos-tema menu",     // estación, momento, tipo de barra e iconos
-    "on-click-right": "$HOME/.local/bin/dogos-weather elegir"     // ciudad
+    "on-click": "$HOME/.local/bin/dogos-weather elegir"   // ciudad
   },
 
   // Campana: notificaciones sin revisar. Se actualiza con una señal; el intervalo es por si acaso

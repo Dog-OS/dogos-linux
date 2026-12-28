@@ -1,0 +1,107 @@
+#!/usr/bin/python3 -I
+"""Todos los ajustes de DogOS, en un sitio.
+
+Uso: dogos-ajustes                menú (SUPER+A, o clic derecho en la huella de la barra)
+     dogos-ajustes lista          qué se puede cambiar y cómo está ahora
+     dogos-ajustes json           lo mismo, para la app
+     dogos-ajustes CLAVE VALOR    cambia uno, por ejemplo: dogos-ajustes wifi claro
+
+Aquí no se aplica nada: cada ajuste dice en ajustes/catalogo.toml qué orden lo hace.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+AQUI = Path(__file__).resolve()  # el repo, siguiendo el enlace de Stow
+REPO = AQUI.parents[4]
+sys.path.insert(0, str(REPO / "ajustes"))
+import catalogo  # noqa: E402
+
+
+def orden(texto, *mas):
+    """"dogos-tema wifi" a la lista que se ejecuta, con la ruta completa: la sesión no la tiene en su PATH."""
+    programa, *resto = texto.split()
+    return [str(AQUI.parent / programa), *resto, *mas]
+
+
+def leer():
+    """El catálogo con el valor de cada ajuste. Cada programa cuenta los suyos con "ver", en JSON."""
+    ajustes = {c: a for c, a in catalogo.leer().items() if Path(a.get("necesita", "/")).exists()}
+    programas = {(a.get("poner") or a["elegir"]).split()[0] for a in ajustes.values()}
+    abiertos = [subprocess.Popen(orden(p, "ver"), stdout=subprocess.PIPE, text=True) for p in sorted(programas)]
+    valores = {}
+    for p in abiertos:
+        try:
+            valores |= json.loads(p.communicate()[0])
+        except ValueError:  # si uno falla, los demás ajustes siguen a mano
+            print(f"dogos-ajustes: {p.args[0]} no responde", file=sys.stderr)
+    for clave, ajuste in ajustes.items():
+        ajuste["valor"] = str(valores.get(clave, ""))
+        ajuste["texto"] = ajuste.get("opciones", {}).get(ajuste["valor"], ajuste["valor"])
+    return ajustes
+
+
+def muestra(ajuste, opcion):
+    """La imagen que acompaña a una opción, o None."""
+    ruta = REPO / ajuste["muestra"].format(opcion) if "muestra" in ajuste else None  # una ruta absoluta se queda como está
+    return str(ruta) if ruta and ruta.exists() else None
+
+
+def poner(ajuste, valor):
+    return subprocess.run(orden(ajuste["poner"], valor), stdout=subprocess.DEVNULL).returncode
+
+
+def preguntar(titulo, lineas, marcada, ancho):
+    """Enseña las líneas (texto, imagen) con fuzzel. Devuelve cuál se eligió, o None al cancelar."""
+    entrada = "\n".join(t + (f"\0icon\x1f{imagen}" if imagen else "") for t, imagen in lineas)
+    hecho = subprocess.run(["fuzzel", "--dmenu", "--index", "--only-match", f"--width={ancho}", f"--lines={min(len(lineas), 16)}",
+                            f"--select-index={marcada}", f"--prompt={titulo}: "], input=entrada, capture_output=True, text=True)
+    return int(hecho.stdout) if hecho.returncode == 0 and hecho.stdout.strip().isdigit() else None
+
+
+def menu():
+    # Si ya hay un menú abierto, pulsar otra vez lo cierra
+    if subprocess.run(["pkill", "-x", "fuzzel"]).returncode == 0:
+        return
+    cual = 0
+    while True:  # tras cada cambio vuelve a la lista, para seguir; Esc sale
+        # Con una sola opción no hay nada que elegir
+        ajustes = [a for a in leer().values() if "elegir" in a or len(a["opciones"]) > 1]
+        anchos = [max(len(a[campo]) for a in ajustes) for campo in ("grupo", "titulo")]
+        lineas = [(f"{a['grupo']:<{anchos[0]}}  {a['titulo']:<{anchos[1]}}  {a['texto']}", None) for a in ajustes]
+        cual = preguntar("Ajustes", lineas, min(cual, len(lineas) - 1), max(len(t) for t, _ in lineas) + 2)
+        if cual is None:
+            return
+        elegido = ajustes[cual]
+        if "elegir" in elegido:
+            subprocess.run(orden(elegido["elegir"]))
+            continue
+        opciones = list(elegido["opciones"])
+        lineas = [(f"{'●' if o == elegido['valor'] else ' '} {t}", muestra(elegido, o)) for o, t in elegido["opciones"].items()]
+        n = preguntar(elegido["titulo"], lineas, opciones.index(elegido["valor"]) if elegido["valor"] in opciones else 0, 36)
+        if n is not None and opciones[n] != elegido["valor"] and poner(elegido, opciones[n]):
+            subprocess.run(["notify-send", "-a", "dogos-ajustes", "Ajustes", f"No se pudo cambiar: {elegido['titulo']}"])
+
+
+def main():
+    pedido = sys.argv[1:]
+    if not pedido:
+        return menu()
+    if pedido == ["lista"]:
+        for clave, a in leer().items():
+            print(f"{clave:<17} {a['texto'] or a['valor']:<26} {' '.join(a.get('opciones', {}))}".rstrip())
+        return None
+    if pedido == ["json"]:
+        campos = ("grupo", "titulo", "valor", "texto", "poner", "elegir")
+        print(json.dumps([{"clave": clave} | {c: a[c] for c in campos if c in a}
+                          | {"opciones": [{"valor": o, "titulo": t, "muestra": muestra(a, o)} for o, t in a.get("opciones", {}).items()]}
+                          for clave, a in leer().items()], ensure_ascii=False, indent=2))
+        return None
+    ajuste = catalogo.leer().get(pedido[0], {})
+    if len(pedido) != 2 or pedido[1] not in ajuste.get("opciones", {}):
+        return __doc__.strip()
+    return poner(ajuste, pedido[1])
+
+
+sys.exit(main())

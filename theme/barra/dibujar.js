@@ -111,6 +111,10 @@ for (const e in TEJADO) {
 
 for (const perro in PERROS) for (const [gesto, [cara, dx]] of Object.entries(PERROS[perro].gestos)) guardar(perro + gesto, pega(lienzo(18, 12), mapa(cara, PERROS[perro].pelo), 1 + dx, 0), 32, 24); // sin caseta, para la barra mínima
 
+// Los iconos que se pueden elegir van en plantillas/piezas/<pieza>/<opción>/<estado>.svg (ajustes/catalogo.toml).
+// Esta los guarda en el hueco ancho, de 32x24 (20x15 celdas); "icono", en el cuadrado de 24x24 (15x15)
+const pieza = (cual, opcion, estado, b) => guardar(`../piezas/${cual}/${opcion}/${estado}`, b, 32, 24);
+
 // ---- Batería: hueso con carne que se come a mordiscos
 const CARNE = ["#5a2a22", "#7d3c2b", "#a5573a", "#c67d50", "#e3a873"], HUESO = ["#fbf4e2", "#e2d6bd", "#ab9c86"];
 function carne(nivel, cargando) {
@@ -132,7 +136,7 @@ function carne(nivel, cargando) {
   }
   return b;
 }
-[0, 0.2, 0.4, 0.6, 0.8, 1].forEach((n, i) => { guardar(`carne-${i}`, carne(n), 32, 24); guardar(`carne-${i}-carga`, carne(n, true), 32, 24); });
+[0, 0.2, 0.4, 0.6, 0.8, 1].forEach((n, i) => { pieza("bateria", "chuleta", `bateria-${i}`, carne(n)); pieza("bateria", "chuleta", `bateria-${i}-carga`, carne(n, true)); });
 
 // ---- Iconos de 15x15 celdas (24x24 px lógicos), en color
 const OFF = mez(SUP, APA, 0.3);
@@ -145,7 +149,7 @@ const disco = (cx, cy, r, ry = r) => (x, y) => { const u = (x - cx) / r, v = (y 
 const varios = (...f) => (x, y) => { for (const g of f) { const v = g(x, y); if (v) return v; } return null; };
 
 // Huella girada un cuarto: la almohadilla es el palo de la D y los dedos, redondos, su curva
-icono("huella", `
+icono("../piezas/menu/huella/huella", `
 .......12......
 ......1222.....
 .1122.2223.....
@@ -221,7 +225,7 @@ const ondas = (nivel) => {
   return b;
 };
 [1, 2, 3].forEach((n) => guardar(`../piezas/wifi/arcoiris/wifi-${n}`, ondas(n), 32, 24)); guardar("../piezas/wifi/arcoiris/wifi-no", aspa(ondas(-1), 9, 7, 4), 32, 24);
-icono("cable", `
+icono("../piezas/cable/conector/cable", `
 ...............
 ......aab......
 ......aab......
@@ -236,9 +240,7 @@ icono("cable", `
 ....yoyoyoyo...
 ...............`, { a: "#8fe0f5", b: "#3c86dc", l: "#fff6e6", w: "#f4e6c6", s: "#c9b48c", y: "#ffd25e", o: "#8a6a2c" });
 
-// ---- Piezas con varias opciones: cada carpeta de plantillas/piezas/<pieza>/ es una opción de dogos-tema.
-// Todas en un hueco de 32x24 (20x15 celdas) y con los mismos nombres de estado que las de arriba
-const pieza = (cual, opcion, estado, b) => guardar(`../piezas/${cual}/${opcion}/${estado}`, b, 32, 24);
+// ---- Wifi y sonido, en varias versiones con los mismos nombres de estado
 const tres = (c, claro = 0.35, oscuro = 0.28) => [mez(c, BLANCO, claro), c, mez(c, FONDO, oscuro)];   // luz, base y sombra de un color
 // Pinta un mapa de números con un color: 0 siempre encendido, 1 a 3 según el nivel. El filo de arriba, más claro
 const porNivel = (b, f, nivel, [claro, base], x0 = 0, y0 = 0) => {
@@ -345,10 +347,10 @@ const CAMPANA = `
 .....kkkk......
 ......kk.......`;
 const campana = (viva) => mapa(CAMPANA, viva ? { l: "#fff0a8", m: "#ffd25e", s: "#d99a35", k: "#b9793a" } : { l: APA, m: mez(SUP, APA, 0.6), s: mez(SUP, APA, 0.4), k: OFF });
-icono("campana", campana(false)); icono("campana-avisos", campana(true)); icono("campana-callada", aspa(campana(false), 6, 6, 4));
+for (const [estado, b] of [["", campana(false)], ["-avisos", campana(true)], ["-callada", aspa(campana(false), 6, 6, 4)]]) icono("../piezas/campana/clasica/campana" + estado, b);
 
 // Música, micrófono y pantalla compartida
-icono("musica", `
+icono("../piezas/musica/nota/musica", `
 ...............
 .....llllllll..
 .....mmmmmmmm..
@@ -406,7 +408,7 @@ const SOLT = ["#fff0a8", "#ffd25e", "#f2a63c"], LUNAT = ["#fffdf0", "#f3e8c2", "
 const rayos = (b, cx, cy, r) => { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; for (const q of [r, r + 1]) pon(b, Math.floor(cx + Math.cos(a) * q), Math.floor(cy + Math.sin(a) * q), SOLT[2]); } return b; };
 const formaNube = (dx, dy) => varios(disco(6.2 + dx, 5 + dy, 3.6), disco(10 + dx, 6.4 + dy, 2.8), (x, y) => (y >= 5.6 + dy && y <= 9 + dy && x >= 1.2 + dx + (y > 8 + dy ? 0.8 : 0) && x <= 13.6 + dx - (y > 8 + dy ? 0.8 : 0) ? [(x - 7 - dx) / 7, (y - 6.4 - dy) / 2.6] : null), disco(3.4 + dx, 6.8 + dy, 2.3));
 const luna = (cx, cy, r) => (x, y) => { const v = disco(cx, cy, r)(x, y); return v && !disco(cx + r * 0.55, cy - r * 0.3, r * 0.85)(x, y) ? v : null; };
-const cielo = (n, ...capas) => { const b = lienzo(15, 15); for (const f of capas) f(b); icono("cielo-" + n, b); };
+const cielo = (n, ...capas) => { const b = lienzo(15, 15); for (const f of capas) f(b); icono("../piezas/clima/clasico/cielo-" + n, b); };
 const nube = (dx, dy, t = NUBET) => (b) => mancha(b, formaNube(dx, dy), t);
 const gotas = (c, l) => (b) => l.forEach(([x, y]) => pon(b, x, y, c));
 cielo("sol", (b) => rayos(b, 7.5, 7.5, 5.6), (b) => mancha(b, disco(7.5, 7.5, 4.1), SOLT));

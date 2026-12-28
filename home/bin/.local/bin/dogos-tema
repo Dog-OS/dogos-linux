@@ -1,20 +1,16 @@
 #!/usr/bin/python3 -I
 """Viste el escritorio: fondo, barra, menús y ventanas con los mismos colores.
 
-Uso: dogos-tema [toby|charlotte|dos|paisaje] [primavera|verano|otono|invierno] [dia|noche|auto]
-                [animado|cargador|fijo] [calle|islas|minima]
-                [cielo|claro|arcoiris] [bafle|altavoz|barras]
+Uso: dogos-tema CLAVE VALOR     cambia una cosa, por ejemplo: dogos-tema wifi claro
+     dogos-tema VALOR...        varias a la vez, por ejemplo: dogos-tema verano noche dos
+     dogos-tema                 enseña lo elegido
+     dogos-tema ver             lo mismo en JSON
 
-Se puede dar cualquier parte, en cualquier orden; el resto se queda como estaba.
-  toby, charlotte   con uno de los perros
-  dos / paisaje     con los dos, o solo naturaleza
-  auto              de día de 7 a 19 y de noche el resto, según la hora real
-  cargador          animado solo con el cargador puesto; con batería, fijo
-  calle, islas...   tipo de barra: entera con casetas, en tres bloques o fina
-  cielo, bafle...   dibujo del wifi y del sonido en la barra
-  entrada ESTACIÓN  el inicio de sesión, siempre con esa estación; "entrada igual" sigue al escritorio
-  menu              elegir con el ratón o el teclado (clic en el cielo de la barra)
-  sin nada          enseña lo elegido
+Las claves y sus valores están en ajustes/catalogo.toml ("dogos-ajustes lista" los enseña). Algunos:
+  tema      toby, charlotte, dos (los dos perros) o paisaje (solo naturaleza)
+  momento   auto es de día de 7 a 19 y de noche el resto, según la hora real
+  fondo     cargador es animado solo con el cargador puesto; con batería, fijo
+  entrada   el inicio de sesión: una estación, o igual que el escritorio
 systemd usa además: "aplicar" (al entrar, a las 7 y a las 19), "colores" (antes de la barra)
 y "energia" (al enchufar o desenchufar el cargador).
 """
@@ -30,7 +26,11 @@ import time
 import tomllib
 from pathlib import Path
 
-TEMA = Path(__file__).resolve().parents[4] / "theme"  # el repo, siguiendo el enlace de Stow
+REPO = Path(__file__).resolve().parents[4]  # siguiendo el enlace de Stow
+TEMA = REPO / "theme"
+sys.path.insert(0, str(REPO / "ajustes"))
+import catalogo  # noqa: E402
+
 # Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css, aspecto.lua, mako y las terminales
 ESTADO = Path.home() / ".local/state/dogos"
 CACHE = Path.home() / ".cache/dogos"  # animaciones; se regeneran solas
@@ -39,18 +39,12 @@ ENTRADA = Path("/var/lib/dogos")
 # Quién vive en los escritorios impares y en los pares de la barra
 VECINOS = {"toby": ("toby", "toby"), "charlotte": ("charlotte", "charlotte"), "dos": ("toby", "charlotte"), "paisaje": ("toby", "toby")}
 PAPELES = ("fondo", "superficie", "apagado", "texto", "acento", "grupo", "alerta")
-OPCIONES = {
-    "tema": ("toby", "charlotte", "dos", "paisaje"),
-    "estacion": ("primavera", "verano", "otono", "invierno"),
-    "momento": ("auto", "dia", "noche"),
-    "fondo": ("fijo", "animado", "cargador"),
-    "barra": ("calle", "islas", "minima"),
-}
-# Dibujos de la barra con varias versiones: cada carpeta de plantillas/piezas/wifi es una opción de "wifi"
-PIEZAS = {p.name: tuple(sorted(o.name for o in p.iterdir())) for p in sorted((TEMA / "plantillas/piezas").iterdir())}
-OPCIONES |= PIEZAS
-INICIAL = {"tema": "toby", "estacion": "invierno", "momento": "auto", "fondo": "fijo", "barra": "calle", "wifi": "cielo", "sonido": "bafle", "entrada": "igual"}
-OPCIONES["entrada"] = ("igual", *OPCIONES["estacion"])  # la última: una estación suelta es la del escritorio
+# Lo que aplica este programa, según el catálogo: qué valores admite cada cosa y cuál sale al principio
+MIOS = {k: a for k, a in catalogo.leer().items() if a.get("poner", "").startswith("dogos-tema ")}
+OPCIONES = {k: tuple(a["opciones"]) for k, a in MIOS.items()}
+INICIAL = {k: a["inicial"] for k, a in MIOS.items()}
+# Dibujos de la barra con varias versiones, y cuál de sus archivos sirve de muestra en los menús
+PIEZAS = {k: a["pieza"] for k, a in MIOS.items() if "pieza" in a}
 
 
 def leer_eleccion():
@@ -95,8 +89,9 @@ def generar(e, momento):
     base = TEMA / "plantillas"
     carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/", base / "avisos": "avisos/", base / "programas": "programas/", base / "iconos": "iconos/", base / "navegadores": "navegadores/"}
     carpetas |= {base / "piezas" / p / e[p]: "barra/" for p in PIEZAS}
-    hechas = {destino + p.name: re.sub("@([a-z#][^@\\s;]*)@", lambda m: color(m[1], paleta), p.read_text())
-              for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()}
+    archivos = [(destino + p.name, p) for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()]
+    archivos += [(f"muestras/{p}/{o}.svg", base / "piezas" / p / o / f"{dibujo}.svg") for p, dibujo in PIEZAS.items() for o in OPCIONES[p]]
+    hechas = {nombre: re.sub("@([a-z#][^@\\s;]*)@", lambda m: color(m[1], paleta), p.read_text()) for nombre, p in archivos}
     for nombre in [n for n in hechas if re.search("/(caseta-)?(toby|charlotte)", n)]:
         texto = hechas.pop(nombre)
         for sitio, quien in zip(("impar", "par"), VECINOS[tema]):
@@ -145,52 +140,9 @@ def vestir_entrada(e):
         subprocess.run(["cp", "-a", "--remove-destination", f"{cursor}/.", str(ENTRADA / "cursors")], check=False)
 
 
-MENU = {
-    "primavera": "Primavera", "verano": "Verano", "otono": "Otoño", "invierno": "Invierno",
-    "auto": "Día o noche según la hora", "dia": "Siempre de día", "noche": "Siempre de noche",
-    "animado": "Fondo animado", "cargador": "Animado solo con cargador", "fijo": "Fondo fijo", "toby": "Con Toby", "charlotte": "Con Charlotte", "dos": "Con los dos", "paisaje": "Solo paisaje",
-    "calle": "Barra calle", "islas": "Barra islas", "minima": "Barra mínima",
-}
-MENU_ICONOS = {
-    "cielo": "Wifi: ondas azules", "claro": "Wifi: ondas claras", "arcoiris": "Wifi: ondas de colores",
-    "bafle": "Sonido: bafle de madera", "altavoz": "Sonido: altavoz", "barras": "Sonido: barras de colores",
-}
-
-
 def de_quien(tema):
     """Final del nombre de cada fondo: "" es el paisaje solo."""
     return "" if tema == "paisaje" else f"-{tema}"
-
-
-MENU_ENTRADA = {"igual": "Igual que el escritorio", **{x: f"Siempre {MENU[x].lower()}" for x in OPCIONES["estacion"]}}
-
-
-def preguntar(titulo, opciones, elegidas, momento, sufijo):
-    """Enseña las opciones con fuzzel y devuelve la palabra elegida, o None al cancelar."""
-    lineas = []
-    for palabra, texto in opciones.items():
-        marca = "●" if palabra in elegidas else "  "
-        muestra = TEMA / f"fondos/{palabra}-{momento}{sufijo}.png"  # solo las estaciones tienen miniatura
-        lineas.append(f"{marca} {texto}" + (f"\0icon\x1f{muestra}" if muestra.exists() else ""))
-    hecho = subprocess.run(["fuzzel", "--dmenu", "--index", "--only-match", "--width=36", f"--lines={len(opciones)}", f"--prompt={titulo}: "],
-                           input="\n".join(lineas), capture_output=True, text=True)
-    return list(opciones)[int(hecho.stdout)] if hecho.returncode == 0 and hecho.stdout.strip().isdigit() else None
-
-
-def menu(e, momento):
-    """Devuelve lo elegido como si se hubiera escrito en la orden, o None al cancelar."""
-    # Si ya hay un menú abierto, pulsar otra vez lo cierra
-    if subprocess.run(["pkill", "-x", "fuzzel"]).returncode == 0:
-        return None
-    sufijo, puestas = de_quien(e["tema"]), [v for k, v in e.items() if k != "entrada"]
-    entrada = {"entrada": "Inicio de sesión…"} if ENTRADA.is_dir() else {}
-    palabra = preguntar("Tema", MENU | {"iconos": "Iconos de la barra…"} | entrada, puestas, momento, sufijo)
-    if palabra == "iconos":
-        palabra = preguntar("Iconos", MENU_ICONOS, puestas, momento, sufijo)
-    if palabra != "entrada":
-        return palabra and [palabra]
-    palabra = preguntar("Inicio de sesión", MENU_ENTRADA, [e["entrada"]], momento, sufijo)
-    return palabra and ["entrada", palabra]
 
 
 def poner_fondo(imagen, *transicion):
@@ -240,6 +192,22 @@ def mover_fondo(e, escena):
     return mueve
 
 
+def entender(palabras):
+    """Convierte "wifi claro" o "verano noche" en {clave: valor}. Si algo no se entiende, no cambia nada."""
+    if len(palabras) == 2 and palabras[1] in OPCIONES.get(palabras[0], ()):
+        return {palabras[0]: palabras[1]}
+    pedido = {}
+    for palabra in palabras:
+        # Una estación suelta es la del escritorio: la del inicio de sesión se pide con "entrada"
+        claves = [k for k, v in OPCIONES.items() if palabra in v and k != "entrada"]
+        if not claves:
+            sys.exit(__doc__.strip())
+        if len(claves) > 1:
+            sys.exit(f"dogos-tema: «{palabra}» vale para {' y '.join(claves)}. Di cuál: dogos-tema {claves[0]} {palabra}")
+        pedido[claves[0]] = palabra
+    return pedido
+
+
 def momento_real(e):
     if e["momento"] != "auto":
         return e["momento"]
@@ -247,30 +215,23 @@ def momento_real(e):
 
 
 def main():
-    pedido, e = sys.argv[1:], leer_eleccion()
-    orden = pedido[0] if len(pedido) == 1 and pedido[0] in ("aplicar", "colores", "energia") else None
-    if pedido == ["menu"]:
-        pedido = menu(e, momento_real(e))
-        if not pedido:
-            return
-    if pedido[:1] == ["entrada"]:  # no cambia nada del escritorio
-        if len(pedido) != 2 or pedido[1] not in OPCIONES["entrada"]:
-            sys.exit(__doc__.strip())
+    palabras, e = sys.argv[1:], leer_eleccion()
+    orden = palabras[0] if len(palabras) == 1 and palabras[0] in ("aplicar", "colores", "energia") else None
+    if palabras == ["ver"]:
+        print(json.dumps(e, ensure_ascii=False))
+        return
+    if not palabras:
+        print("\n".join(f"{a['titulo']:<26} {a['opciones'][e[k]]}" for k, a in MIOS.items() if len(a["opciones"]) > 1))
+        return
+    pedido = {} if orden else entender(palabras)
+    e |= pedido
+    if set(pedido) == {"entrada"}:  # no cambia nada del escritorio
         if not ENTRADA.is_dir():
             sys.exit("dogos-tema: falta instalar el inicio de sesión (system/sddm/instalar.sh)")
-        e["entrada"] = pedido[1]
         escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
         vestir_entrada(e)
         return
-    for palabra in [] if orden else pedido:
-        clave = next((k for k, v in OPCIONES.items() if palabra in v), None)
-        if not clave:
-            sys.exit(__doc__.strip())
-        e[clave] = palabra
     momento = momento_real(e)
-    if not pedido:
-        print(f"{e['tema']} · {e['estacion']} · {momento}{' (auto)' if e['momento'] == 'auto' else ''} · {e['fondo']} · barra {e['barra']} · wifi {e['wifi']} · sonido {e['sonido']} · inicio de sesión: {e['entrada']}")
-        return
 
     escena = f"{e['estacion']}-{momento}" + de_quien(e["tema"])
     fijo = [TEMA / f"fondos/{escena}.png", "--transition-type", "fade", "--transition-duration", "0.6", "--transition-fps", "60"]
@@ -286,7 +247,7 @@ def main():
     if orden == "colores":
         return
     escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
-    if pedido and all(any(palabra in v for v in PIEZAS.values()) for palabra in pedido):  # solo la barra: lo demás no se toca
+    if pedido and set(pedido) <= {"barra", *PIEZAS}:  # solo la barra: lo demás no se toca
         subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
         return
     vestir_programas(e["estacion"], momento)

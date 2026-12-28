@@ -1,0 +1,133 @@
+# Catálogo de ajustes de DogOS: qué se puede cambiar, con qué valores y qué orden lo aplica.
+# Lo leen el menú (dogos-ajustes, SUPER+A), dogos-tema y, más adelante, la app «DogOS Ajustes».
+# Los campos se explican en LEEME.md. El orden de aquí es el que se ve en el menú.
+
+# ---- Aspecto
+[tema]
+grupo = "Aspecto"
+titulo = "Perros"
+poner = "dogos-tema tema"
+inicial = "toby"
+opciones = { toby = "Toby", charlotte = "Charlotte", dos = "Los dos", paisaje = "Solo paisaje" }
+
+[estacion]
+grupo = "Aspecto"
+titulo = "Estación"
+poner = "dogos-tema estacion"
+inicial = "invierno"
+muestra = "theme/fondos/{}-dia.png"
+opciones = { primavera = "Primavera", verano = "Verano", otono = "Otoño", invierno = "Invierno" }
+
+[momento]
+grupo = "Aspecto"
+titulo = "Día o noche"
+poner = "dogos-tema momento"
+inicial = "auto"
+opciones = { auto = "Según la hora", dia = "Siempre de día", noche = "Siempre de noche" }
+
+[fondo]
+grupo = "Aspecto"
+titulo = "Fondo"
+poner = "dogos-tema fondo"
+inicial = "fijo"
+opciones = { fijo = "Fijo", cargador = "Animado solo con cargador", animado = "Animado siempre" }
+
+# ---- Barra. En las piezas, cada carpeta de theme/plantillas/piezas/<clave>/ es una opción
+[barra]
+grupo = "Barra"
+titulo = "Tipo"
+poner = "dogos-tema barra"
+inicial = "calle"
+opciones = { calle = "Calle", islas = "Islas", minima = "Mínima" }
+
+[wifi]
+grupo = "Barra"
+titulo = "Icono del wifi"
+poner = "dogos-tema wifi"
+inicial = "cielo"
+pieza = "wifi-3"
+opciones = { cielo = "Ondas azules", claro = "Ondas claras", arcoiris = "Ondas de colores" }
+
+[sonido]
+grupo = "Barra"
+titulo = "Icono del sonido"
+poner = "dogos-tema sonido"
+inicial = "bafle"
+pieza = "volumen-3"
+opciones = { bafle = "Bafle de madera", altavoz = "Altavoz", barras = "Barras de colores" }
+
+[bateria]
+grupo = "Barra"
+titulo = "Icono de la batería"
+poner = "dogos-tema bateria"
+inicial = "chuleta"
+pieza = "bateria-4"
+opciones = { chuleta = "Chuleta" }
+
+[campana]
+grupo = "Barra"
+titulo = "Icono de los avisos"
+poner = "dogos-tema campana"
+inicial = "clasica"
+pieza = "campana-avisos"
+opciones = { clasica = "Campana" }
+
+[clima]
+grupo = "Barra"
+titulo = "Iconos del clima"
+poner = "dogos-tema clima"
+inicial = "clasico"
+pieza = "cielo-sol-nube"
+opciones = { clasico = "Sol y nubes" }
+
+[musica]
+grupo = "Barra"
+titulo = "Icono de la música"
+poner = "dogos-tema musica"
+inicial = "nota"
+pieza = "musica"
+opciones = { nota = "Nota" }
+
+[menu]
+grupo = "Barra"
+titulo = "Icono del menú"
+poner = "dogos-tema menu"
+inicial = "huella"
+pieza = "huella"
+opciones = { huella = "Huella" }
+
+[cable]
+grupo = "Barra"
+titulo = "Icono de la red por cable"
+poner = "dogos-tema cable"
+inicial = "conector"
+pieza = "cable"
+opciones = { conector = "Conector" }
+
+# ---- Sesión
+[entrada]
+grupo = "Sesión"
+titulo = "Inicio de sesión"
+poner = "dogos-tema entrada"
+inicial = "igual"
+necesita = "/var/lib/dogos"
+muestra = "theme/fondos/{}-dia.png"
+opciones = { igual = "Igual que el escritorio", primavera = "Primavera", verano = "Verano", otono = "Otoño", invierno = "Invierno" }
+
+[bloqueo_cargador]
+grupo = "Sesión"
+titulo = "Bloqueo con cargador"
+poner = "dogos-bloqueo tiempo cargador"
+opciones = { 3 = "3 min", 5 = "5 min", 10 = "10 min", 15 = "15 min", 30 = "30 min", 60 = "1 hora", 0 = "Nunca" }
+
+[bloqueo_bateria]
+grupo = "Sesión"
+titulo = "Bloqueo con batería"
+poner = "dogos-bloqueo tiempo bateria"
+opciones = { 2 = "2 min", 3 = "3 min", 5 = "5 min", 10 = "10 min", 15 = "15 min", 30 = "30 min", 0 = "Nunca" }
+
+# ---- Clima
+[ciudad]
+grupo = "Clima"
+titulo = "Ciudad"
+elegir = "dogos-weather elegir"

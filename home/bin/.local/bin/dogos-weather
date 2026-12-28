@@ -2,6 +2,7 @@
 # Clima para Waybar, con datos de Open-Meteo (sin clave).
 #   dogos-weather          imprime el JSON que lee Waybar
 #   dogos-weather elegir   abre un menú para cambiar de ciudad
+#   dogos-weather ver      la ciudad puesta, en JSON, para dogos-ajustes
 set -euo pipefail
 
 lista="${XDG_CONFIG_HOME:-$HOME/.config}/dogos/ciudades.tsv"
@@ -104,5 +105,8 @@ elegir() {
 case "${1:-}" in
     "")     mostrar ;;
     elegir) elegir ;;
-    *)      echo "Uso: dogos-weather [elegir]" >&2; exit 2 ;;
+    ver)
+        if [[ -s $estado ]]; then ciudad=$(cut -f1 "$estado"); else ciudad="Automática ($(ciudad_del_sistema | cut -f1))"; fi
+        jq -nc --arg ciudad "$ciudad" '{$ciudad}' ;;
+    *)      echo "Uso: dogos-weather [elegir|ver]" >&2; exit 2 ;;
 esac

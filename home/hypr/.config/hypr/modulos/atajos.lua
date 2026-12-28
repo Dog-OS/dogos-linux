@@ -19,6 +19,7 @@ hl.bind(mod .. " + D", hl.dsp.exec_cmd("fuzzel --launch-prefix='uwsm app --'"))
 -- Menús propios. Ruta completa: la sesión no tiene ~/.local/bin en su PATH.
 hl.bind(mod .. " + Tab",   hl.dsp.exec_cmd("$HOME/.local/bin/dogos-windows"))  -- ventanas
 hl.bind(mod .. " + space", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-teclado"))  -- idioma del teclado
+hl.bind(mod .. " + A", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-ajustes"))      -- ajustes de DogOS
 hl.bind(mod .. " + N",         hl.dsp.exec_cmd("$HOME/.local/bin/dogos-avisos panel"))     -- notificaciones
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-avisos silencio"))  -- no molestar
 

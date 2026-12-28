@@ -4,6 +4,7 @@
 #   dogos-bloqueo tiempo               enseña los minutos sin uso
 #   dogos-bloqueo tiempo cargador 15   los cambia: enchufado (0 = nunca)
 #   dogos-bloqueo tiempo bateria 5     los cambia: con batería
+#   dogos-bloqueo ver                  lo mismo en JSON, para dogos-ajustes
 # hypridle usa además "preparar" (al arrancar) y "inactivo SEGUNDOS" (al cumplirse un tiempo).
 set -euo pipefail
 
@@ -40,6 +41,7 @@ minutos() { if (( $1 )); then echo "$1 min"; else echo "nunca"; fi; }
 case ${1-} in
     "") bloquear ;;
     preparar) preparar ;;
+    ver) printf '{"bloqueo_cargador": "%d", "bloqueo_bateria": "%d"}\n' "$cargador" "$bateria" ;;
     inactivo)
         # Se compara con ">=" por si se desenchufa después de cumplirse el tiempo más corto
         limite=$bateria; [[ $("$(dirname "$(readlink -f "$0")")/dogos-energia") == cargador ]] && limite=$cargador
@@ -52,8 +54,8 @@ case ${1-} in
             preparar
             systemctl --user try-restart hypridle
         elif [[ $# -ne 1 ]]; then
-            sed -n '2,6s/^# \?//p' "$0" >&2; exit 1
+            sed -n '2,7s/^# \?//p' "$0" >&2; exit 1
         fi
         echo "Con cargador: $(minutos "$cargador") · con batería: $(minutos "$bateria")" ;;
-    *) sed -n '2,6s/^# \?//p' "$0" >&2; exit 1 ;;
+    *) sed -n '2,7s/^# \?//p' "$0" >&2; exit 1 ;;
 esac

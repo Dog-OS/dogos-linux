@@ -29,6 +29,10 @@ este tamaño hay que dibujar pensando en 20x15.
 |---|---|---|
 | Wifi | `wifi-1`, `wifi-2`, `wifi-3`, `wifi-no` | señal menor de 35 %, de 35 a 59 %, 60 % o más, sin red |
 | Sonido | `volumen-0` a `volumen-5`, `volumen-no` | 0 %, hasta 20, 40, 60, 80 %, más de 80 %, en silencio |
+| Batería | `bateria-0` a `bateria-5`, y cada uno con `-carga` | hasta 8, 20, 45, 65, 85 y 100 %; `-carga`, enchufada |
+| Campana | `campana`, `campana-avisos`, `campana-callada` | sin avisos, con avisos, no molestar |
+| Clima | `cielo-` y `sol`, `luna`, `sol-nube`, `luna-nube`, `nube`, `niebla`, `lluvia`, `nieve`, `tormenta` | el tiempo que hace |
+| Menú, música, cable | `huella`, `musica`, `cable` | siempre el mismo |
 
 ## Consejos
 - Fondo transparente. La barra siempre es oscura: el dibujo tiene que leerse sobre los ocho fondos de `theme/temas/`.
@@ -37,10 +41,10 @@ este tamaño hay que dibujar pensando en 20x15.
 - Míralo a tamaño real antes de darlo por bueno, no solo ampliado.
 
 ## Dónde van
-Cada opción es una carpeta: `theme/plantillas/piezas/wifi/<nombre>/`. Con eso ya aparece en `dogos-tema`:
+Cada opción es una carpeta: `theme/plantillas/piezas/<pieza>/<nombre>/`. Con eso ya aparece en `SUPER+A`.
 ```bash
-dogos-tema bafle      # sonido: un bafle de madera
-dogos-tema claro      # wifi: ondas del color del texto
+dogos-ajustes lista           # todas las piezas y sus opciones
+dogos-ajustes sonido bafle    # poner una
 ```
 Los archivos son SVG y los escribe `node theme/barra/dibujar.js`, que coloca cada celda para que la pantalla la
 enseñe nítida. Por ahora un PNG propio no se puede añadir directamente: lo hará la app «DogOS Ajustes».

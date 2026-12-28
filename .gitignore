@@ -5,3 +5,5 @@ secrets/
 # Ajustes propios de cada equipo: Hyprland y ZSH
 home/hypr/.config/hypr/local.lua
 home/zsh/.config/zsh/local.zsh
+# Copias que hace Python
+__pycache__/

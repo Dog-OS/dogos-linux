@@ -60,18 +60,18 @@ tooltip label { color: @texto; padding: 4px 8px; }
 
 /* ---- Batería: hueso con carne de 32x24 y el número a 8 px */
 #battery { background-size: 32px 24px; background-position: 0 4px; padding-left: 40px; min-width: 24px; }
-#battery.critical { background-image: url("../../.local/state/dogos/barra/carne-0.svg"); }
-#battery.charging.critical { background-image: url("../../.local/state/dogos/barra/carne-0-carga.svg"); }
-#battery.warning { background-image: url("../../.local/state/dogos/barra/carne-1.svg"); }
-#battery.charging.warning { background-image: url("../../.local/state/dogos/barra/carne-1-carga.svg"); }
-#battery.n2 { background-image: url("../../.local/state/dogos/barra/carne-2.svg"); }
-#battery.charging.n2 { background-image: url("../../.local/state/dogos/barra/carne-2-carga.svg"); }
-#battery.n3 { background-image: url("../../.local/state/dogos/barra/carne-3.svg"); }
-#battery.charging.n3 { background-image: url("../../.local/state/dogos/barra/carne-3-carga.svg"); }
-#battery.n4 { background-image: url("../../.local/state/dogos/barra/carne-4.svg"); }
-#battery.charging.n4 { background-image: url("../../.local/state/dogos/barra/carne-4-carga.svg"); }
-#battery.n5 { background-image: url("../../.local/state/dogos/barra/carne-5.svg"); }
-#battery.charging.n5 { background-image: url("../../.local/state/dogos/barra/carne-5-carga.svg"); }
+#battery.critical { background-image: url("../../.local/state/dogos/barra/bateria-0.svg"); }
+#battery.charging.critical { background-image: url("../../.local/state/dogos/barra/bateria-0-carga.svg"); }
+#battery.warning { background-image: url("../../.local/state/dogos/barra/bateria-1.svg"); }
+#battery.charging.warning { background-image: url("../../.local/state/dogos/barra/bateria-1-carga.svg"); }
+#battery.n2 { background-image: url("../../.local/state/dogos/barra/bateria-2.svg"); }
+#battery.charging.n2 { background-image: url("../../.local/state/dogos/barra/bateria-2-carga.svg"); }
+#battery.n3 { background-image: url("../../.local/state/dogos/barra/bateria-3.svg"); }
+#battery.charging.n3 { background-image: url("../../.local/state/dogos/barra/bateria-3-carga.svg"); }
+#battery.n4 { background-image: url("../../.local/state/dogos/barra/bateria-4.svg"); }
+#battery.charging.n4 { background-image: url("../../.local/state/dogos/barra/bateria-4-carga.svg"); }
+#battery.n5 { background-image: url("../../.local/state/dogos/barra/bateria-5.svg"); }
+#battery.charging.n5 { background-image: url("../../.local/state/dogos/barra/bateria-5-carga.svg"); }
 #battery.warning:not(.charging) { color: @acento; }
 #battery.critical:not(.charging) { color: @alerta; }
 
