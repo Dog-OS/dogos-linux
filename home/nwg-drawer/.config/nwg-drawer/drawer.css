@@ -1,7 +1,7 @@
-/* DogOS · menú de apps por categorías. Los colores los genera dogos-tema. */
+/* DogOS · menú de apps por categorías. Los colores y la letra los genera dogos-tema. */
 @import url("../../.local/state/dogos/colores.css");
 
-* { font-family: "Noto Sans Mono"; border-radius: 0; }
+* { border-radius: 0; }
 
 window { background-color: alpha(@fondo, 0.96); color: @texto; }
 

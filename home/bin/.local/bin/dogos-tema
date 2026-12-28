@@ -9,6 +9,7 @@ Uso: dogos-tema CLAVE VALOR     cambia una cosa, por ejemplo: dogos-tema wifi cl
 Las claves y sus valores están en ajustes/catalogo.toml ("dogos-ajustes lista" los enseña). Algunos:
   tema      toby, charlotte, dos (los dos perros) o paisaje (solo naturaleza)
   momento   auto es de día de 7 a 19 y de noche el resto, según la hora real
+  letra     la de todo el escritorio, menos los dibujos de píxeles y las terminales
   fondo     cargador es animado solo con el cargador puesto; con batería, fijo
   entrada   el inicio de sesión: una estación, o igual que el escritorio
 systemd usa además: "aplicar" (al entrar, a las 7 y a las 19), "colores" (antes de la barra)
@@ -45,6 +46,7 @@ OPCIONES = {k: tuple(a["opciones"]) for k, a in MIOS.items()}
 INICIAL = {k: a["inicial"] for k, a in MIOS.items()}
 # Dibujos de la barra con varias versiones, y cuál de sus archivos sirve de muestra en los menús
 PIEZAS = {k: a["pieza"] for k, a in MIOS.items() if "pieza" in a}
+FAMILIAS = MIOS["letra"]["familias"]  # de cada letra, su nombre para el sistema y su tamaño en la barra
 
 
 def leer_eleccion():
@@ -91,7 +93,11 @@ def generar(e, momento):
     carpetas |= {base / "piezas" / p / e[p]: "barra/" for p in PIEZAS}
     archivos = [(destino + p.name, p) for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()]
     archivos += [(f"muestras/{p}/{o}.svg", base / "piezas" / p / o / f"{dibujo}.svg") for p, dibujo in PIEZAS.items() for o in OPCIONES[p]]
-    hechas = {nombre: re.sub("@([a-z#][^@\\s;]*)@", lambda m: color(m[1], paleta), p.read_text()) for nombre, p in archivos}
+    letra, tamano = FAMILIAS[e["letra"]]
+
+    def valor(hueco):
+        return {"letra": letra, "tamano": str(tamano)}.get(hueco[1]) or color(hueco[1], paleta)
+    hechas = {nombre: re.sub("@([a-z#][^@\\s;]*)@", valor, p.read_text()) for nombre, p in archivos}
     for nombre in [n for n in hechas if re.search("/(caseta-)?(toby|charlotte)", n)]:
         texto = hechas.pop(nombre)
         for sitio, quien in zip(("impar", "par"), VECINOS[tema]):
@@ -108,17 +114,18 @@ def vestir_bloqueo(escena):
     nuevo.replace(ESTADO / "bloqueo.png")
 
 
-def vestir_programas(estacion, momento):
-    """Pone los colores a los programas GTK, KDE y de Hyprland, también a los que están abiertos."""
+def vestir_programas(e, momento):
+    """Pone los colores y la letra a los programas GTK, KDE y de Hyprland, también a los que están abiertos."""
     hechos, datos = ESTADO / "programas", Path.home() / ".local/share"
     # GTK solo relee un tema si cambia de nombre: por eso cada estación y momento tiene el suyo
-    nombre = f"dogos-{estacion}-{momento}"
+    nombre = f"dogos-{e['estacion']}-{momento}"
     for v in ("3.0", "4.0"):
         for archivo in ("gtk.css", "gtk-dark.css"):  # GTK4 pide el segundo en modo oscuro
             escribir(datos / f"themes/{nombre}/gtk-{v}/{archivo}", (hechos / f"gtk-{v}.css").read_text())
-    for clave, valor in {"color-scheme": "prefer-dark", "gtk-theme": nombre}.items():
+    for clave, valor in {"color-scheme": "prefer-dark", "gtk-theme": nombre, "font-name": f"{FAMILIAS[e['letra']][0]} 11"}.items():
         subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", clave, valor], check=False)
     escribir(datos / "color-schemes/DogOS.colors", (hechos / "kde.colors").read_text())
+    escribir(Path.home() / ".config/qt6ct/qt6ct.conf", (hechos / "qt6ct.conf").read_text())
     # En kdeglobals escriben también los programas: solo se añade lo que falta
     kde = Path.home() / ".config/kdeglobals"
     puesto = kde.read_text() if kde.exists() else ""
@@ -134,7 +141,7 @@ def vestir_entrada(e):
     estacion = e["estacion"] if e["entrada"] == "igual" else e["entrada"]
     # "nadie" y no vacío: con un valor vacío SDDM se queda con el de theme.conf
     perros = "nadie" if e["tema"] == "paisaje" else e["tema"]
-    escribir(ENTRADA / "sddm.conf", f"[General]\nestacion={estacion}\nperros={perros}\nmomento={e['momento']}\n")
+    escribir(ENTRADA / "sddm.conf", f"[General]\nestacion={estacion}\nperros={perros}\nmomento={e['momento']}\nletra={FAMILIAS[e['letra']][0]}\n")
     cursor = Path.home() / ".local/share/icons/dogos/cursors"
     if cursor.is_dir():
         subprocess.run(["cp", "-a", "--remove-destination", f"{cursor}/.", str(ENTRADA / "cursors")], check=False)
@@ -250,12 +257,15 @@ def main():
     if pedido and set(pedido) <= {"barra", *PIEZAS}:  # solo la barra: lo demás no se toca
         subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
         return
-    vestir_programas(e["estacion"], momento)
+    vestir_programas(e, momento)
     if cambio:
         subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL, check=False)
         subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
         subprocess.run(["systemctl", "--user", "try-reload-or-restart", "mako"], check=False)
         subprocess.run(["pkill", "-USR1", "-x", "kitty"], check=False)  # foot se repinta desde dogos.zsh
+    if set(pedido) == {"letra"}:  # el paisaje es el mismo
+        vestir_entrada(e)
+        return
 
     subprocess.run(["systemctl", "--user", "start", "dogos-fondo"], check=True)
     for _ in range(50):  # el servicio del fondo tarda un instante en responder

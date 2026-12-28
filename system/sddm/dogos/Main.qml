@@ -16,6 +16,7 @@ Rectangle {
     }
     readonly property var tono: Datos.colores[estacion][momento]
     readonly property color discreto: Qt.tint(tono.apagado, Qt.alpha(tono.texto, 0.4))
+    readonly property string letra: config.letra || "Noto Sans"  // la del escritorio; la hora es dibujo y va siempre en píxeles
     property date ahora: new Date()
 
     // ---- Medidas: todo está pensado a 1920x1080 y se amplía entero en otras pantallas
@@ -132,17 +133,18 @@ Rectangle {
         scale: raiz.zoom
         visible: primaryScreen
 
-        Rotulo {
-            id: hora
-            centrado: true
+        Text {
+            x: Math.round((parent.width - width + 12) / 2)  // cada cifra lleva una celda de aire a su derecha
             y: 24
             text: Qt.formatTime(raiz.ahora, "HH:mm")
-            celda: 12
-            halo: false
+            font { family: jersey.name; pixelSize: 224; kerning: false }  // celdas de 12 píxeles justos
+            renderType: raiz.trazo
+            color: raiz.tono.texto
         }
         Rotulo {
             centrado: true
             y: 222
+            tamano: 32
             text: Qt.locale("es_ES").toString(raiz.ahora, "dddd d 'de' MMMM")
             color: raiz.tono.acento
         }
@@ -152,7 +154,7 @@ Rectangle {
             centrado: true
             y: 274
             text: (usuarios.count > 1 ? "‹  " : "") + (usuarios.count ? usuarios.objectAt(raiz.usuario).visible : "") + (usuarios.count > 1 ? "  ›" : "")
-            celda: 3
+            tamano: 40
             MouseArea {
                 anchors.fill: parent
                 enabled: usuarios.count > 1
@@ -175,7 +177,7 @@ Rectangle {
 
             Rotulo {
                 centrado: true
-                y: 14
+                y: Math.round((parent.height - height) / 2)
                 halo: false
                 visible: !clave.text || raiz.estado === "mirando"
                 text: raiz.estado === "fallo" ? "Esa no es" : raiz.estado === "mirando" ? "Un momento…" : "Contraseña"
@@ -222,7 +224,7 @@ Rectangle {
             Rotulo {
                 id: textoAviso
                 centrado: true
-                y: 2
+                y: Math.round((parent.height - height) / 2)
                 halo: false
                 text: raiz.aviso || (keyboard.capsLock ? "Mayúsculas activadas" : "")
                 color: raiz.tono.alerta
@@ -269,46 +271,17 @@ Rectangle {
         }
     }
 
-    // Texto de Jersey 10 en celdas enteras, con un filo del color del fondo: se lee igual sobre flores, nieve u hojas.
-    // 56 píxeles de letra son celdas de 3 justas, y Qt redondea lo demás (con celdas de 2 pedía 37,33 y daba 37: bordes
-    // grises). Por eso lo que no es múltiplo de 3 se dibuja al triple y se reduce a un tercio.
-    // Cada letra lleva una celda de aire a su derecha: sin descontarla, lo centrado quedaba corrido
-    component Rotulo: Item {
-        id: rotulo
-        property string text
-        property int celda: 2
-        property color color: raiz.tono.texto
+    // Texto con un filo del color del fondo: se lee igual sobre flores, nieve u hojas
+    component Rotulo: Text {
+        property int tamano: 26
         property bool halo: true
         property bool centrado: false
-        width: Math.round(cara.implicitWidth * cara.scale) - celda
-        height: Math.round(cara.implicitHeight * cara.scale)
         x: centrado && parent ? Math.round((parent.width - width) / 2) : 0
-
-        Repeater {
-            model: rotulo.halo ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : []
-            Capa {
-                required property var modelData
-                text: rotulo.text
-                celda: rotulo.celda
-                x: modelData[0] * celda
-                y: modelData[1] * celda
-                color: raiz.tono.fondo
-            }
-        }
-        Capa {
-            id: cara
-            text: rotulo.text
-            celda: rotulo.celda
-            color: rotulo.color
-        }
-    }
-    component Capa: Text {
-        property int celda
-        readonly property int veces: celda % 3 ? 3 : 1
-        font { family: jersey.name; pixelSize: celda * veces * 56 / 3; kerning: false }  // el interletraje de la fuente no va en celdas
+        font { family: raiz.letra; pixelSize: tamano; weight: Font.Medium }
+        color: raiz.tono.texto
         renderType: raiz.trazo
-        transformOrigin: Item.TopLeft
-        scale: 1 / veces
+        style: halo ? Text.Outline : Text.Normal
+        styleColor: raiz.tono.fondo
     }
 
     // Texto que se puede pulsar; `vale` dice si hay algo que cambiar

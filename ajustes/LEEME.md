@@ -19,6 +19,7 @@ catalogo.toml          qué se puede cambiar
 | `muestra` | imagen de cada opción; `{}` es el valor |
 | `pieza` | es un icono de la barra; dice cuál de sus archivos sirve de muestra |
 | `elegir` | en vez de `poner` y `opciones`: una orden con su propio menú |
+| `familias` | solo en `letra`: cómo se llama cada una para el sistema (`fc-list : family`) y su tamaño en la barra |
 | `necesita` | solo aparece si existe esa carpeta |
 
 Con una sola opción no sale en el menú: no hay nada que elegir.
@@ -26,6 +27,12 @@ Con una sola opción no sale en el menú: no hay nada que elegir.
 ## Añadir una opción de icono
 Crea una carpeta con los dibujos: `theme/plantillas/piezas/bateria/pila/`. Ya aparece. Para darle un nombre bonito,
 añádelo a `opciones` en el catálogo. Tamaños y archivos: `theme/barra/MEDIDAS.md`.
+
+## Añadir una letra
+Instala la fuente y apúntala en `opciones` y `familias` del ajuste `letra`. En la barra, «mié 28/12/26» tiene que caber en
+112 píxeles: con las letras anchas, 15 en vez de 16. Si el nombre está mal, el sistema pone otra sin avisar. Llega a la barra, los menús, los avisos, los
+paneles, las ventanas y los programas. No cambia dos cosas: los dibujos de píxeles (el número de las casetas, la hora
+del bloqueo y la temperatura grande usan Jersey 10) y las terminales, que necesitan una letra de ancho fijo.
 
 ## Añadir un ajuste nuevo
 1. El programa que lo aplica acepta el valor como última palabra.

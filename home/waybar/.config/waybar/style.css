@@ -1,10 +1,9 @@
-/* DogOS · Waybar. Colores, dibujos y tipo de barra los genera dogos-tema en ~/.local/state/dogos/
+/* DogOS · Waybar. Colores, letra, dibujos y tipo de barra los genera dogos-tema en ~/.local/state/dogos/
    Todo mide múltiplos de 4 px: a escala 1,25 son píxeles enteros y los dibujos salen nítidos. */
 @import url("../../.local/state/dogos/colores.css");
 
 * {
-  font-family: "Jersey 10", "Noto Sans Mono", "Symbols Nerd Font";
-  font-size: 17px;
+  font-feature-settings: "tnum";  /* cifras del mismo ancho: nada se mueve al cambiar la hora */
   border: none;
   border-radius: 0;
   min-height: 0;
@@ -14,9 +13,8 @@
 
 window#waybar { background: @fondo; color: @texto; }
 tooltip { background: @fondo; border: 2px solid @superficie; border-radius: 8px; }
-/* La letra de píxeles es para cifras cortas: las frases van en Noto Sans, a un tamaño que se lea de lejos */
 tooltip * { text-shadow: none; }
-tooltip label { color: @texto; padding: 8px 12px; font-family: "Noto Sans"; font-weight: 500; font-size: 18px; }
+tooltip label { color: @texto; padding: 8px 12px; font-size: 1.125em; }
 
 /* Los dibujos van de fondo, arriba a la izquierda de su hueco */
 #custom-menu, #network, #pulseaudio, #battery, #custom-clima, #custom-avisos, #mpris, #workspaces button {
@@ -27,7 +25,8 @@ tooltip label { color: @texto; padding: 8px 12px; font-family: "Noto Sans"; font
 /* ---- Casetas: con luz si hay ventanas, apagada si no, y un perro en la actual.
    dogos-tema decide quién vive en los escritorios impares y quién en los pares */
 #workspaces button { min-width: 32px; min-height: 32px; margin: 0 4px; background-size: 32px 32px; color: @fondo; transition: none; box-shadow: none; text-shadow: none; }
-#workspaces button label { font-size: 16px; padding-top: 9px; }
+/* El número es parte del dibujo: letra de píxeles, y a 14,93 cada celda suya es un píxel de la pantalla */
+#workspaces button label { font-family: "Jersey 10"; font-size: 14.93px; font-weight: 400; font-feature-settings: "kern"; padding-top: 16px; }
 #workspaces button { background-image: url("../../.local/state/dogos/barra/caseta-luz.svg"); }
 #workspaces button.empty { background-image: url("../../.local/state/dogos/barra/caseta-vacia.svg"); color: @apagado; }
 #workspaces button.urgent { background-image: url("../../.local/state/dogos/barra/caseta-aviso.svg"); }
@@ -61,7 +60,7 @@ tooltip label { color: @texto; padding: 8px 12px; font-family: "Noto Sans"; font
 #pulseaudio.muted { background-image: url("../../.local/state/dogos/barra/volumen-no.svg"); }
 
 /* ---- Batería: hueso con carne de 32x24 y el número a 8 px */
-#battery { background-size: 32px 24px; background-position: 0 4px; padding-left: 40px; min-width: 24px; }
+#battery { background-size: 32px 24px; background-position: 0 4px; padding-left: 40px; min-width: 44px; }
 #battery.critical { background-image: url("../../.local/state/dogos/barra/bateria-0.svg"); }
 #battery.charging.critical { background-image: url("../../.local/state/dogos/barra/bateria-0-carga.svg"); }
 #battery.warning { background-image: url("../../.local/state/dogos/barra/bateria-1.svg"); }
@@ -77,11 +76,11 @@ tooltip label { color: @texto; padding: 8px 12px; font-family: "Noto Sans"; font
 #battery.warning:not(.charging) { color: @acento; }
 #battery.critical:not(.charging) { color: @alerta; }
 
-/* ---- Reloj y cielo. Con anchos fijos la hora no se mueve al cambiar de 11:11 a 20:00 */
-/* Cifras del mismo ancho: la hora no se mueve. El relleno la sube a la línea de los demás textos */
-#clock { font-size: 22px; min-width: 40px; padding-bottom: 4px; font-feature-settings: "tnum"; }
-#clock.fecha { min-width: 0; }
-#custom-clima { background-size: 24px 24px; background-position: 0 4px; padding-left: 32px; min-width: 24px; }
+/* ---- Reloj y cielo. Los anchos valen para todas las letras del catálogo y son múltiplos de 4: si no,
+   lo que va a su izquierda caería entre dos píxeles y saldría borroso */
+#clock { min-width: 48px; font-weight: 700; }
+#clock.fecha { min-width: 112px; font-weight: 500; }
+#custom-clima { background-size: 24px 24px; background-position: 0 4px; padding-left: 32px; min-width: 36px; }
 #custom-clima.sin-datos { color: @apagado; }
 #custom-clima.sol { background-image: url("../../.local/state/dogos/barra/cielo-sol.svg"); }
 #custom-clima.luna { background-image: url("../../.local/state/dogos/barra/cielo-luna.svg"); }
@@ -92,13 +91,13 @@ tooltip label { color: @texto; padding: 8px 12px; font-family: "Noto Sans"; font
 #custom-clima.lluvia { background-image: url("../../.local/state/dogos/barra/cielo-lluvia.svg"); }
 #custom-clima.nieve { background-image: url("../../.local/state/dogos/barra/cielo-nieve.svg"); }
 #custom-clima.tormenta { background-image: url("../../.local/state/dogos/barra/cielo-tormenta.svg"); }
-#custom-teclado { min-width: 16px; }
+#custom-teclado { min-width: 24px; }
 
 /* ---- Avisos */
 #custom-avisos { min-width: 24px; background-size: 24px 24px; background-position: 0 4px; background-image: url("../../.local/state/dogos/barra/campana.svg"); }
 #custom-avisos.avisos { background-image: url("../../.local/state/dogos/barra/campana-avisos.svg"); }
 #custom-avisos.callada { background-image: url("../../.local/state/dogos/barra/campana-callada.svg"); }
-#custom-avisos.numero { padding-left: 28px; min-width: 8px; }
+#custom-avisos.numero { padding-left: 28px; min-width: 20px; }
 #mpris { background-image: url("../../.local/state/dogos/barra/musica.svg"); background-size: 24px 24px; background-position: 0 4px; padding-left: 24px; min-width: 0; color: @apagado; }
 #window { color: @apagado; }
 

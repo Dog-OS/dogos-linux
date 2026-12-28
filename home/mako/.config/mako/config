@@ -1,14 +1,13 @@
-# Notificaciones de DogOS. Aquí va cómo se comportan; los colores los pone dogos-tema.
+# Notificaciones de DogOS. Aquí va cómo se comportan; los colores y la letra los pone dogos-tema.
 include=~/.local/state/dogos/mako.ini
 
 # ---- Caja con borde, bajo la barra y a la derecha
 # Medidas en múltiplos de 4: a escala 1,25 dan píxeles enteros. El borde, 5 en pantalla, mide
-# lo mismo que un píxel del paisaje. Con 18.5 cada línea de texto ocupa 20 justos.
-font=Jersey 10 18.5px
+# lo mismo que un píxel del paisaje.
 anchor=top-right
 outer-margin=8
 margin=0,0,8,0
-width=360
+width=400
 height=240
 padding=12
 border-size=4
@@ -47,7 +46,7 @@ format=y %h más
 anchor=bottom-center
 layer=overlay
 outer-margin=0,0,56,0
-width=168
+width=200
 icon-location=top
 max-icon-size=128
 default-timeout=1500

@@ -34,8 +34,8 @@ if [[ ${1:-} == barra ]]; then
 fi
 
 elegido=$(for i in "${!lista[@]}"; do
-        marca=" "; [[ $i == "$activo" ]] && marca="●"
-        printf '%s %-3s %s\n' "$marca" "${lista[i]}" "$(nombre "${lista[i]}")"
+        marca="○"; [[ $i == "$activo" ]] && marca="●"
+        printf '%s %s\n' "$marca" "$(nombre "${lista[i]}")"
     done | fuzzel --dmenu --index --only-match --minimal-lines --width=34 \
         --select-index="$activo" --prompt="$cual: ") || exit 0
 

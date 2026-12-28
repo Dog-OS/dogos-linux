@@ -1,8 +1,8 @@
 -- Aspecto ligero para una GPU integrada: sin blur ni sombras, y con movimiento corto.
--- Los colores los genera dogos-tema; si aún no existen, se usan estos grises.
+-- Los colores y la letra los genera dogos-tema; si aún no existen, se usan estos grises.
 local hay, c = pcall(dofile, os.getenv("HOME") .. "/.local/state/dogos/hypr.lua")
 if not hay then
-    c = { fondo = "1a1a1a", texto = "eeeeee", apagado = "777777", acento = "dddddd",
+    c = { letra = "Noto Sans", fondo = "1a1a1a", texto = "eeeeee", apagado = "777777", acento = "dddddd",
           grupo = "aaaaaa", grupo_medio = "666666", grupo_bajo = "444444" }
 end
 local function color(papel) return "rgba(" .. c[papel] .. "ff)" end  -- formato RRGGBBAA
@@ -51,7 +51,7 @@ hl.config({
             border_inactive = color("grupo_medio"),
         },
         groupbar = {
-            font_family      = "Noto Sans Mono",
+            font_family      = c.letra,
             font_size        = 13,
             height           = 24,
             gradients        = true,  -- fondo de color detrás del título

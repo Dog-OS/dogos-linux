@@ -1,8 +1,12 @@
-/* Barra "calle". Espacios: 12 al borde, 16 entre elementos, 24 entre grupos */
+/* Barra "calle". Espacios: 12 al borde, 16 entre elementos, 24 entre grupos. Detrás de un texto, menos: su hueco
+   tiene sitio para el más largo */
 #custom-menu { margin: 0 16px 0 12px; }
 #mpris, #privacy, #tray { margin-right: 24px; }
 #custom-avisos { margin-right: 16px; }
-#clock { margin-right: 12px; }
-#clock.fecha { margin-right: 24px; }
-#custom-clima, #network, #pulseaudio, #custom-teclado { margin-right: 16px; }
-#battery { margin-right: 12px; }
+#custom-avisos.numero { margin-right: 8px; }
+#clock { margin-right: 8px; }
+#clock.fecha { margin-right: 12px; }
+#network, #pulseaudio { margin-right: 16px; }
+#custom-clima { margin-right: 8px; }
+#custom-teclado { margin-right: 12px; }
+#battery { margin-right: 4px; }

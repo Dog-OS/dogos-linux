@@ -16,12 +16,12 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, Gtk, GtkLayerShell  # noqa: E402
 
-# Los mismos colores que la barra; los genera dogos-tema.
+# Los mismos colores y letra que la barra; los genera dogos-tema.
 COLORES = Path.home() / ".local/state/dogos/colores.css"
 CSS = COLORES.read_bytes() + b"""
 window { background-color: alpha(@acento, 0.30); border: 3px dashed @acento; border-radius: 10px; }
 label  { background-color: @fondo; color: @acento; padding: 8px 16px;
-         font-family: "Noto Sans Mono"; font-size: 15px; font-weight: bold; }
+         font-size: 16px; font-weight: bold; }
 """
 
 x, y, ancho, alto = map(int, sys.argv[1:5])

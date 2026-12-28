@@ -22,11 +22,13 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+from dibujo import hoja, icono  # noqa: E402
 from panel import Panel, unico  # noqa: E402
 
 NOTAS = Path(os.environ["XDG_RUNTIME_DIR"]) / "dogos-avisos.json"
+PERRO = Path(os.environ["XDG_RUNTIME_DIR"]) / "dogos-perro.svg"  # el dormido, ampliado sin emborronarlo
 MODO = "no-molestar"
-ANCHO = 368  # del contenido del panel, en píxeles lógicos
+ANCHO = 432  # del contenido del panel, en píxeles lógicos
 
 
 def makoctl(*orden):
@@ -95,7 +97,8 @@ def panel():
     # deja dibujada la que está en la otra capa
     for a in json.loads(makoctl("list", "-j") or "[]"):
         makoctl("dismiss", "-n", str(a["id"]))
-    p = Panel("dogos-avisos", CSS.replace("ANCHO", str(ANCHO)))
+    PERRO.write_text(hoja(80, 60, [icono("impar-duerme", 0, 0)]))
+    p = Panel("dogos-avisos", CSS.replace("ANCHO", str(ANCHO)).replace("PERRO", str(PERRO)))
     Gtk, texto = p.Gtk, p.texto
 
     def boton(contenido, clase, accion):
@@ -159,23 +162,24 @@ def silencio():
 
 
 CSS = """
-* { font-family: "Jersey 10"; font-size: 18.5px; }
+* { font-size: 18px; }
 #panel { min-width: ANCHOpx; }
-.titulo { font-size: 22px; }
-button { padding: 0 8px; border-radius: 4px; }
+.titulo, label.normal, label.low, label.critical { font-weight: 700; }
+button { min-height: 28px; padding: 0 12px; border-radius: 4px; }
 button.normal { background: @superficie; }
 button.activo { background: @acento; }
 button.activo label { color: @fondo; }
 button:hover { background: @apagado; }
 button:hover label { color: @fondo; }
-button.quitar { padding: 0 6px; }
+button.quitar { min-width: 28px; padding: 0; }
 button.quitar label { color: @apagado; }
 button.quitar:hover label { color: @fondo; }
 .ficha { background: alpha(@superficie, 0.45); border-radius: 4px; padding: 8px; }
 label.normal { color: @acento; }
 label.low, #hora { color: @apagado; }
+#hora { font-size: 16px; }
 label.critical { color: @alerta; }
-#perro { min-width: 32px; min-height: 24px; background: url("ESTADO/barra/impar-duerme.svg") no-repeat; background-size: 32px 24px; }
+#perro { min-width: 80px; min-height: 60px; background: url("PERRO") no-repeat; }
 scrollbar { min-width: 8px; background: transparent; }
 scrollbar slider { min-width: 4px; background: @apagado; border-radius: 4px; }
 """

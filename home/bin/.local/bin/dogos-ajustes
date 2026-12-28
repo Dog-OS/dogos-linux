@@ -68,8 +68,7 @@ def menu():
     while True:  # tras cada cambio vuelve a la lista, para seguir; Esc sale
         # Con una sola opción no hay nada que elegir
         ajustes = [a for a in leer().values() if "elegir" in a or len(a["opciones"]) > 1]
-        anchos = [max(len(a[campo]) for a in ajustes) for campo in ("grupo", "titulo")]
-        lineas = [(f"{a['grupo']:<{anchos[0]}}  {a['titulo']:<{anchos[1]}}  {a['texto']}", None) for a in ajustes]
+        lineas = [(f"{a['titulo']}: {a['texto']}", None) for a in ajustes]
         cual = preguntar("Ajustes", lineas, min(cual, len(lineas) - 1), max(len(t) for t, _ in lineas) + 2)
         if cual is None:
             return
@@ -78,7 +77,7 @@ def menu():
             subprocess.run(orden(elegido["elegir"]))
             continue
         opciones = list(elegido["opciones"])
-        lineas = [(f"{'●' if o == elegido['valor'] else ' '} {t}", muestra(elegido, o)) for o, t in elegido["opciones"].items()]
+        lineas = [(f"{'●' if o == elegido['valor'] else '○'} {t}", muestra(elegido, o)) for o, t in elegido["opciones"].items()]
         n = preguntar(elegido["titulo"], lineas, opciones.index(elegido["valor"]) if elegido["valor"] in opciones else 0, 36)
         if n is not None and opciones[n] != elegido["valor"] and poner(elegido, opciones[n]):
             subprocess.run(["notify-send", "-a", "dogos-ajustes", "Ajustes", f"No se pudo cambiar: {elegido['titulo']}"])

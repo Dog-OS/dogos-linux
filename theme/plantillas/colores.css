@@ -1,4 +1,5 @@
-/* Colores del tema para la barra, el menú de apps y los avisos (GTK) */
+/* Colores y letra para la barra, el menú de apps y los paneles (GTK). La segunda letra trae los símbolos */
+* { font-family: "@letra@", "Symbols Nerd Font"; font-size: @tamano@px; font-weight: 500; }
 @define-color fondo      #@fondo@;
 @define-color superficie #@superficie@;
 @define-color apagado    #@apagado@;

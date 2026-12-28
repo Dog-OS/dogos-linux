@@ -25,6 +25,14 @@ poner = "dogos-tema momento"
 inicial = "auto"
 opciones = { auto = "Según la hora", dia = "Siempre de día", noche = "Siempre de noche" }
 
+[letra]
+grupo = "Aspecto"
+titulo = "Letra"
+poner = "dogos-tema letra"
+inicial = "noto"
+opciones = { noto = "Noto Sans", adwaita = "Adwaita Sans", jetbrains = "JetBrains Mono" }
+familias = { noto = ["Noto Sans", 16], adwaita = ["Adwaita Sans", 15], jetbrains = ["JetBrainsMono Nerd Font", 15] }
+
 [fondo]
 grupo = "Aspecto"
 titulo = "Fondo"
@@ -35,7 +43,7 @@ opciones = { fijo = "Fijo", cargador = "Animado solo con cargador", animado = "A
 # ---- Barra. En las piezas, cada carpeta de theme/plantillas/piezas/<clave>/ es una opción
 [barra]
 grupo = "Barra"
-titulo = "Tipo"
+titulo = "Tipo de barra"
 poner = "dogos-tema barra"
 inicial = "calle"
 opciones = { calle = "Calle", islas = "Islas", minima = "Mínima" }
