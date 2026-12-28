@@ -194,7 +194,7 @@ module.exports = function general() {
   cieloYnubes(b); mar(b); arena(b); cabo(b); mirador(b, 298, 59); tronco(b, 84, 198);
   letrero(b, 157, 147);
   // Los dos tumbados a la entrada, con las cabezas juntas: Charlotte apoya en la fila 207 y Toby, un poco más adelante, en la 208
-  const c = perros.charlotte(), y = perros.toby(), [xc, yc, xt, yt] = [267, 166, 309, 173];
+  const c = perros.charlotte(), y = perros.toby(), [xc, yc, xt, yt] = [268, 166, 311, 170];
   const apoyo = (s, x0, y0, desde) => { for (let x = 0; x < s.w; x++) for (let y = 0; y < s.h; y++) if (opaco(s.get(x, y))) for (const [i, j, k] of [[2, 1, 1], [3, 1, 0.8], [5, 2, 0.5]]) if (y0 + y + j >= desde && !opaco(s.get(x + i, y + j))) P.blend(b, x0 + x + i, y0 + y + j, [70, 58, 84], 0.4 * k); };
   carpa(b, () => { apoyo(c, xc, yc, 197); b.sprite(c, xc, yc); apoyo(y, xt, yt, 200); b.sprite(y, xt, yt); });
   return b;
