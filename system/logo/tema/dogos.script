@@ -1,0 +1,376 @@
+# DogOS Linux · logo animado. Lo escribe system/logo/tema.js: no lo cambies a mano.
+# Lenguaje: el de guiones de Plymouth, parecido a JavaScript. Los tiempos van en refrescos de 20 ms.
+
+Window.SetBackgroundTopColor(0.0804, 0.1039, 0.1510);
+Window.SetBackgroundBottomColor(0.0804, 0.1039, 0.1510);
+x0 = Math.Int((Window.GetWidth() - 1920) / 2);      # el dibujo mide 1920x1080 y va centrado
+y0 = Math.Int((Window.GetHeight() - 1080) / 2);
+
+fun pieza(nombre, n) { if (n < 10) nombre = nombre + "0"; return Image(nombre + n + ".png"); }
+fun pon(archivo, x, y) { local.s = Sprite(Image(archivo)); s.SetPosition(x0 + x, y0 + y, 1); return s; }
+
+# ---- Lo que no se mueve
+titulo = pon("texto-dogos-linux.png", 732, 630);
+firma = pon("texto-freire-palomino.png", 860, 990);
+
+# ---- La huella: cinco partes con el mismo reloj, que empieza en reposo, igual que la imagen fija
+# dedo-1
+for (n = 0; n < 29; n++) dibujo[0][n] = pieza("dedo-1-", n);
+cuando[0][0] = 0; cual[0][0] = 0; vuelta[0][0] = 0;
+cuando[0][1] = 25; cual[0][1] = 1; vuelta[0][1] = 55;
+cuando[0][2] = 28; cual[0][2] = 2; vuelta[0][2] = 54;
+cuando[0][3] = 30; cual[0][3] = 3; vuelta[0][3] = 53;
+cuando[0][4] = 32; cual[0][4] = 4; vuelta[0][4] = 52;
+cuando[0][5] = 33; cual[0][5] = 5; vuelta[0][5] = 51;
+cuando[0][6] = 35; cual[0][6] = 6; vuelta[0][6] = 50;
+cuando[0][7] = 36; cual[0][7] = 7; vuelta[0][7] = 49;
+cuando[0][8] = 37; cual[0][8] = 8; vuelta[0][8] = 48;
+cuando[0][9] = 38; cual[0][9] = 9; vuelta[0][9] = 47;
+cuando[0][10] = 39; cual[0][10] = 10; vuelta[0][10] = 46;
+cuando[0][11] = 40; cual[0][11] = 11; vuelta[0][11] = 45;
+cuando[0][12] = 41; cual[0][12] = 12; vuelta[0][12] = 44;
+cuando[0][13] = 42; cual[0][13] = 13; vuelta[0][13] = 43;
+cuando[0][14] = 43; cual[0][14] = 14; vuelta[0][14] = 42;
+cuando[0][15] = 45; cual[0][15] = 15; vuelta[0][15] = 41;
+cuando[0][16] = 46; cual[0][16] = 16; vuelta[0][16] = 40;
+cuando[0][17] = 47; cual[0][17] = 17; vuelta[0][17] = 39;
+cuando[0][18] = 48; cual[0][18] = 18; vuelta[0][18] = 38;
+cuando[0][19] = 49; cual[0][19] = 19; vuelta[0][19] = 37;
+cuando[0][20] = 50; cual[0][20] = 20; vuelta[0][20] = 36;
+cuando[0][21] = 51; cual[0][21] = 21; vuelta[0][21] = 35;
+cuando[0][22] = 52; cual[0][22] = 22; vuelta[0][22] = 34;
+cuando[0][23] = 53; cual[0][23] = 23; vuelta[0][23] = 33;
+cuando[0][24] = 55; cual[0][24] = 24; vuelta[0][24] = 32;
+cuando[0][25] = 56; cual[0][25] = 25; vuelta[0][25] = 31;
+cuando[0][26] = 58; cual[0][26] = 26; vuelta[0][26] = 30;
+cuando[0][27] = 60; cual[0][27] = 27; vuelta[0][27] = 29;
+cuando[0][28] = 63; cual[0][28] = 28; vuelta[0][28] = 28;
+cuando[0][29] = 85; cual[0][29] = 27; vuelta[0][29] = 29;
+cuando[0][30] = 89; cual[0][30] = 26; vuelta[0][30] = 30;
+cuando[0][31] = 91; cual[0][31] = 25; vuelta[0][31] = 31;
+cuando[0][32] = 93; cual[0][32] = 24; vuelta[0][32] = 32;
+cuando[0][33] = 95; cual[0][33] = 23; vuelta[0][33] = 33;
+cuando[0][34] = 96; cual[0][34] = 22; vuelta[0][34] = 34;
+cuando[0][35] = 98; cual[0][35] = 21; vuelta[0][35] = 35;
+cuando[0][36] = 99; cual[0][36] = 20; vuelta[0][36] = 36;
+cuando[0][37] = 101; cual[0][37] = 19; vuelta[0][37] = 37;
+cuando[0][38] = 102; cual[0][38] = 18; vuelta[0][38] = 38;
+cuando[0][39] = 103; cual[0][39] = 17; vuelta[0][39] = 39;
+cuando[0][40] = 104; cual[0][40] = 16; vuelta[0][40] = 40;
+cuando[0][41] = 106; cual[0][41] = 15; vuelta[0][41] = 41;
+cuando[0][42] = 107; cual[0][42] = 14; vuelta[0][42] = 42;
+cuando[0][43] = 108; cual[0][43] = 13; vuelta[0][43] = 43;
+cuando[0][44] = 109; cual[0][44] = 12; vuelta[0][44] = 44;
+cuando[0][45] = 111; cual[0][45] = 11; vuelta[0][45] = 45;
+cuando[0][46] = 112; cual[0][46] = 10; vuelta[0][46] = 46;
+cuando[0][47] = 113; cual[0][47] = 9; vuelta[0][47] = 47;
+cuando[0][48] = 114; cual[0][48] = 8; vuelta[0][48] = 48;
+cuando[0][49] = 116; cual[0][49] = 7; vuelta[0][49] = 49;
+cuando[0][50] = 117; cual[0][50] = 6; vuelta[0][50] = 50;
+cuando[0][51] = 119; cual[0][51] = 5; vuelta[0][51] = 51;
+cuando[0][52] = 120; cual[0][52] = 4; vuelta[0][52] = 52;
+cuando[0][53] = 122; cual[0][53] = 3; vuelta[0][53] = 53;
+cuando[0][54] = 124; cual[0][54] = 2; vuelta[0][54] = 54;
+cuando[0][55] = 126; cual[0][55] = 1; vuelta[0][55] = 55;
+cuando[0][56] = 130; cual[0][56] = 0; vuelta[0][56] = 56;
+cuando[0][57] = -1;
+parte[0] = Sprite(dibujo[0][0]); parte[0].SetPosition(x0 + 726, y0 + 294, 2); paso[0] = 0; reloj[0] = 0;
+
+# dedo-2
+for (n = 0; n < 29; n++) dibujo[1][n] = pieza("dedo-2-", n);
+cuando[1][0] = 0; cual[1][0] = 0; vuelta[1][0] = 0;
+cuando[1][1] = 22; cual[1][1] = 1; vuelta[1][1] = 55;
+cuando[1][2] = 25; cual[1][2] = 2; vuelta[1][2] = 54;
+cuando[1][3] = 27; cual[1][3] = 3; vuelta[1][3] = 53;
+cuando[1][4] = 28; cual[1][4] = 4; vuelta[1][4] = 52;
+cuando[1][5] = 30; cual[1][5] = 5; vuelta[1][5] = 51;
+cuando[1][6] = 31; cual[1][6] = 6; vuelta[1][6] = 50;
+cuando[1][7] = 32; cual[1][7] = 7; vuelta[1][7] = 49;
+cuando[1][8] = 34; cual[1][8] = 8; vuelta[1][8] = 48;
+cuando[1][9] = 35; cual[1][9] = 9; vuelta[1][9] = 47;
+cuando[1][10] = 36; cual[1][10] = 10; vuelta[1][10] = 46;
+cuando[1][11] = 37; cual[1][11] = 11; vuelta[1][11] = 45;
+cuando[1][12] = 38; cual[1][12] = 12; vuelta[1][12] = 44;
+cuando[1][13] = 39; cual[1][13] = 13; vuelta[1][13] = 43;
+cuando[1][14] = 40; cual[1][14] = 14; vuelta[1][14] = 42;
+cuando[1][15] = 41; cual[1][15] = 15; vuelta[1][15] = 41;
+cuando[1][16] = 42; cual[1][16] = 16; vuelta[1][16] = 40;
+cuando[1][17] = 43; cual[1][17] = 17; vuelta[1][17] = 39;
+cuando[1][18] = 44; cual[1][18] = 18; vuelta[1][18] = 38;
+cuando[1][19] = 45; cual[1][19] = 19; vuelta[1][19] = 37;
+cuando[1][20] = 46; cual[1][20] = 20; vuelta[1][20] = 36;
+cuando[1][21] = 47; cual[1][21] = 21; vuelta[1][21] = 35;
+cuando[1][22] = 49; cual[1][22] = 22; vuelta[1][22] = 34;
+cuando[1][23] = 50; cual[1][23] = 23; vuelta[1][23] = 33;
+cuando[1][24] = 51; cual[1][24] = 24; vuelta[1][24] = 32;
+cuando[1][25] = 53; cual[1][25] = 25; vuelta[1][25] = 31;
+cuando[1][26] = 54; cual[1][26] = 26; vuelta[1][26] = 30;
+cuando[1][27] = 56; cual[1][27] = 27; vuelta[1][27] = 29;
+cuando[1][28] = 59; cual[1][28] = 28; vuelta[1][28] = 28;
+cuando[1][29] = 82; cual[1][29] = 27; vuelta[1][29] = 29;
+cuando[1][30] = 85; cual[1][30] = 26; vuelta[1][30] = 30;
+cuando[1][31] = 87; cual[1][31] = 25; vuelta[1][31] = 31;
+cuando[1][32] = 89; cual[1][32] = 24; vuelta[1][32] = 32;
+cuando[1][33] = 91; cual[1][33] = 23; vuelta[1][33] = 33;
+cuando[1][34] = 93; cual[1][34] = 22; vuelta[1][34] = 34;
+cuando[1][35] = 94; cual[1][35] = 21; vuelta[1][35] = 35;
+cuando[1][36] = 96; cual[1][36] = 20; vuelta[1][36] = 36;
+cuando[1][37] = 97; cual[1][37] = 19; vuelta[1][37] = 37;
+cuando[1][38] = 98; cual[1][38] = 18; vuelta[1][38] = 38;
+cuando[1][39] = 100; cual[1][39] = 17; vuelta[1][39] = 39;
+cuando[1][40] = 101; cual[1][40] = 16; vuelta[1][40] = 40;
+cuando[1][41] = 102; cual[1][41] = 15; vuelta[1][41] = 41;
+cuando[1][42] = 103; cual[1][42] = 14; vuelta[1][42] = 42;
+cuando[1][43] = 105; cual[1][43] = 13; vuelta[1][43] = 43;
+cuando[1][44] = 106; cual[1][44] = 12; vuelta[1][44] = 44;
+cuando[1][45] = 107; cual[1][45] = 11; vuelta[1][45] = 45;
+cuando[1][46] = 108; cual[1][46] = 10; vuelta[1][46] = 46;
+cuando[1][47] = 110; cual[1][47] = 9; vuelta[1][47] = 47;
+cuando[1][48] = 111; cual[1][48] = 8; vuelta[1][48] = 48;
+cuando[1][49] = 112; cual[1][49] = 7; vuelta[1][49] = 49;
+cuando[1][50] = 114; cual[1][50] = 6; vuelta[1][50] = 50;
+cuando[1][51] = 115; cual[1][51] = 5; vuelta[1][51] = 51;
+cuando[1][52] = 117; cual[1][52] = 4; vuelta[1][52] = 52;
+cuando[1][53] = 119; cual[1][53] = 3; vuelta[1][53] = 53;
+cuando[1][54] = 121; cual[1][54] = 2; vuelta[1][54] = 54;
+cuando[1][55] = 123; cual[1][55] = 1; vuelta[1][55] = 55;
+cuando[1][56] = 126; cual[1][56] = 0; vuelta[1][56] = 56;
+cuando[1][57] = -1;
+parte[1] = Sprite(dibujo[1][0]); parte[1].SetPosition(x0 + 840, y0 + 198, 2); paso[1] = 0; reloj[1] = 0;
+
+# dedo-3
+for (n = 0; n < 29; n++) dibujo[2][n] = pieza("dedo-3-", n);
+cuando[2][0] = 0; cual[2][0] = 0; vuelta[2][0] = 0;
+cuando[2][1] = 23; cual[2][1] = 1; vuelta[2][1] = 55;
+cuando[2][2] = 26; cual[2][2] = 2; vuelta[2][2] = 54;
+cuando[2][3] = 28; cual[2][3] = 3; vuelta[2][3] = 53;
+cuando[2][4] = 30; cual[2][4] = 4; vuelta[2][4] = 52;
+cuando[2][5] = 31; cual[2][5] = 5; vuelta[2][5] = 51;
+cuando[2][6] = 33; cual[2][6] = 6; vuelta[2][6] = 50;
+cuando[2][7] = 34; cual[2][7] = 7; vuelta[2][7] = 49;
+cuando[2][8] = 35; cual[2][8] = 8; vuelta[2][8] = 48;
+cuando[2][9] = 36; cual[2][9] = 9; vuelta[2][9] = 47;
+cuando[2][10] = 37; cual[2][10] = 10; vuelta[2][10] = 46;
+cuando[2][11] = 38; cual[2][11] = 11; vuelta[2][11] = 45;
+cuando[2][12] = 39; cual[2][12] = 12; vuelta[2][12] = 44;
+cuando[2][13] = 40; cual[2][13] = 13; vuelta[2][13] = 43;
+cuando[2][14] = 41; cual[2][14] = 14; vuelta[2][14] = 42;
+cuando[2][15] = 43; cual[2][15] = 15; vuelta[2][15] = 41;
+cuando[2][16] = 44; cual[2][16] = 16; vuelta[2][16] = 40;
+cuando[2][17] = 45; cual[2][17] = 17; vuelta[2][17] = 39;
+cuando[2][18] = 46; cual[2][18] = 18; vuelta[2][18] = 38;
+cuando[2][19] = 47; cual[2][19] = 19; vuelta[2][19] = 37;
+cuando[2][20] = 48; cual[2][20] = 20; vuelta[2][20] = 36;
+cuando[2][21] = 49; cual[2][21] = 21; vuelta[2][21] = 35;
+cuando[2][22] = 50; cual[2][22] = 22; vuelta[2][22] = 34;
+cuando[2][23] = 51; cual[2][23] = 23; vuelta[2][23] = 33;
+cuando[2][24] = 53; cual[2][24] = 24; vuelta[2][24] = 32;
+cuando[2][25] = 54; cual[2][25] = 25; vuelta[2][25] = 31;
+cuando[2][26] = 56; cual[2][26] = 26; vuelta[2][26] = 30;
+cuando[2][27] = 58; cual[2][27] = 27; vuelta[2][27] = 29;
+cuando[2][28] = 61; cual[2][28] = 28; vuelta[2][28] = 28;
+cuando[2][29] = 83; cual[2][29] = 27; vuelta[2][29] = 29;
+cuando[2][30] = 87; cual[2][30] = 26; vuelta[2][30] = 30;
+cuando[2][31] = 89; cual[2][31] = 25; vuelta[2][31] = 31;
+cuando[2][32] = 91; cual[2][32] = 24; vuelta[2][32] = 32;
+cuando[2][33] = 93; cual[2][33] = 23; vuelta[2][33] = 33;
+cuando[2][34] = 94; cual[2][34] = 22; vuelta[2][34] = 34;
+cuando[2][35] = 96; cual[2][35] = 21; vuelta[2][35] = 35;
+cuando[2][36] = 97; cual[2][36] = 20; vuelta[2][36] = 36;
+cuando[2][37] = 99; cual[2][37] = 19; vuelta[2][37] = 37;
+cuando[2][38] = 100; cual[2][38] = 18; vuelta[2][38] = 38;
+cuando[2][39] = 101; cual[2][39] = 17; vuelta[2][39] = 39;
+cuando[2][40] = 102; cual[2][40] = 16; vuelta[2][40] = 40;
+cuando[2][41] = 104; cual[2][41] = 15; vuelta[2][41] = 41;
+cuando[2][42] = 105; cual[2][42] = 14; vuelta[2][42] = 42;
+cuando[2][43] = 106; cual[2][43] = 13; vuelta[2][43] = 43;
+cuando[2][44] = 107; cual[2][44] = 12; vuelta[2][44] = 44;
+cuando[2][45] = 109; cual[2][45] = 11; vuelta[2][45] = 45;
+cuando[2][46] = 110; cual[2][46] = 10; vuelta[2][46] = 46;
+cuando[2][47] = 111; cual[2][47] = 9; vuelta[2][47] = 47;
+cuando[2][48] = 112; cual[2][48] = 8; vuelta[2][48] = 48;
+cuando[2][49] = 114; cual[2][49] = 7; vuelta[2][49] = 49;
+cuando[2][50] = 115; cual[2][50] = 6; vuelta[2][50] = 50;
+cuando[2][51] = 117; cual[2][51] = 5; vuelta[2][51] = 51;
+cuando[2][52] = 118; cual[2][52] = 4; vuelta[2][52] = 52;
+cuando[2][53] = 120; cual[2][53] = 3; vuelta[2][53] = 53;
+cuando[2][54] = 122; cual[2][54] = 2; vuelta[2][54] = 54;
+cuando[2][55] = 124; cual[2][55] = 1; vuelta[2][55] = 55;
+cuando[2][56] = 128; cual[2][56] = 0; vuelta[2][56] = 56;
+cuando[2][57] = -1;
+parte[2] = Sprite(dibujo[2][0]); parte[2].SetPosition(x0 + 966, y0 + 198, 2); paso[2] = 0; reloj[2] = 0;
+
+# dedo-4
+for (n = 0; n < 29; n++) dibujo[3][n] = pieza("dedo-4-", n);
+cuando[3][0] = 0; cual[3][0] = 0; vuelta[3][0] = 0;
+cuando[3][1] = 27; cual[3][1] = 1; vuelta[3][1] = 55;
+cuando[3][2] = 30; cual[3][2] = 2; vuelta[3][2] = 54;
+cuando[3][3] = 32; cual[3][3] = 3; vuelta[3][3] = 53;
+cuando[3][4] = 33; cual[3][4] = 4; vuelta[3][4] = 52;
+cuando[3][5] = 35; cual[3][5] = 5; vuelta[3][5] = 51;
+cuando[3][6] = 36; cual[3][6] = 6; vuelta[3][6] = 50;
+cuando[3][7] = 37; cual[3][7] = 7; vuelta[3][7] = 49;
+cuando[3][8] = 39; cual[3][8] = 8; vuelta[3][8] = 48;
+cuando[3][9] = 40; cual[3][9] = 9; vuelta[3][9] = 47;
+cuando[3][10] = 41; cual[3][10] = 10; vuelta[3][10] = 46;
+cuando[3][11] = 42; cual[3][11] = 11; vuelta[3][11] = 45;
+cuando[3][12] = 43; cual[3][12] = 12; vuelta[3][12] = 44;
+cuando[3][13] = 44; cual[3][13] = 13; vuelta[3][13] = 43;
+cuando[3][14] = 45; cual[3][14] = 14; vuelta[3][14] = 42;
+cuando[3][15] = 46; cual[3][15] = 15; vuelta[3][15] = 41;
+cuando[3][16] = 47; cual[3][16] = 16; vuelta[3][16] = 40;
+cuando[3][17] = 48; cual[3][17] = 17; vuelta[3][17] = 39;
+cuando[3][18] = 49; cual[3][18] = 18; vuelta[3][18] = 38;
+cuando[3][19] = 50; cual[3][19] = 19; vuelta[3][19] = 37;
+cuando[3][20] = 51; cual[3][20] = 20; vuelta[3][20] = 36;
+cuando[3][21] = 52; cual[3][21] = 21; vuelta[3][21] = 35;
+cuando[3][22] = 54; cual[3][22] = 22; vuelta[3][22] = 34;
+cuando[3][23] = 55; cual[3][23] = 23; vuelta[3][23] = 33;
+cuando[3][24] = 56; cual[3][24] = 24; vuelta[3][24] = 32;
+cuando[3][25] = 58; cual[3][25] = 25; vuelta[3][25] = 31;
+cuando[3][26] = 59; cual[3][26] = 26; vuelta[3][26] = 30;
+cuando[3][27] = 61; cual[3][27] = 27; vuelta[3][27] = 29;
+cuando[3][28] = 64; cual[3][28] = 28; vuelta[3][28] = 28;
+cuando[3][29] = 87; cual[3][29] = 27; vuelta[3][29] = 29;
+cuando[3][30] = 90; cual[3][30] = 26; vuelta[3][30] = 30;
+cuando[3][31] = 92; cual[3][31] = 25; vuelta[3][31] = 31;
+cuando[3][32] = 94; cual[3][32] = 24; vuelta[3][32] = 32;
+cuando[3][33] = 96; cual[3][33] = 23; vuelta[3][33] = 33;
+cuando[3][34] = 98; cual[3][34] = 22; vuelta[3][34] = 34;
+cuando[3][35] = 99; cual[3][35] = 21; vuelta[3][35] = 35;
+cuando[3][36] = 101; cual[3][36] = 20; vuelta[3][36] = 36;
+cuando[3][37] = 102; cual[3][37] = 19; vuelta[3][37] = 37;
+cuando[3][38] = 103; cual[3][38] = 18; vuelta[3][38] = 38;
+cuando[3][39] = 105; cual[3][39] = 17; vuelta[3][39] = 39;
+cuando[3][40] = 106; cual[3][40] = 16; vuelta[3][40] = 40;
+cuando[3][41] = 107; cual[3][41] = 15; vuelta[3][41] = 41;
+cuando[3][42] = 108; cual[3][42] = 14; vuelta[3][42] = 42;
+cuando[3][43] = 110; cual[3][43] = 13; vuelta[3][43] = 43;
+cuando[3][44] = 111; cual[3][44] = 12; vuelta[3][44] = 44;
+cuando[3][45] = 112; cual[3][45] = 11; vuelta[3][45] = 45;
+cuando[3][46] = 113; cual[3][46] = 10; vuelta[3][46] = 46;
+cuando[3][47] = 115; cual[3][47] = 9; vuelta[3][47] = 47;
+cuando[3][48] = 116; cual[3][48] = 8; vuelta[3][48] = 48;
+cuando[3][49] = 117; cual[3][49] = 7; vuelta[3][49] = 49;
+cuando[3][50] = 119; cual[3][50] = 6; vuelta[3][50] = 50;
+cuando[3][51] = 120; cual[3][51] = 5; vuelta[3][51] = 51;
+cuando[3][52] = 122; cual[3][52] = 4; vuelta[3][52] = 52;
+cuando[3][53] = 124; cual[3][53] = 3; vuelta[3][53] = 53;
+cuando[3][54] = 126; cual[3][54] = 2; vuelta[3][54] = 54;
+cuando[3][55] = 128; cual[3][55] = 1; vuelta[3][55] = 55;
+cuando[3][56] = 131; cual[3][56] = 0; vuelta[3][56] = 56;
+cuando[3][57] = -1;
+parte[3] = Sprite(dibujo[3][0]); parte[3].SetPosition(x0 + 1056, y0 + 294, 2); paso[3] = 0; reloj[3] = 0;
+
+# almohadilla
+for (n = 0; n < 25; n++) dibujo[4][n] = pieza("almohadilla-", n);
+cuando[4][0] = 0; cual[4][0] = 0; vuelta[4][0] = 0;
+cuando[4][1] = 19; cual[4][1] = 1; vuelta[4][1] = 47;
+cuando[4][2] = 24; cual[4][2] = 2; vuelta[4][2] = 46;
+cuando[4][3] = 26; cual[4][3] = 3; vuelta[4][3] = 45;
+cuando[4][4] = 27; cual[4][4] = 4; vuelta[4][4] = 44;
+cuando[4][5] = 31; cual[4][5] = 5; vuelta[4][5] = 43;
+cuando[4][6] = 32; cual[4][6] = 6; vuelta[4][6] = 42;
+cuando[4][7] = 33; cual[4][7] = 7; vuelta[4][7] = 41;
+cuando[4][8] = 34; cual[4][8] = 8; vuelta[4][8] = 40;
+cuando[4][9] = 35; cual[4][9] = 9; vuelta[4][9] = 39;
+cuando[4][10] = 36; cual[4][10] = 10; vuelta[4][10] = 38;
+cuando[4][11] = 39; cual[4][11] = 11; vuelta[4][11] = 37;
+cuando[4][12] = 40; cual[4][12] = 12; vuelta[4][12] = 36;
+cuando[4][13] = 41; cual[4][13] = 13; vuelta[4][13] = 35;
+cuando[4][14] = 42; cual[4][14] = 14; vuelta[4][14] = 34;
+cuando[4][15] = 43; cual[4][15] = 15; vuelta[4][15] = 33;
+cuando[4][16] = 44; cual[4][16] = 16; vuelta[4][16] = 32;
+cuando[4][17] = 45; cual[4][17] = 17; vuelta[4][17] = 31;
+cuando[4][18] = 46; cual[4][18] = 18; vuelta[4][18] = 30;
+cuando[4][19] = 47; cual[4][19] = 19; vuelta[4][19] = 29;
+cuando[4][20] = 49; cual[4][20] = 20; vuelta[4][20] = 28;
+cuando[4][21] = 50; cual[4][21] = 21; vuelta[4][21] = 27;
+cuando[4][22] = 52; cual[4][22] = 22; vuelta[4][22] = 26;
+cuando[4][23] = 54; cual[4][23] = 23; vuelta[4][23] = 25;
+cuando[4][24] = 57; cual[4][24] = 24; vuelta[4][24] = 24;
+cuando[4][25] = 79; cual[4][25] = 23; vuelta[4][25] = 25;
+cuando[4][26] = 83; cual[4][26] = 22; vuelta[4][26] = 26;
+cuando[4][27] = 85; cual[4][27] = 21; vuelta[4][27] = 27;
+cuando[4][28] = 87; cual[4][28] = 20; vuelta[4][28] = 28;
+cuando[4][29] = 89; cual[4][29] = 19; vuelta[4][29] = 29;
+cuando[4][30] = 90; cual[4][30] = 18; vuelta[4][30] = 30;
+cuando[4][31] = 92; cual[4][31] = 17; vuelta[4][31] = 31;
+cuando[4][32] = 93; cual[4][32] = 16; vuelta[4][32] = 32;
+cuando[4][33] = 95; cual[4][33] = 15; vuelta[4][33] = 33;
+cuando[4][34] = 96; cual[4][34] = 14; vuelta[4][34] = 34;
+cuando[4][35] = 97; cual[4][35] = 13; vuelta[4][35] = 35;
+cuando[4][36] = 98; cual[4][36] = 12; vuelta[4][36] = 36;
+cuando[4][37] = 100; cual[4][37] = 11; vuelta[4][37] = 37;
+cuando[4][38] = 101; cual[4][38] = 10; vuelta[4][38] = 38;
+cuando[4][39] = 103; cual[4][39] = 9; vuelta[4][39] = 39;
+cuando[4][40] = 105; cual[4][40] = 8; vuelta[4][40] = 40;
+cuando[4][41] = 106; cual[4][41] = 7; vuelta[4][41] = 41;
+cuando[4][42] = 107; cual[4][42] = 6; vuelta[4][42] = 42;
+cuando[4][43] = 108; cual[4][43] = 5; vuelta[4][43] = 43;
+cuando[4][44] = 110; cual[4][44] = 4; vuelta[4][44] = 44;
+cuando[4][45] = 114; cual[4][45] = 3; vuelta[4][45] = 45;
+cuando[4][46] = 116; cual[4][46] = 2; vuelta[4][46] = 46;
+cuando[4][47] = 118; cual[4][47] = 1; vuelta[4][47] = 47;
+cuando[4][48] = 124; cual[4][48] = 0; vuelta[4][48] = 48;
+cuando[4][49] = -1;
+parte[4] = Sprite(dibujo[4][0]); parte[4].SetPosition(x0 + 840, y0 + 384, 2); paso[4] = 0; reloj[4] = 0;
+
+# ---- La barra, solo al encender: al apagar no hay nada que medir
+arranca = Plymouth.GetMode() == "boot";
+if (arranca) {
+  carril = pon("barra-carril.png", 732, 774);
+  carril.SetOpacity(0);
+  for (n = 1; n <= 76; n++) trozo[n] = pieza("barra-", n);
+  relleno = Sprite(); relleno.SetPosition(x0 + 732, y0 + 774, 2);
+}
+meta = 0; lleno = 0; puesto = 0;
+# Plymouth calcula la parte hecha con lo que tardó el arranque anterior, que no conoce hasta poder leer el disco (y la primera vez, nunca).
+# Mientras tanto la barra sigue al reloj, como si el arranque durase 6,5 segundos, y espera en el 85 %
+fun progreso(segundos, parte) {
+  local.p = segundos / 6.5;
+  if (p > 0.85) p = 0.85;
+  if (parte > p) p = parte;
+  if (p >= 0.97) p = 1;
+  if (p * 76 > meta) global.meta = p * 76;      # nunca retrocede
+}
+Plymouth.SetBootProgressFunction(progreso);
+
+# ---- El final: justo antes de cerrar, plymouth-quit.service avisa con «dogos-fin» y espera a que esto acabe (1,6 segundos):
+# la huella se relaja y la barra se completa, y en los últimos 0,3 segundos todo se funde con el fondo
+fin = 0; ultimos = 0;
+fun aviso(texto) {
+  if (texto != "dogos-fin" || fin) return;
+  global.fin = 1; global.meta = 76;
+  for (k = 0; k < 5; k++) {
+    local.i = paso[k] - 1;
+    if (i < 0) i = 0;
+    if (vuelta[k][i] != i) { reloj[k] = cuando[k][vuelta[k][i]]; paso[k] = vuelta[k][i]; }
+  }
+}
+Plymouth.SetUpdateStatusFunction(aviso);
+
+# ---- 50 veces por segundo
+total = 0;
+fun refresco() {
+  for (k = 0; k < 5; k++) {
+    if (cuando[k][paso[k]] == reloj[k] && (!fin || paso[k] != 1)) { parte[k].SetImage(dibujo[k][cual[k][paso[k]]]); paso[k]++; }
+    if (!fin || paso[k] > 1) reloj[k]++;                                   # en el final, la que ya está en reposo no vuelve a empezar
+    if (reloj[k] == 175) { reloj[k] = 0; paso[k] = 0; }
+  }
+  if (!arranca) return;
+  if (total < 25) { global.total++; carril.SetOpacity(total / 25); }      # aparece en medio segundo: la imagen fija no la lleva
+  local.va = (meta - lleno) * 0.1;
+  if (va > 1.5) va = 1.5;
+  if (fin && va < 0.3) va = Math.Min(0.3, meta - lleno);                   # sin la cola lenta del final
+  global.lleno += va;
+  local.n = Math.Int(lleno + 0.5);
+  if (n != puesto) { relleno.SetImage(trozo[n]); global.puesto = n; }
+  if (!fin || ultimos == 80) return;
+  global.ultimos++;
+  if (ultimos <= 65) return;
+  local.o = (80 - ultimos) / 15;
+  titulo.SetOpacity(o); firma.SetOpacity(o); carril.SetOpacity(o); relleno.SetOpacity(o);
+  for (k = 0; k < 5; k++) parte[k].SetOpacity(o);
+}
+Plymouth.SetRefreshFunction(refresco);

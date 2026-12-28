@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=DogOS Linux
+Description=La huella de DogOS estira la palma mientras arranca el equipo
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/dogos
+ScriptFile=/usr/share/plymouth/themes/dogos/dogos.script
