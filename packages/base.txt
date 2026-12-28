@@ -9,7 +9,6 @@ brightnessctl
 chromium
 cliphist
 dolphin
-dunst
 efibootmgr
 fastfetch
 ffmpeg
@@ -25,7 +24,6 @@ grub
 htop
 hypridle
 hyprland
-hyprlauncher
 hyprlock
 hyprpolkitagent
 intel-media-driver
@@ -56,7 +54,6 @@ pipewire-alsa
 pipewire-pulse
 playerctl
 plymouth
-polkit-kde-agent
 python-gobject
 qt5-wayland
 qt6-wayland
@@ -82,8 +79,6 @@ vulkan-tools
 waybar
 wget
 wireplumber
-wmenu
-wofi
 wpa_supplicant
 xdg-desktop-portal-hyprland
 xdg-utils

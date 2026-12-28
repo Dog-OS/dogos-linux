@@ -30,6 +30,17 @@ hl.config({
 
     animations = { enabled = true },  -- false las apaga todas
 
+    -- Al entrar y al salir hay un momento sin paisaje. Ahí se ve un color liso de la estación, no el
+    -- dibujo ni la frase de Hyprland
+    misc = {
+        force_default_wallpaper  = 0,
+        disable_hyprland_logo    = true,
+        disable_splash_rendering = true,
+        background_color         = color("fondo"),
+    },
+    -- Sin ventanas de Hyprland por encima del escritorio: novedades al actualizar y petición de donativos
+    ecosystem = { no_update_news = true, no_donation_nag = true },
+
     dwindle = { preserve_split = true },  -- mantiene la dirección de cada división
 
     -- Grupos con su propio color, también con una sola ventana: donde veas este color y una

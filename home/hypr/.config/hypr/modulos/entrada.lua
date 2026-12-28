@@ -55,11 +55,32 @@ end)
 
 ---- Gestos con tres dedos ----
 -- En horizontal, cambiar de escritorio. Arriba, ventanas abiertas. Abajo, menú de programas.
--- El gesto contrario cierra lo que esté abierto, y repetir el mismo, también.
+-- Lo abierto se cierra solo con el gesto contrario: repetir el mismo no hace nada.
+local recorrido = 60   -- cuánto hay que mover los dedos para que cuente; un roce se queda corto
+local descanso  = 500  -- milisegundos sin atender otro gesto, por si los dedos rebotan al levantarlos
+local ultimo_gesto = -descanso
+
+-- sentido: -1 hacia arriba, 1 hacia abajo. La orden sale una sola vez por gesto, al completar el recorrido
+local function al_pasar(sentido, orden)
+    local suma, hecho = 0, false
+    local function mover(e)
+        suma = suma + e.delta.y * sentido
+        if hecho or suma < recorrido then return end
+        hecho = true
+        if e.time_ms - ultimo_gesto < descanso then return end
+        ultimo_gesto = e.time_ms
+        hl.exec_cmd(orden)
+    end
+    return {
+        start  = function(e) suma, hecho = 0, false; mover(e) end,
+        update = mover,
+        finish = function() end,
+    }
+end
+
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
-hl.gesture({ fingers = 3, direction = "up", action = function()
-    hl.exec_cmd("pkill -x nwg-drawer || exec $HOME/.local/bin/dogos-windows")
-end })
-hl.gesture({ fingers = 3, direction = "down", action = function()
-    hl.exec_cmd("pkill -x fuzzel || exec nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7")  -- como el icono de la barra
-end })
+-- Cada orden: si está abierto lo contrario, lo cierra; si ya está abierto lo suyo, nada; si no, lo abre
+hl.gesture({ fingers = 3, direction = "up", action = al_pasar(-1,
+    "pkill -x nwg-drawer || pgrep -x fuzzel || exec $HOME/.local/bin/dogos-windows") })
+hl.gesture({ fingers = 3, direction = "down", action = al_pasar(1,
+    "pkill -x fuzzel || pgrep -x nwg-drawer || exec nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7") })  -- como el icono de la barra
