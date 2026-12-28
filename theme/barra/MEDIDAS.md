@@ -31,7 +31,7 @@ este tamaño hay que dibujar pensando en 20x15.
 | Sonido | `volumen-0` a `volumen-5`, `volumen-no` | 0 %, hasta 20, 40, 60, 80 %, más de 80 %, en silencio |
 | Batería | `bateria-0` a `bateria-5`, y cada uno con `-carga` | hasta 8, 20, 45, 65, 85 y 100 %; `-carga`, enchufada |
 | Campana | `campana`, `campana-avisos`, `campana-callada` | sin avisos, con avisos, no molestar |
-| Clima | `cielo-` y `sol`, `luna`, `sol-nube`, `luna-nube`, `nube`, `niebla`, `lluvia`, `nieve`, `tormenta` | el tiempo que hace |
+| Clima | `cielo-` y `sol`, `luna`, `sol-nube`, `luna-nube`, `nube`, `niebla`, `lluvia`, `nieve`, `tormenta`, `amanecer`, `atardecer` | el tiempo que hace, y los dos soles del panel |
 | Menú, música, cable | `huella`, `musica`, `cable` | siempre el mismo |
 
 ## Consejos

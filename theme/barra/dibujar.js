@@ -420,3 +420,12 @@ cielo("niebla", nube(0, -0.4, GRIS), gotas("#d3dbe8", [...Array(11).keys()].map(
 cielo("lluvia", nube(0, 0, GRIS), gotas("#55b7ea", [[3, 10], [3, 11], [7, 10], [7, 11], [11, 10], [11, 11], [1, 13], [5, 13], [5, 14], [9, 13], [9, 14]]));
 cielo("nieve", nube(0, 0), gotas("#ffffff", [[3, 10], [7, 11], [11, 10], [2, 13], [5, 13], [9, 13], [12, 13]]));
 cielo("tormenta", nube(0, -0.4, GRIS), gotas("#ffd25e", [[8, 9], [7, 9], [7, 10], [6, 10], [6, 11], [7, 11], [8, 11], [7, 12], [6, 13], [6, 12], [5, 14]]), gotas("#55b7ea", [[2, 10], [2, 11], [11, 10], [11, 11]]));
+
+// El sol que sale y el que se pone comparten horizonte (fila 10), pero no silueta: uno asoma con rayos tras una loma;
+// el otro, más grande y sin rayos, se hunde en el mar y deja su reflejo
+const PRADO = ["#a9cf86", "#74a86a", "#55886a"], PONIENTE = ["#ffc56b", "#f58f45", "#d95f45"];
+const asoma = (r) => (x, y) => y < 10 && disco(7.5, 9, r)(x, y);
+const loma = (x, y) => y > 10 && disco(7.5, 16, 9.2, 6.2)(x, y) && [(x - 7.5) / 7.5, (y - 12) / 2.5];
+const tramo = (y, x0, x1) => Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, y]);
+cielo("amanecer", (b) => rayos(b, 7.5, 9, 5.6), (b) => mancha(b, asoma(4.1), SOLT), (b) => mancha(b, loma, PRADO));
+cielo("atardecer", (b) => mancha(b, asoma(5.1), PONIENTE), gotas("#55b7ea", tramo(10, 0, 14)), gotas(PONIENTE[1], tramo(12, 3, 11)), gotas(PONIENTE[2], tramo(14, 5, 9)));

@@ -35,13 +35,14 @@ ELECCION = carpeta("XDG_STATE_HOME", ".local/state") / "clima.json"      # lo qu
 UBICACION = carpeta("XDG_CACHE_HOME", ".cache") / "ubicacion.json"       # la última ubicación automática
 GUARDADO = carpeta("XDG_CACHE_HOME", ".cache") / "pronostico.json"       # la última respuesta de Open-Meteo
 LIENZO = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "dogos-clima.png"  # el panel dibujado; está en memoria, no en el disco
+TIRAS = [LIENZO.with_name(f"dogos-clima-{v}.png") for v in ("hoy", "manana")]  # sus 24 horas, para seguir al ratón
 ZONAS = Path("/usr/share/zoneinfo")
 PRONOSTICO = "https://api.open-meteo.com/v1/forecast"
 BUSCADOR = "https://geocoding-api.open-meteo.com/v1/search"
 LOCALIZADOR = "https://get.geojs.io/v1/ip/geo.json"
 UN_DIA = 24 * 3600
 VALE = 10 * 60  # segundos que sirve una respuesta. Menos que los 15 minutos de la barra, para que ella siempre pregunte
-FALLOS = (OSError, ValueError, KeyError, TypeError)  # sin red, o una respuesta rara
+FALLOS = (OSError, ValueError, LookupError, TypeError)  # sin red, o una respuesta rara
 
 PERMISO = """Para saber en qué ciudad estás, se le pregunta a get.geojs.io.
 
@@ -197,10 +198,10 @@ def donde():
 # --- El pronóstico ----------------------------------------------------------
 
 def pronostico(sitio):
-    """El tiempo de ahora y de tres días, en una sola petición. Se guarda para el panel y para cuando no haya red."""
-    datos = pedir(PRONOSTICO, latitude=round(sitio["lat"], 2), longitude=round(sitio["lon"], 2), forecast_days=3, timezone="auto",
+    """El tiempo de ahora y de siete días, en una sola petición. Se guarda para el panel y para cuando no haya red."""
+    datos = pedir(PRONOSTICO, latitude=round(sitio["lat"], 2), longitude=round(sitio["lon"], 2), forecast_days=7, timezone="auto",
                   current="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day",
-                  hourly="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day",
+                  hourly="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,precipitation_probability",
                   daily="temperature_2m_max,temperature_2m_min,sunrise,sunset")
     nuevo = {"hora": int(time.time()), "sitio": sitio, "datos": datos}
     al_momento(nuevo)  # si falta algo, falla aquí y no se guarda
@@ -229,14 +230,12 @@ def al_momento(p):
     Si los datos son viejos (sin red), en vez de lo medido vale lo que se había previsto para esta hora."""
     datos = p["datos"]
     alli = (datetime.now(UTC) + timedelta(seconds=datos["utc_offset_seconds"])).replace(tzinfo=None)
-    dias, por_hora = datos["daily"]["time"], datos["hourly"]
-    if f"{alli:%F}" not in dias[:-1]:  # el último solo sirve para cerrar el gráfico de mañana
+    dias = datos["daily"]["time"]
+    if f"{alli:%F}" not in dias[:-2]:  # hace falta mañana entero, y la medianoche que lo cierra
         return None
     dia = dias.index(f"{alli:%F}")
-    momento = datos["current"]
-    if time.time() - p["hora"] > 3600:
-        momento = {campo: valores[dia * 24 + alli.hour] for campo, valores in por_hora.items()}
-    return momento, alli, dia
+    previsto = dibujo.en_hora(datos, dia * 24 + alli.hour)
+    return previsto if time.time() - p["hora"] > 3600 else datos["current"], alli, dia
 
 
 def notas(p, como, alli, buscando=False):
@@ -282,18 +281,27 @@ def barra():
 
 # --- El panel ---------------------------------------------------------------
 
-def dibujar(visto):
-    """Pone en marcha el dibujo, sin esperarlo, y dice cuánto mide de alto."""
-    alto, svg = dibujo.ALTO_VACIO, dibujo.vacio(*visto["mensaje"])
-    if actual := visto["p"] and al_momento(visto["p"]):
-        momento, alli, dia = actual
-        alto, svg = dibujo.ALTO, dibujo.panel(visto["p"]["datos"], momento, alli.hour + alli.minute / 60, visto["p"]["sitio"]["nombre"],
-                                      *notas(visto["p"], visto["como"], alli, visto["buscando"]), hoy=dia, dia=dia + visto["manana"])
-    # Al doble de tamaño: GTK 3 dibuja así en una pantalla a 1,25 y luego Hyprland lo reduce
-    marcha = subprocess.Popen(["rsvg-convert", "-z", "2", "-o", LIENZO], stdin=subprocess.PIPE)
+def convertir(svg, archivo):
+    """Pone en marcha el dibujo, sin esperarlo. Al doble de tamaño: GTK 3 dibuja así en una pantalla a 1,25 y luego Hyprland lo reduce."""
+    marcha = subprocess.Popen(["rsvg-convert", "-z", "2", "-o", archivo], stdin=subprocess.PIPE)
     marcha.stdin.write(svg.encode())
     marcha.stdin.close()
-    return marcha, alto
+    return marcha
+
+
+def para_dibujar(p):
+    """Lo que necesitan el panel y la tira: datos, tiempo de ahora, hora de la ciudad (de 0 a 24) y qué día es hoy."""
+    momento, alli, dia = al_momento(p)
+    return (p["datos"], momento, alli.hour + alli.minute / 60), alli, dia
+
+
+def dibujar(visto):
+    """Pone en marcha el dibujo del panel y dice cuánto mide de alto."""
+    if not (visto["p"] and al_momento(visto["p"])):
+        return convertir(dibujo.vacio(*visto["mensaje"]), LIENZO), dibujo.ALTO_VACIO
+    datos, alli, dia = para_dibujar(visto["p"])
+    nota = notas(visto["p"], visto["como"], alli, visto["buscando"])
+    return convertir(dibujo.panel(*datos, visto["p"]["sitio"]["nombre"], *nota, hoy=dia, vista=visto["vista"]), LIENZO), dibujo.ALTO
 
 
 def panel():
@@ -301,12 +309,15 @@ def panel():
         return
     ultimo = leer(GUARDADO)  # primero, lo que ya se sabe
     sabido = guardado(ultimo.get("sitio"))
-    visto = {"p": sabido, "como": como_se_supo(), "mensaje": ("Mirando el cielo…", ""), "manana": 0, "buscando": True}
+    visto = {"p": sabido, "como": como_se_supo(), "mensaje": ("Mirando el cielo…", ""), "vista": 0, "buscando": True}
     listo = [dibujar(visto)]  # se dibuja mientras carga GTK, que es lo que más tarda
 
     ventana = Panel("dogos-clima", CSS)
     from gi.repository import Gdk, GLib
     Gtk = ventana.Gtk
+    arriba = {"halign": Gtk.Align.START, "valign": Gtk.Align.START}
+    # Los trozos de la tira que se ven con el ratón encima, y la hora señalada
+    trozos, senalada, turno, puestas = [], [None], threading.Lock(), {}
 
     def pintar():
         marco = Gtk.Box(name="panel")
@@ -317,22 +328,77 @@ def panel():
         lienzo.get_style_context().add_provider(fondo, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
         hoja.add(lienzo)
         marco.add(hoja)
-        botones = Gtk.Box(spacing=8, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_top=dibujo.BOTONES)
-        for n, nombre in enumerate(("Hoy", "Mañana") if alto == dibujo.ALTO else ()):
-            b = Gtk.Button(label=nombre, relief=Gtk.ReliefStyle.NONE, can_focus=False)
-            b.get_style_context().add_class("activo" if n == visto["manana"] else "normal")
-            b.connect("clicked", lambda _, n=n: ver_dia(n))
-            botones.pack_start(b, False, False, 0)
-        hoja.add_overlay(botones)
+        trozos.clear()
+        senalada[0] = None
+        if alto == dibujo.ALTO:
+            botones = Gtk.Box(spacing=8, margin_top=dibujo.BOTONES, **arriba)
+            for n, nombre in enumerate(("Hoy", "Mañana", "5 días")):
+                b = Gtk.Button(label=nombre, relief=Gtk.ReliefStyle.NONE, can_focus=False)
+                b.get_style_context().add_class("activo" if n == visto["vista"] else "normal")
+                b.connect("clicked", lambda _, n=n: ver(n))
+                botones.pack_start(b, False, False, 0)
+            hoja.add_overlay(botones)
+            if visto["vista"] < 2:
+                for nombre, (x, y, ancho, alto_trozo) in (("cabecera", dibujo.CABECERA), ("frase", dibujo.FRASE), ("columna", dibujo.COLUMNA)):
+                    trozo = Gtk.Box(name=f"tira-{nombre}", margin_top=y, height_request=alto_trozo, **arriba)
+                    if x is not None:  # la columna se mueve: su ancho y su sitio los pone el CSS
+                        trozo.set_size_request(ancho, alto_trozo)
+                    trozos.append(trozo)
+                    hoja.add_overlay(trozo)
+                # Lo último, encima: transparente, solo para saber dónde está el ratón. Baja hasta los números de las horas
+                zona = Gtk.EventBox(visible_window=False, margin_top=dibujo.CIMA, width_request=dibujo.ANCHO, height_request=172, **arriba)
+                zona.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+                zona.connect("motion-notify-event", lambda _, e: senalar(min(23, max(0, int(e.x * 24 / dibujo.ANCHO)))))
+                zona.connect("leave-notify-event", lambda *_: senalar(None))
+                hoja.add_overlay(zona)
         ventana.cambiar(marco)
 
-    def ver_dia(n):
-        visto["manana"] = n
+    def senalar(hora):
+        """Enseña lo previsto a esa hora; con None, vuelve a lo de ahora."""
+        if hora == senalada[0]:
+            return
+        for trozo in trozos:
+            clases = trozo.get_style_context()
+            clases.remove_class(f"h{senalada[0]}")
+            clases.remove_class(f"vista{visto['vista']}")
+            if hora is not None:
+                clases.add_class(f"h{hora}")
+                clases.add_class(f"vista{visto['vista']}")
+        senalada[0] = hora
+
+    def preparar_tiras(p):
+        """En otro hilo: las 24 horas de hoy y las de mañana. Tardan medio segundo, y el panel ya se está viendo."""
+        with turno:
+            if p is not visto["p"]:  # mientras esperaba llegaron datos nuevos
+                return
+            datos, _, dia = para_dibujar(p)
+            marchas = [convertir(dibujo.tira(*datos, hoy=dia, vista=v), TIRAS[v]) for v in (0, 1)]
+            for v, marcha in enumerate(marchas):
+                if marcha.wait() == 0:
+                    GLib.idle_add(poner_tira, v)
+
+    def poner_tira(v):
+        pantalla, nueva = Gdk.Screen.get_default(), Gtk.CssProvider()
+        nueva.load_from_data(f'.vista{v} {{ background-image: url("{TIRAS[v]}"); }}'.encode())
+        if v in puestas:
+            Gtk.StyleContext.remove_provider_for_screen(pantalla, puestas[v])
+        Gtk.StyleContext.add_provider_for_screen(pantalla, nueva, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        puestas[v] = nueva
+
+    def ver(n):
+        visto["vista"] = n
         pintar()
 
     def teclas(_, tecla):
-        if visto["p"] and tecla.keyval in (Gdk.KEY_Left, Gdk.KEY_Right):
-            ver_dia(int(tecla.keyval == Gdk.KEY_Right))
+        paso = {Gdk.KEY_Left: -1, Gdk.KEY_Right: 1}.get(tecla.keyval)
+        if visto["p"] and paso and 0 <= visto["vista"] + paso <= 2:
+            ver(visto["vista"] + paso)
+
+    def llegan(**nuevo):
+        visto.update(nuevo)
+        pintar()
+        if visto["p"]:
+            threading.Thread(target=preparar_tiras, args=(visto["p"],), daemon=True).start()
 
     def refrescar():
         """En otro hilo, para que la ventana no espere a la red."""
@@ -347,16 +413,16 @@ def panel():
             mensaje = "Sin conexión", "Ábrelo otra vez cuando haya red"
         visto["buscando"] = False
         if (p, como) != (visto["p"], visto["como"]) or not reciente(p):
-            GLib.idle_add(lambda: (visto.update(p=p, como=como, mensaje=mensaje), pintar()) and False)
+            GLib.idle_add(lambda: llegan(p=p, como=como, mensaje=mensaje) and False)
 
-    pintar()
+    llegan()
     threading.Thread(target=refrescar, daemon=True).start()
     ventana.ventana.connect("key-press-event", teclas)
     ventana.abrir()
 
 
 CSS = f"""
-* {{ font-family: "Noto Sans"; font-weight: 500; font-size: 18px; }}
+* {{ font-weight: 500; font-size: 18px; }}
 #lienzo {{ min-width: {dibujo.ANCHO}px; background-repeat: no-repeat; }}
 button {{ min-height: 28px; padding: 0 12px; border-radius: 4px; }}
 button.normal {{ background: @superficie; }}
@@ -364,6 +430,7 @@ button.activo {{ background: @acento; }}
 button.activo label {{ color: @fondo; }}
 button.normal:hover {{ background: @apagado; }}
 button.normal:hover label {{ color: @fondo; }}
+{dibujo.estilos_tira()}
 """
 
 
@@ -380,9 +447,8 @@ def preguntar(titulo, lineas, *mas):
     return int(salida[1:]) if re.fullmatch(r"#\d+", salida) else salida
 
 
-def en_columnas(sitios):
-    ancho = max((len(s["nombre"]) for s in sitios), default=0)
-    return [f"{s['nombre']:<{ancho}}  {s['lugar']}".rstrip() for s in sitios]
+def en_lineas(sitios):
+    return [", ".join(filter(None, (s["nombre"], s["lugar"]))) for s in sitios]
 
 
 def poner(modo, **mas):
@@ -414,7 +480,7 @@ def buscar_otra(texto=None):
         except FALLOS:
             sitios, aviso = [], "No hay conexión con el buscador. Prueba dentro de un momento."
         if sitios:
-            cual = preguntar("¿Cuál?", en_columnas(sitios), "--only-match")
+            cual = preguntar("¿Cuál?", en_lineas(sitios), "--only-match")
             if isinstance(cual, int):
                 return poner_ciudad(sitios[cual])
             aviso = "Escribe otra ciudad o pueblo, o pulsa Esc para volver."
@@ -423,7 +489,7 @@ def buscar_otra(texto=None):
 
 def quitar_una():
     ciudades = mis_ciudades()
-    cual = preguntar("Quitar:", en_columnas(ciudades), "--only-match")
+    cual = preguntar("Quitar:", en_lineas(ciudades), "--only-match")
     if isinstance(cual, int):
         del ciudades[cual]  # si es la que tienes puesta, sigue puesta: solo sale de la lista
         guardar(ELECCION, leer(ELECCION) | {"ciudades": ciudades})
@@ -439,12 +505,12 @@ def elegir():
         eleccion, ciudades = leer(ELECCION), mis_ciudades()
         modo, puesta = eleccion.get("modo", "zona"), eleccion.get("ciudad", {})
         # (señal, texto, qué hace). El punto marca lo que está puesto
-        punto = lambda puesto: "●" if puesto else " "
+        punto = lambda puesto: "●" if puesto else "○"
         opciones = [(punto(modo == "ciudad" and (s["lat"], s["lon"]) == (puesta["lat"], puesta["lon"])), t, lambda s=s: poner_ciudad(s))
-                    for s, t in zip(ciudades, en_columnas(ciudades))]
-        opciones.append(("+", "Buscar otra ciudad o pueblo…", buscar_otra))
+                    for s, t in zip(ciudades, en_lineas(ciudades))]
+        opciones.append(("⊕", "Buscar otra ciudad o pueblo…", buscar_otra))
         if ciudades:
-            opciones.append(("−", "Quitar una de la lista…", quitar_una))
+            opciones.append(("⊖", "Quitar una de la lista…", quitar_una))
         opciones.append((punto(modo == "internet"), "Mi ubicación, por internet…", pedir_permiso))
         opciones.append((punto(modo == "zona"), "La de la zona horaria del equipo", lambda: poner("zona")))
         marcada = next((i for i, o in enumerate(opciones) if o[0] == "●"), 0)
