@@ -2,6 +2,7 @@
 """El clima de la barra, con datos de Open-Meteo (sin clave ni registro).
 
 Uso: dogos-weather          el JSON que lee Waybar
+     dogos-weather panel    ventana con el detalle: ahora, la temperatura de hoy y de mañana, y el sol
      dogos-weather elegir   menú: elegir ciudad, buscar otra, quitarla o usar la ubicación
      dogos-weather ver      la ciudad puesta, en JSON, para dogos-ajustes
 
@@ -10,16 +11,19 @@ Qué sale del equipo:
   - A get.geojs.io, solo si aceptas "por internet": una petición vacía. Ve tu IP y responde con una ciudad.
 """
 import html
-import http.client
 import json
 import os
 import re
 import subprocess
 import sys
+import threading
 import time
-import urllib.parse
-import urllib.request
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+import clima_dibujo as dibujo  # noqa: E402
+from panel import Panel, unico  # noqa: E402
 
 
 def carpeta(variable, defecto):
@@ -29,12 +33,15 @@ def carpeta(variable, defecto):
 DE_FABRICA = carpeta("XDG_CONFIG_HOME", ".config") / "ciudades.tsv"      # la lista que trae DogOS
 ELECCION = carpeta("XDG_STATE_HOME", ".local/state") / "clima.json"      # lo que eliges: modo, ciudad y tu lista
 UBICACION = carpeta("XDG_CACHE_HOME", ".cache") / "ubicacion.json"       # la última ubicación automática
+GUARDADO = carpeta("XDG_CACHE_HOME", ".cache") / "pronostico.json"       # la última respuesta de Open-Meteo
+LIENZO = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "dogos-clima.png"  # el panel dibujado; está en memoria, no en el disco
 ZONAS = Path("/usr/share/zoneinfo")
 PRONOSTICO = "https://api.open-meteo.com/v1/forecast"
 BUSCADOR = "https://geocoding-api.open-meteo.com/v1/search"
 LOCALIZADOR = "https://get.geojs.io/v1/ip/geo.json"
 UN_DIA = 24 * 3600
-FALLOS = (OSError, http.client.HTTPException, ValueError, KeyError, TypeError)  # sin red, o una respuesta rara
+VALE = 10 * 60  # segundos que sirve una respuesta. Menos que los 15 minutos de la barra, para que ella siempre pregunte
+FALLOS = (OSError, ValueError, KeyError, TypeError)  # sin red, o una respuesta rara
 
 PERMISO = """Para saber en qué ciudad estás, se le pregunta a get.geojs.io.
 
@@ -64,11 +71,17 @@ def guardar(ruta, datos):
 
 
 def pedir(url, **datos):
+    import http.client  # aquí y no arriba: tardan en cargar, y el panel casi siempre abre sin usar la red
+    import urllib.parse
+    import urllib.request
     if datos:
         url += "?" + urllib.parse.urlencode(datos)
     # Un nombre genérico: algunos servicios rechazan el que pone Python
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "weather-widget/1.0"}), timeout=8) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "weather-widget/1.0"}), timeout=8) as r:
+            return json.load(r)
+    except http.client.HTTPException as error:
+        raise OSError(error) from error
 
 
 # --- Ciudades: {"nombre", "lugar", "lat", "lon"} ----------------------------
@@ -167,46 +180,191 @@ def por_internet():
         return ultima.get("sitio")
 
 
+def como_se_supo():
+    return {"ciudad": "", "internet": "por internet"}.get(leer(ELECCION).get("modo"), "por zona horaria")
+
+
 def donde():
     """La ciudad que toca ahora y cómo se supo."""
-    eleccion = leer(ELECCION)
+    eleccion, como = leer(ELECCION), como_se_supo()
     if eleccion.get("modo") == "ciudad":
-        return eleccion["ciudad"], ""
+        return eleccion["ciudad"], como
     if eleccion.get("modo") == "internet" and (sitio := por_internet()):
-        return sitio, " (por internet)"
-    return por_zona(), " (por zona horaria)"
+        return sitio, como
+    return por_zona(), "por zona horaria"
+
+
+# --- El pronóstico ----------------------------------------------------------
+
+def pronostico(sitio):
+    """El tiempo de ahora y de tres días, en una sola petición. Se guarda para el panel y para cuando no haya red."""
+    datos = pedir(PRONOSTICO, latitude=round(sitio["lat"], 2), longitude=round(sitio["lon"], 2), forecast_days=3, timezone="auto",
+                  current="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day",
+                  hourly="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day",
+                  daily="temperature_2m_max,temperature_2m_min,sunrise,sunset")
+    nuevo = {"hora": int(time.time()), "sitio": sitio, "datos": datos}
+    al_momento(nuevo)  # si falta algo, falla aquí y no se guarda
+    guardar(GUARDADO, nuevo)
+    return nuevo
+
+
+def guardado(sitio):
+    """La última respuesta, si es de esta ciudad y todavía dice algo de hoy."""
+    ultimo = leer(GUARDADO)
+    try:
+        if ultimo["sitio"] == sitio and al_momento(ultimo):
+            return ultimo
+    except FALLOS:
+        pass
+    return None
+
+
+def reciente(ultimo):
+    return bool(ultimo) and 0 <= time.time() - ultimo["hora"] < VALE
+
+
+def al_momento(p):
+    """El tiempo de este momento, la hora de la ciudad y qué día es de los guardados, o None si ya pasaron todos.
+
+    Si los datos son viejos (sin red), en vez de lo medido vale lo que se había previsto para esta hora."""
+    datos = p["datos"]
+    alli = (datetime.now(UTC) + timedelta(seconds=datos["utc_offset_seconds"])).replace(tzinfo=None)
+    dias, por_hora = datos["daily"]["time"], datos["hourly"]
+    if f"{alli:%F}" not in dias[:-1]:  # el último solo sirve para cerrar el gráfico de mañana
+        return None
+    dia = dias.index(f"{alli:%F}")
+    momento = datos["current"]
+    if time.time() - p["hora"] > 3600:
+        momento = {campo: valores[dia * 24 + alli.hour] for campo, valores in por_hora.items()}
+    return momento, alli, dia
+
+
+def notas(p, como, alli, buscando=False):
+    """Lo que hay que saber de los datos: (texto, si es un problema)."""
+    if time.time() - p["hora"] > 3600:
+        if buscando:
+            return "actualizando…", False
+        cuando = datetime.fromtimestamp(p["hora"])
+        return f"datos {f'de las {cuando:%H:%M}' if cuando.date() == datetime.now().date() else f'del {cuando:%d/%m}'}", True
+    if alli.hour != datetime.now().hour:
+        return f"allí, {alli:%H:%M}", False
+    return como, False
 
 
 # --- La barra ---------------------------------------------------------------
 
-# Códigos de la Organización Meteorológica Mundial: hasta cuál, dibujo de día, de noche y texto
-CIELOS = ((0, "sol", "luna", "Despejado"), (2, "sol-nube", "luna-nube", "Algo nuboso"), (3, "nube", "nube", "Nublado"),
-          (48, "niebla", "niebla", "Niebla"), (57, "lluvia", "lluvia", "Llovizna"), (67, "lluvia", "lluvia", "Lluvia"),
-          (77, "nieve", "nieve", "Nieve"), (82, "lluvia", "lluvia", "Chubascos"), (86, "nieve", "nieve", "Chubascos de nieve"),
-          (999, "tormenta", "tormenta", "Tormenta"))
-
-
 def barra():
-    sitio, como = None, ""
+    sitio, como, p = None, "", None
     for intento in range(5):  # al arrancar, la barra aparece antes que el wifi
         if intento:
             time.sleep(4)
         sitio, como = donde()
         if not sitio:
-            return {"text": "n/d", "tooltip": "Elige una ciudad con un clic", "class": "sin-datos"}
+            return {"text": "n/d", "tooltip": "<b>Clima</b>\nElige una ciudad con un clic", "class": "sin-datos"}
         try:
-            d = pedir(PRONOSTICO, latitude=round(sitio["lat"], 2), longitude=round(sitio["lon"], 2), forecast_days=1, timezone="auto",
-                      current="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day",
-                      daily="temperature_2m_max,temperature_2m_min")
-            ahora, hoy = d["current"], d["daily"]
-            _, dia, noche, texto = next(c for c in CIELOS if ahora["weather_code"] <= c[0])
-            return {"text": f"{round(ahora['temperature_2m'])}°", "class": dia if ahora["is_day"] else noche,
-                    "tooltip": html.escape(f"{sitio['nombre']}{como}: {texto}", quote=False)
-                    + f"\nSensación {round(ahora['apparent_temperature'])}° · Humedad {ahora['relative_humidity_2m']}%"
-                    + f"\nHoy {round(hoy['temperature_2m_min'][0])}° a {round(hoy['temperature_2m_max'][0])}°"}
+            p = guardado(sitio)
+            if not reciente(p):
+                p = pronostico(sitio)
+            break
         except FALLOS:
             pass
-    return {"text": "n/d", "tooltip": html.escape(f"{sitio['nombre']}: sin datos", quote=False), "class": "sin-datos"}
+    nombre = html.escape(sitio["nombre"], quote=False)
+    if not p:
+        return {"text": "n/d", "tooltip": f"<b>{nombre}</b>\nSin conexión", "class": "sin-datos"}
+    momento, alli, dia = al_momento(p)
+    clase, texto = dibujo.cielo(momento)
+    nota, problema = notas(p, como, alli)
+    minima, maxima = (dibujo.grados(p["datos"]["daily"][f"temperature_2m_{c}"][dia]) for c in ("min", "max"))
+    return {"text": dibujo.grados(momento["temperature_2m"]), "class": clase,
+            "tooltip": f"<b>{nombre}: {texto.lower()}</b>\nHoy, de {minima} a {maxima}"
+            + (f"\n{nota.capitalize()}" if problema else "") + "\n<span alpha='70%'>Clic derecho: detalles</span>"}
+
+
+# --- El panel ---------------------------------------------------------------
+
+def dibujar(visto):
+    """Pone en marcha el dibujo, sin esperarlo, y dice cuánto mide de alto."""
+    alto, svg = dibujo.ALTO_VACIO, dibujo.vacio(*visto["mensaje"])
+    if actual := visto["p"] and al_momento(visto["p"]):
+        momento, alli, dia = actual
+        alto, svg = dibujo.ALTO, dibujo.panel(visto["p"]["datos"], momento, alli.hour + alli.minute / 60, visto["p"]["sitio"]["nombre"],
+                                      *notas(visto["p"], visto["como"], alli, visto["buscando"]), hoy=dia, dia=dia + visto["manana"])
+    # Al doble de tamaño: GTK 3 dibuja así en una pantalla a 1,25 y luego Hyprland lo reduce
+    marcha = subprocess.Popen(["rsvg-convert", "-z", "2", "-o", LIENZO], stdin=subprocess.PIPE)
+    marcha.stdin.write(svg.encode())
+    marcha.stdin.close()
+    return marcha, alto
+
+
+def panel():
+    if not unico("dogos-clima"):  # otro clic derecho lo cierra
+        return
+    ultimo = leer(GUARDADO)  # primero, lo que ya se sabe
+    sabido = guardado(ultimo.get("sitio"))
+    visto = {"p": sabido, "como": como_se_supo(), "mensaje": ("Mirando el cielo…", ""), "manana": 0, "buscando": True}
+    listo = [dibujar(visto)]  # se dibuja mientras carga GTK, que es lo que más tarda
+
+    ventana = Panel("dogos-clima", CSS)
+    from gi.repository import Gdk, GLib
+    Gtk = ventana.Gtk
+
+    def pintar():
+        marco = Gtk.Box(name="panel")
+        dibujado, alto = listo.pop() if listo else dibujar(visto)
+        hoja, lienzo, fondo = Gtk.Overlay(), Gtk.Box(name="lienzo"), Gtk.CssProvider()
+        dibujado.wait()
+        fondo.load_from_data(f'#lienzo {{ background-image: url("{LIENZO}"); min-height: {alto}px; background-size: {dibujo.ANCHO}px {alto}px; }}'.encode())
+        lienzo.get_style_context().add_provider(fondo, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        hoja.add(lienzo)
+        marco.add(hoja)
+        botones = Gtk.Box(spacing=8, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_top=dibujo.BOTONES)
+        for n, nombre in enumerate(("Hoy", "Mañana") if alto == dibujo.ALTO else ()):
+            b = Gtk.Button(label=nombre, relief=Gtk.ReliefStyle.NONE, can_focus=False)
+            b.get_style_context().add_class("activo" if n == visto["manana"] else "normal")
+            b.connect("clicked", lambda _, n=n: ver_dia(n))
+            botones.pack_start(b, False, False, 0)
+        hoja.add_overlay(botones)
+        ventana.cambiar(marco)
+
+    def ver_dia(n):
+        visto["manana"] = n
+        pintar()
+
+    def teclas(_, tecla):
+        if visto["p"] and tecla.keyval in (Gdk.KEY_Left, Gdk.KEY_Right):
+            ver_dia(int(tecla.keyval == Gdk.KEY_Right))
+
+    def refrescar():
+        """En otro hilo, para que la ventana no espere a la red."""
+        p, como, mensaje = None, "", ("Sin ciudad", "Elígela con un clic en la nube")
+        try:
+            sitio, por = donde()
+            if sitio:
+                p, como = guardado(sitio), por
+                if not reciente(p):
+                    p = pronostico(sitio)
+        except FALLOS:
+            mensaje = "Sin conexión", "Ábrelo otra vez cuando haya red"
+        visto["buscando"] = False
+        if (p, como) != (visto["p"], visto["como"]) or not reciente(p):
+            GLib.idle_add(lambda: (visto.update(p=p, como=como, mensaje=mensaje), pintar()) and False)
+
+    pintar()
+    threading.Thread(target=refrescar, daemon=True).start()
+    ventana.ventana.connect("key-press-event", teclas)
+    ventana.abrir()
+
+
+CSS = f"""
+* {{ font-family: "Noto Sans"; font-weight: 500; font-size: 18px; }}
+#lienzo {{ min-width: {dibujo.ANCHO}px; background-repeat: no-repeat; }}
+button {{ min-height: 28px; padding: 0 12px; border-radius: 4px; }}
+button.normal {{ background: @superficie; }}
+button.activo {{ background: @acento; }}
+button.activo label {{ color: @fondo; }}
+button.normal:hover {{ background: @apagado; }}
+button.normal:hover label {{ color: @fondo; }}
+"""
 
 
 # --- El menú ----------------------------------------------------------------
@@ -308,6 +466,8 @@ def ver():
 match sys.argv[1:]:
     case []:
         print(json.dumps(barra(), ensure_ascii=False))
+    case ["panel"]:
+        panel()
     case ["elegir"]:
         elegir()
     case ["ver"]:

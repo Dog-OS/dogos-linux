@@ -14,7 +14,9 @@
 
 window#waybar { background: @fondo; color: @texto; }
 tooltip { background: @fondo; border: 2px solid @superficie; border-radius: 8px; }
-tooltip label { color: @texto; padding: 4px 8px; }
+/* La letra de píxeles es para cifras cortas: las frases van en Noto Sans, a un tamaño que se lea de lejos */
+tooltip * { text-shadow: none; }
+tooltip label { color: @texto; padding: 8px 12px; font-family: "Noto Sans"; font-weight: 500; font-size: 18px; }
 
 /* Los dibujos van de fondo, arriba a la izquierda de su hueco */
 #custom-menu, #network, #pulseaudio, #battery, #custom-clima, #custom-avisos, #mpris, #workspaces button {

@@ -16,13 +16,14 @@ import html
 import json
 import os
 import re
-import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-ESTADO = Path.home() / ".local/state/dogos"
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+from panel import Panel, unico  # noqa: E402
+
 NOTAS = Path(os.environ["XDG_RUNTIME_DIR"]) / "dogos-avisos.json"
 MODO = "no-molestar"
 ANCHO = 368  # del contenido del panel, en píxeles lógicos
@@ -88,48 +89,14 @@ def barra():
 
 
 def panel():
-    # Un segundo clic en la campana cierra el panel que ya está abierto
-    turno = open(NOTAS.with_name("dogos-avisos.panel"), "a+")
-    try:
-        fcntl.flock(turno, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        turno.seek(0)
-        os.kill(int(turno.read()), signal.SIGTERM)
+    if not unico("dogos-avisos"):  # un segundo clic en la campana lo cierra
         return
-    turno.truncate(0)
-    turno.write(str(os.getpid()))
-    turno.flush()
-
-    import gi
-    gi.require_version("Gdk", "3.0")
-    gi.require_version("Gtk", "3.0")
-    gi.require_version("GtkLayerShell", "0.1")
-    from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango
-
     # Las que se ven pasan a la lista, para no salir dos veces. De una en una: "dismiss --all"
     # deja dibujada la que está en la otra capa
     for a in json.loads(makoctl("list", "-j") or "[]"):
         makoctl("dismiss", "-n", str(a["id"]))
-    # Tema neutro: el de los programas (dogos-tema) cambiaría la letra y los márgenes
-    Gtk.Settings.get_default().props.gtk_theme_name = "Adwaita"
-    css = Gtk.CssProvider()
-    css.load_from_data(((ESTADO / "colores.css").read_text() + CSS.replace("ESTADO", str(ESTADO)).replace("ANCHO", str(ANCHO))).encode())
-    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
-
-    # Ocupa toda la pantalla menos la barra, transparente: un clic fuera del panel lo cierra
-    ventana = Gtk.Window(name="fuera")
-    ventana.set_visual(ventana.get_screen().get_rgba_visual())
-    GtkLayerShell.init_for_window(ventana)
-    GtkLayerShell.set_namespace(ventana, "dogos-avisos")
-    GtkLayerShell.set_layer(ventana, GtkLayerShell.Layer.OVERLAY)
-    GtkLayerShell.set_keyboard_mode(ventana, GtkLayerShell.KeyboardMode.EXCLUSIVE)
-    for borde in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.RIGHT, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT):
-        GtkLayerShell.set_anchor(ventana, borde, True)
-
-    def texto(contenido, clase, **lugar):
-        e = Gtk.Label(label=contenido, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=1, **lugar)
-        e.get_style_context().add_class(clase)
-        return e
+    p = Panel("dogos-avisos", CSS.replace("ANCHO", str(ANCHO)))
+    Gtk, texto = p.Gtk, p.texto
 
     def boton(contenido, clase, accion):
         b = Gtk.Button(label=contenido, relief=Gtk.ReliefStyle.NONE, can_focus=False)
@@ -137,9 +104,6 @@ def panel():
         b.connect("clicked", lambda *_: (accion(), pintar(True)))
         return b
 
-    caja = Gtk.EventBox(halign=Gtk.Align.END, valign=Gtk.Align.START, margin=8)
-    caja.connect("button-press-event", lambda *_: True)  # dentro del panel, el clic no cierra
-    ventana.add(caja)
     antes = [None]
 
     def pintar(obligado=False):
@@ -147,8 +111,6 @@ def panel():
         if (lista, mudo) == antes[0] and not obligado:
             return True
         antes[0] = (lista, mudo)
-        if caja.get_child():
-            caja.get_child().destroy()
         todo = Gtk.Box(name="panel", orientation=Gtk.Orientation.VERTICAL, spacing=12)
         arriba = Gtk.Box(spacing=8)
         arriba.pack_start(texto("1 aviso" if len(lista) == 1 else f"{len(lista)} avisos" if lista else "Sin avisos", "titulo", hexpand=True), True, True, 0)
@@ -181,17 +143,14 @@ def panel():
             calma = texto("Todo tranquilo", "cuerpo")
             calma.set_property("xalign", 0.5)
             todo.pack_start(calma, False, False, 0)
-        caja.add(todo)
-        caja.show_all()
+        p.cambiar(todo)
         return True
 
-    ventana.connect("button-press-event", Gtk.main_quit)
-    ventana.connect("key-press-event", lambda _, tecla: tecla.keyval == Gdk.KEY_Escape and Gtk.main_quit())
     pintar()
+    from gi.repository import GLib
     GLib.timeout_add(1000, pintar)  # por si llega otra con el panel abierto
-    ventana.show_all()
     avisar_barra()
-    Gtk.main()
+    p.abrir()
 
 
 def silencio():
@@ -200,8 +159,8 @@ def silencio():
 
 
 CSS = """
-* { font-family: "Jersey 10"; font-size: 18.5px; color: @texto; background: none; border: none; box-shadow: none; text-shadow: none; padding: 0; margin: 0; min-height: 0; min-width: 0; outline: none; }
-#panel { background: @fondo; border: 4px solid @acento; border-radius: 8px; padding: 12px; min-width: ANCHOpx; }
+* { font-family: "Jersey 10"; font-size: 18.5px; }
+#panel { min-width: ANCHOpx; }
 .titulo { font-size: 22px; }
 button { padding: 0 8px; border-radius: 4px; }
 button.normal { background: @superficie; }

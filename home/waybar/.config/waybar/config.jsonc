@@ -11,7 +11,7 @@
 
   "custom/menu": {
     "format": " ",
-    "tooltip-format": "Aplicaciones\nClic derecho: ajustes",
+    "tooltip-format": "<b>Aplicaciones</b>\n<span alpha='70%'>Clic derecho: ajustes</span>",
     // -wm uwsm: abre cada app como unidad de systemd. -nofs: sin búsqueda de archivos.
     "on-click": "setsid -f nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7",
     "on-click-right": "setsid -f $HOME/.local/bin/dogos-ajustes"
@@ -62,7 +62,8 @@
     "return-type": "json",
     "interval": 900,   // segundos: 15 minutos
     "signal": 8,       // se actualiza al momento cuando eliges ciudad
-    "on-click": "$HOME/.local/bin/dogos-weather elegir"   // ciudad
+    "on-click": "$HOME/.local/bin/dogos-weather elegir",  // ciudad
+    "on-click-right": "setsid -f $HOME/.local/bin/dogos-weather panel"   // detalle; otra vez, lo cierra
   },
 
   // Campana: notificaciones sin revisar. Se actualiza con una señal; el intervalo es por si acaso
@@ -106,15 +107,15 @@
     "states": { "n3": 60, "n2": 35, "n1": 0 },
     "on-click": "setsid -f uwsm app -- foot --app-id=dogos-red --title=Redes nmtui connect",
     "on-click-right": "setsid -f uwsm app -- nm-connection-editor",   // ajustes avanzados
-    "tooltip-format-wifi": "{essid} · {signalStrength}%\n{ipaddr}",
-    "tooltip-format-ethernet": "Cable · {ifname}\n{ipaddr}",
+    "tooltip-format-wifi": "<b>{essid}</b>\nSeñal {signalStrength}% · {ipaddr}",
+    "tooltip-format-ethernet": "<b>Cable</b>\n{ifname} · {ipaddr}",
     "tooltip-format-disconnected": "Sin red"
   },
 
   "pulseaudio": {
     "format": " ",
     "states": { "n0": 0, "n1": 20, "n2": 40, "n3": 60, "n4": 80, "n5": 150 },   // barras encendidas
-    "tooltip-format": "Volumen {volume}%\n{desc}",
+    "tooltip-format": "<b>Volumen {volume}%</b>\n{desc}",
     "on-click": "setsid -f uwsm app -- pavucontrol",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
   },
@@ -135,6 +136,9 @@
       "on-discharging-warning":  "notify-send -a dogos-bateria -h string:x-canonical-private-synchronous:bateria 'Batería al 20%' 'Ve buscando el cargador.'",
       "on-discharging-critical": "notify-send -a dogos-bateria -h string:x-canonical-private-synchronous:bateria -u critical 'Batería al 8%' 'Conecta el cargador ya: se apagará pronto.'"
     },
-    "tooltip-format": "Batería {capacity}%\n{timeTo}\n{power:.1f} W"
+    // {timeTo} saldría en inglés
+    "tooltip-format": "<b>Batería {capacity}%</b>\nEnchufada",
+    "tooltip-format-discharging": "<b>Batería {capacity}%</b>\nQuedan {time}\nGasta {power:.0f} W",
+    "tooltip-format-charging": "<b>Batería {capacity}%</b>\nLlena en {time}\nCarga a {power:.0f} W"
   }
 }

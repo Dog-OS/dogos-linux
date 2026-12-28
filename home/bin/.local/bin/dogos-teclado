@@ -29,7 +29,7 @@ IFS=, read -ra lista <<< "$layouts"
 
 if [[ ${1:-} == barra ]]; then
     corto=${lista[activo]}; [[ $corto == us || $corto == gb ]] && corto=en
-    jq -nc --arg text "${corto^^}" --arg tooltip "$cual · $(nombre "${lista[activo]}")" '{$text, $tooltip}'
+    jq -nc --arg text "${corto^^}" --arg tooltip "<b>$(nombre "${lista[activo]}")</b>"$'\n'"$cual" '{$text, $tooltip}'
     exit
 fi
 
