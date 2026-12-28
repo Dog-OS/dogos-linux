@@ -1,112 +1,316 @@
-#!/usr/bin/env bash
-# Clima para Waybar, con datos de Open-Meteo (sin clave).
-#   dogos-weather          imprime el JSON que lee Waybar
-#   dogos-weather elegir   abre un menú para cambiar de ciudad
-#   dogos-weather ver      la ciudad puesta, en JSON, para dogos-ajustes
-set -euo pipefail
+#!/usr/bin/python3 -I
+"""El clima de la barra, con datos de Open-Meteo (sin clave ni registro).
 
-lista="${XDG_CONFIG_HOME:-$HOME/.config}/dogos/ciudades.tsv"
-estado="${XDG_STATE_HOME:-$HOME/.local/state}/dogos/ciudad.tsv"  # elección; fuera del repo
+Uso: dogos-weather          el JSON que lee Waybar
+     dogos-weather elegir   menú: elegir ciudad, buscar otra, quitarla o usar la ubicación
+     dogos-weather ver      la ciudad puesta, en JSON, para dogos-ajustes
 
-# Ciudad de la zona horaria: "nombre TAB latitud TAB longitud".
-# zone.tab guarda las coordenadas como ±GGMM±GGGMM, a veces con segundos.
-ciudad_del_sistema() {
-    local zona
-    zona=$(readlink -f /etc/localtime)
-    zona=${zona#/usr/share/zoneinfo/}
-    awk -F'\t' -v zona="$zona" '
-        function grados(t, d,   s, g, m, x) {   # d = cifras de los grados
-            s = substr(t, 1, 1) == "-" ? -1 : 1; t = substr(t, 2)
-            g = substr(t, 1, d); m = substr(t, d + 1, 2); x = substr(t, d + 3, 2)
-            return s * (g + m / 60 + x / 3600)
-        }
-        $3 == zona {
-            match(substr($2, 2), /[+-]/); corte = RSTART
-            nombre = zona; sub(/.*\//, "", nombre); gsub(/_/, " ", nombre)
-            printf "%s\t%.4f\t%.4f\n", nombre, grados(substr($2, 1, corte), 2), grados(substr($2, corte + 1), 3)
-            exit
-        }' /usr/share/zoneinfo/zone.tab
-}
+Qué sale del equipo:
+  - A Open-Meteo, siempre: la ciudad (con dos decimales, 1 km) y lo que escribas en el buscador.
+  - A get.geojs.io, solo si aceptas "por internet": una petición vacía. Ve tu IP y responde con una ciudad.
+"""
+import html
+import http.client
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
 
-mostrar() {
-    local nombre="" lat="" lon="" datos
-    if [[ -s $estado ]]; then
-        IFS=$'\t' read -r nombre lat lon < "$estado" || true
-    else
-        IFS=$'\t' read -r nombre lat lon < <(ciudad_del_sistema) || true
-    fi
 
-    # Los reintentos cubren el arranque, cuando la barra aparece antes que el wifi.
-    if [[ -z $lat || -z $lon ]] || ! datos=$(curl -fsS --max-time 8 --retry 4 --retry-delay 4 \
-        --retry-all-errors -G https://api.open-meteo.com/v1/forecast \
-        --data-urlencode "latitude=$lat" --data-urlencode "longitude=$lon" \
-        -d current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day \
-        -d daily=temperature_2m_max,temperature_2m_min -d forecast_days=1 -d timezone=auto 2>/dev/null)
-    then
-        jq -nc --arg n "${nombre:-Sin ciudad}" '{text: "n/d", tooltip: "\($n): sin datos", class: "sin-datos"}'
-        return
-    fi
+def carpeta(variable, defecto):
+    return Path(os.environ.get(variable) or Path.home() / defecto) / "dogos"
 
-    # weather_code usa los códigos de la Organización Meteorológica Mundial.
-    jq -c --arg n "$nombre" '
-        def cielo(c; dia):   # clase CSS (elige el dibujo en la barra) y texto
-            if   c == 0  then [(if dia then "sol" else "luna" end), "Despejado"]
-            elif c <= 2  then [(if dia then "sol-nube" else "luna-nube" end), "Algo nuboso"]
-            elif c == 3  then ["nube", "Nublado"]
-            elif c <= 48 then ["niebla", "Niebla"]
-            elif c <= 57 then ["lluvia", "Llovizna"]
-            elif c <= 67 then ["lluvia", "Lluvia"]
-            elif c <= 77 then ["nieve", "Nieve"]
-            elif c <= 82 then ["lluvia", "Chubascos"]
-            elif c <= 86 then ["nieve", "Chubascos de nieve"]
-            else              ["tormenta", "Tormenta"] end;
-        def g: round | if . == 0 then 0 else . end;   # evita "-0"
-        .current as $a | .daily as $d
-        | cielo($a.weather_code; $a.is_day == 1) as [$dibujo, $texto]
-        | { text: "\($a.temperature_2m | g)°",
-            tooltip: "\($n | @html): \($texto)\nSensación \($a.apparent_temperature | g)° · Humedad \($a.relative_humidity_2m)%\nHoy \($d.temperature_2m_min[0] | g)° a \($d.temperature_2m_max[0] | g)°",
-            class: $dibujo }' <<< "$datos"
-}
 
-menu() { fuzzel --dmenu --width=50 "$@"; }
+DE_FABRICA = carpeta("XDG_CONFIG_HOME", ".config") / "ciudades.tsv"      # la lista que trae DogOS
+ELECCION = carpeta("XDG_STATE_HOME", ".local/state") / "clima.json"      # lo que eliges: modo, ciudad y tu lista
+UBICACION = carpeta("XDG_CACHE_HOME", ".cache") / "ubicacion.json"       # la última ubicación automática
+ZONAS = Path("/usr/share/zoneinfo")
+PRONOSTICO = "https://api.open-meteo.com/v1/forecast"
+BUSCADOR = "https://geocoding-api.open-meteo.com/v1/search"
+LOCALIZADOR = "https://get.geojs.io/v1/ip/geo.json"
+UN_DIA = 24 * 3600
+FALLOS = (OSError, http.client.HTTPException, ValueError, KeyError, TypeError)  # sin red, o una respuesta rara
 
-# Busca una ciudad por nombre e imprime "nombre TAB latitud TAB longitud".
-buscar() {
-    local resultados
-    resultados=$(curl -fsS --max-time 8 -G https://geocoding-api.open-meteo.com/v1/search \
-        --data-urlencode "name=$1" -d count=10 -d language=es 2>/dev/null \
-        | jq -r '.results[]? | "\([.name, .admin1, .country] | map(select(. != null)) | join(", "))\t\(.name)\t\(.latitude)\t\(.longitude)"') || true
-    if [[ -z $resultados ]]; then
-        notify-send "Clima" "No encuentro \"$1\"."
-        return 1
-    fi
-    menu --only-match --with-nth=1 --accept-nth='{2}	{3}	{4}' --prompt='¿Cuál? ' <<< "$resultados"
-}
+PERMISO = """Para saber en qué ciudad estás, se le pregunta a get.geojs.io.
 
-elegir() {
-    local auto="Automática (zona horaria)" texto ciudad
-    # Se puede elegir de la lista o escribir otra ciudad y pulsar Enter.
-    texto=$({ echo "$auto"; grep -v '^#' "$lista" 2>/dev/null | cut -f1; } \
-        | menu --prompt='Ciudad: ' --placeholder='elige o escribe otra') || return 0
-    [[ -n $texto ]] || return 0
+· Ve la dirección IP de tu conexión, como cualquier página. No se le envía nada más.
+· Se le pregunta al cambiar de red o una vez al día, y nunca con una VPN puesta.
+· Aquí se guarda solo la última ciudad. Se borra al elegir otra opción.
+· Es aproximada: puede salir una ciudad cercana, la de tu compañía de internet."""
 
-    mkdir -p "$(dirname "$estado")"
-    if [[ $texto == "$auto" ]]; then
-        rm -f "$estado"
-    else
-        ciudad=$(awk -F'\t' -v t="$texto" '!/^#/ && $1 == t { print; exit }' "$lista" 2>/dev/null) || true
-        [[ -n $ciudad ]] || ciudad=$(buscar "$texto") || return 0
-        [[ -n $ciudad ]] || return 0
-        printf '%s\n' "$ciudad" > "$estado"
-    fi
-    pkill -RTMIN+8 -x waybar || true   # la señal 8 pide a Waybar que actualice el clima
-}
 
-case "${1:-}" in
-    "")     mostrar ;;
-    elegir) elegir ;;
-    ver)
-        if [[ -s $estado ]]; then ciudad=$(cut -f1 "$estado"); else ciudad="Automática ($(ciudad_del_sistema | cut -f1))"; fi
-        jq -nc --arg ciudad "$ciudad" '{$ciudad}' ;;
-    *)      echo "Uso: dogos-weather [elegir|ver]" >&2; exit 2 ;;
-esac
+# --- Archivos y red ---------------------------------------------------------
+
+def leer(ruta):
+    try:
+        datos = json.loads(ruta.read_text())
+        return datos if isinstance(datos, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar(ruta, datos):
+    """Escribe de una vez, para que la barra nunca lea medio archivo. Solo lo puede leer su dueño."""
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    nuevo = ruta.with_suffix(f".{os.getpid()}")
+    with open(os.open(nuevo, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(datos, f, ensure_ascii=False, indent=1)
+    nuevo.replace(ruta)
+
+
+def pedir(url, **datos):
+    if datos:
+        url += "?" + urllib.parse.urlencode(datos)
+    # Un nombre genérico: algunos servicios rechazan el que pone Python
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "weather-widget/1.0"}), timeout=8) as r:
+        return json.load(r)
+
+
+# --- Ciudades: {"nombre", "lugar", "lat", "lon"} ----------------------------
+
+def buscar(texto):
+    """Ciudades y pueblos de todo el mundo con ese nombre, en español."""
+    sitios = {}
+    for r in pedir(BUSCADOR, name=texto, count=20, language="es").get("results", []):
+        if not r.get("feature_code", "PPL").startswith(("PPL", "ADM")):
+            continue  # aeropuertos, parques...
+        lugar = []  # de cerca a lejos y sin repetir: "Milán, Lombardía, Italia"
+        for parte in (r.get("admin2"), r.get("admin1"), r.get("country")):
+            parte = re.sub(r"^(Región|Departamento|Comunidad Autónoma|Comunidad|Provincia|Municipio|Estado|Distrito) (del? )?", "", parte or "")
+            if parte and parte not in lugar and not re.match(re.escape(r["name"]) + r"\b", parte):
+                lugar.append(parte)
+        sitio = {"nombre": r["name"], "lugar": ", ".join(lugar), "lat": r["latitude"], "lon": r["longitude"]}
+        sitios.setdefault((sitio["nombre"], sitio["lugar"]), sitio)  # el primero es el más importante
+    return list(sitios.values())
+
+
+def en_espanol(sitio):
+    """La misma ciudad con su nombre en español ("Rome" es "Roma"). Si no aparece cerca, se queda como está."""
+    for otro in buscar(sitio["nombre"]):
+        if abs(otro["lat"] - sitio["lat"]) < 0.5 and abs(otro["lon"] - sitio["lon"]) < 0.5:
+            return otro
+    return sitio
+
+
+def mis_ciudades():
+    """Tu lista. Hasta que la cambias es la de fábrica."""
+    propias = leer(ELECCION).get("ciudades")
+    if propias is not None:
+        return propias
+    try:
+        filas = [f.split("\t") for f in DE_FABRICA.read_text().splitlines() if f and not f.startswith("#")]
+    except OSError:
+        return []
+    return [{"nombre": n, "lugar": lugar, "lat": float(lat), "lon": float(lon)} for n, lat, lon, lugar in filas]
+
+
+# --- Ubicación automática ---------------------------------------------------
+
+def por_zona(preguntar_fuera=True):
+    """La ciudad de la zona horaria del equipo. Sale de un archivo del sistema: no se pregunta dónde estás."""
+    zona = str(Path("/etc/localtime").resolve()).removeprefix(f"{ZONAS}/")
+    guardada = leer(UBICACION).get("zona", {})
+    if guardada.get("zona") == zona:
+        return guardada["sitio"]
+    for fila in (ZONAS / "zone.tab").read_text().splitlines():
+        campos = fila.split("\t")
+        if not fila.startswith("#") and campos[2] == zona:
+            break
+    else:
+        return None  # por ejemplo UTC, que no es de ningún sitio
+    # Las coordenadas van como ±GGMM±GGGMM, a veces con segundos
+    grados = []
+    for signo, numero, cifras in zip(*[iter(re.fullmatch(r"([+-])(\d+)([+-])(\d+)", campos[1]).groups())] * 2, (2, 3)):
+        g, m, s = numero[:cifras], numero[cifras:cifras + 2], numero[cifras + 2:] or 0
+        grados.append((int(g) + int(m) / 60 + int(s) / 3600) * (-1 if signo == "-" else 1))
+    sitio = {"nombre": zona.rpartition("/")[2].replace("_", " "), "lugar": "", "lat": grados[0], "lon": grados[1]}
+    if preguntar_fuera:
+        try:
+            sitio = en_espanol(sitio)
+            guardar(UBICACION, leer(UBICACION) | {"zona": {"zona": zona, "sitio": sitio}})
+        except FALLOS:
+            pass  # sin red: vale el nombre original, y se intenta otra vez luego
+    return sitio
+
+
+def conexion():
+    """Las redes activas (un identificador del equipo, no el nombre del wifi) y si hay una VPN."""
+    try:
+        filas = subprocess.run(["nmcli", "-t", "-f", "TYPE,UUID", "connection", "show", "--active"],
+                               capture_output=True, text=True).stdout.splitlines()
+    except OSError:
+        return "", False
+    redes = [f.split(":") for f in filas]
+    fisicas = sorted(uuid for tipo, uuid in redes if tipo in ("802-11-wireless", "802-3-ethernet", "gsm", "bluetooth"))
+    return " ".join(fisicas), any(tipo in ("vpn", "wireguard", "tun") for tipo, _ in redes)
+
+
+def por_internet():
+    """La ciudad que corresponde a la IP. Pregunta lo mínimo: al cambiar de red o al pasar un día."""
+    ultima = leer(UBICACION).get("internet", {})
+    red, vpn = conexion()
+    if vpn or not red or (ultima.get("red") == red and abs(time.time() - ultima["hora"]) < UN_DIA):
+        return ultima.get("sitio")
+    try:
+        d = pedir(LOCALIZADOR)
+        sitio = {"nombre": d.get("city") or d.get("region") or d["country"], "lugar": d.get("country", ""),
+                 "lat": round(float(d["latitude"]), 2), "lon": round(float(d["longitude"]), 2)}
+        sitio = en_espanol(sitio)
+        guardar(UBICACION, leer(UBICACION) | {"internet": {"red": red, "hora": int(time.time()), "sitio": sitio}})
+        return sitio
+    except FALLOS:
+        return ultima.get("sitio")
+
+
+def donde():
+    """La ciudad que toca ahora y cómo se supo."""
+    eleccion = leer(ELECCION)
+    if eleccion.get("modo") == "ciudad":
+        return eleccion["ciudad"], ""
+    if eleccion.get("modo") == "internet" and (sitio := por_internet()):
+        return sitio, " (por internet)"
+    return por_zona(), " (por zona horaria)"
+
+
+# --- La barra ---------------------------------------------------------------
+
+# Códigos de la Organización Meteorológica Mundial: hasta cuál, dibujo de día, de noche y texto
+CIELOS = ((0, "sol", "luna", "Despejado"), (2, "sol-nube", "luna-nube", "Algo nuboso"), (3, "nube", "nube", "Nublado"),
+          (48, "niebla", "niebla", "Niebla"), (57, "lluvia", "lluvia", "Llovizna"), (67, "lluvia", "lluvia", "Lluvia"),
+          (77, "nieve", "nieve", "Nieve"), (82, "lluvia", "lluvia", "Chubascos"), (86, "nieve", "nieve", "Chubascos de nieve"),
+          (999, "tormenta", "tormenta", "Tormenta"))
+
+
+def barra():
+    sitio, como = None, ""
+    for intento in range(5):  # al arrancar, la barra aparece antes que el wifi
+        if intento:
+            time.sleep(4)
+        sitio, como = donde()
+        if not sitio:
+            return {"text": "n/d", "tooltip": "Elige una ciudad con un clic", "class": "sin-datos"}
+        try:
+            d = pedir(PRONOSTICO, latitude=round(sitio["lat"], 2), longitude=round(sitio["lon"], 2), forecast_days=1, timezone="auto",
+                      current="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day",
+                      daily="temperature_2m_max,temperature_2m_min")
+            ahora, hoy = d["current"], d["daily"]
+            _, dia, noche, texto = next(c for c in CIELOS if ahora["weather_code"] <= c[0])
+            return {"text": f"{round(ahora['temperature_2m'])}°", "class": dia if ahora["is_day"] else noche,
+                    "tooltip": html.escape(f"{sitio['nombre']}{como}: {texto}", quote=False)
+                    + f"\nSensación {round(ahora['apparent_temperature'])}° · Humedad {ahora['relative_humidity_2m']}%"
+                    + f"\nHoy {round(hoy['temperature_2m_min'][0])}° a {round(hoy['temperature_2m_max'][0])}°"}
+        except FALLOS:
+            pass
+    return {"text": "n/d", "tooltip": html.escape(f"{sitio['nombre']}: sin datos", quote=False), "class": "sin-datos"}
+
+
+# --- El menú ----------------------------------------------------------------
+
+def preguntar(titulo, lineas, *mas):
+    """Enseña las líneas con fuzzel. Devuelve el número de la elegida, el texto escrito, o None con Esc."""
+    hecho = subprocess.run(["fuzzel", "--dmenu", "--with-nth=2", "--accept-nth=1", f"--prompt={titulo} ", f"--lines={min(len(lineas), 16)}",
+                            f"--width={max(44, max(map(len, lineas)) + 2)}", *mas],
+                           input="\n".join(f"#{i}\t{t}" for i, t in enumerate(lineas)), capture_output=True, text=True)
+    salida = hecho.stdout.strip()
+    if hecho.returncode or not salida:
+        return None
+    return int(salida[1:]) if re.fullmatch(r"#\d+", salida) else salida
+
+
+def en_columnas(sitios):
+    ancho = max((len(s["nombre"]) for s in sitios), default=0)
+    return [f"{s['nombre']:<{ancho}}  {s['lugar']}".rstrip() for s in sitios]
+
+
+def poner(modo, **mas):
+    guardar(ELECCION, leer(ELECCION) | {"modo": modo} | mas)
+    if modo != "internet":  # ya no hace falta saber dónde estuviste
+        guardar(UBICACION, {c: v for c, v in leer(UBICACION).items() if c != "internet"})
+    subprocess.run(["pkill", "-RTMIN+8", "-x", "waybar"])  # la señal 8 pide a la barra que actualice el clima
+    return True
+
+
+def poner_ciudad(sitio):
+    ciudades = mis_ciudades()
+    if all((s["nombre"], s["lugar"]) != (sitio["nombre"], sitio["lugar"]) for s in ciudades):
+        return poner("ciudad", ciudad=sitio, ciudades=[*ciudades, sitio])
+    return poner("ciudad", ciudad=sitio)
+
+
+def buscar_otra(texto=None):
+    aviso = "Escribe una ciudad o un pueblo de cualquier país y pulsa Enter."
+    while True:
+        if not texto:
+            texto = subprocess.run(["fuzzel", "--dmenu", "--prompt-only=Buscar: ", "--width=66", f"--mesg={aviso}"],
+                                   capture_output=True, text=True).stdout.strip()
+            if not texto:
+                return False
+        try:
+            sitios = buscar(texto)
+            aviso = f"No encuentro «{texto}». Prueba con el nombre completo o con el del municipio."
+        except FALLOS:
+            sitios, aviso = [], "No hay conexión con el buscador. Prueba dentro de un momento."
+        if sitios:
+            cual = preguntar("¿Cuál?", en_columnas(sitios), "--only-match")
+            if isinstance(cual, int):
+                return poner_ciudad(sitios[cual])
+            aviso = "Escribe otra ciudad o pueblo, o pulsa Esc para volver."
+        texto = None
+
+
+def quitar_una():
+    ciudades = mis_ciudades()
+    cual = preguntar("Quitar:", en_columnas(ciudades), "--only-match")
+    if isinstance(cual, int):
+        del ciudades[cual]  # si es la que tienes puesta, sigue puesta: solo sale de la lista
+        guardar(ELECCION, leer(ELECCION) | {"ciudades": ciudades})
+    return False
+
+
+def pedir_permiso():
+    return preguntar("¿Usarla?", ["No, dejarlo como está", "Sí, usar internet"], "--only-match", "--width=88", f"--mesg={PERMISO}") == 1 and poner("internet")
+
+
+def elegir():
+    while True:  # cada opción dice si ya está (True) o si hay que volver a la lista
+        eleccion, ciudades = leer(ELECCION), mis_ciudades()
+        modo, puesta = eleccion.get("modo", "zona"), eleccion.get("ciudad", {})
+        # (señal, texto, qué hace). El punto marca lo que está puesto
+        punto = lambda puesto: "●" if puesto else " "
+        opciones = [(punto(modo == "ciudad" and (s["lat"], s["lon"]) == (puesta["lat"], puesta["lon"])), t, lambda s=s: poner_ciudad(s))
+                    for s, t in zip(ciudades, en_columnas(ciudades))]
+        opciones.append(("+", "Buscar otra ciudad o pueblo…", buscar_otra))
+        if ciudades:
+            opciones.append(("−", "Quitar una de la lista…", quitar_una))
+        opciones.append((punto(modo == "internet"), "Mi ubicación, por internet…", pedir_permiso))
+        opciones.append((punto(modo == "zona"), "La de la zona horaria del equipo", lambda: poner("zona")))
+        marcada = next((i for i, o in enumerate(opciones) if o[0] == "●"), 0)
+        cual = preguntar("Ciudad:", [f"{senal} {texto}" for senal, texto, _ in opciones], f"--select-index={marcada}", "--placeholder=elige, o escribe otra")
+        if cual is None or (buscar_otra(cual) if isinstance(cual, str) else opciones[cual][2]()):
+            return
+
+
+def ver():
+    """Sin preguntar nada fuera: lo que ya se sabe."""
+    eleccion = leer(ELECCION)
+    if eleccion.get("modo") == "ciudad":
+        return {"ciudad": eleccion["ciudad"]["nombre"]}
+    if eleccion.get("modo") == "internet":
+        return {"ciudad": f"Por internet ({leer(UBICACION).get('internet', {}).get('sitio', {}).get('nombre', 'buscando')})"}
+    return {"ciudad": f"Por zona horaria ({(por_zona(preguntar_fuera=False) or {}).get('nombre', 'ninguna')})"}
+
+
+match sys.argv[1:]:
+    case []:
+        print(json.dumps(barra(), ensure_ascii=False))
+    case ["elegir"]:
+        elegir()
+    case ["ver"]:
+        print(json.dumps(ver(), ensure_ascii=False))
+    case _:
+        sys.exit(__doc__.strip())

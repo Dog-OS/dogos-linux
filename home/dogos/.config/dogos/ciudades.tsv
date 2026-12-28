@@ -1,6 +1,7 @@
-# Ciudades del menú de clima: nombre, latitud y longitud, separados por tabuladores.
-Milán	45.46427	9.18951
-Roma	41.89193	12.51133
-Barranquilla	10.96854	-74.78132
-Bogotá	4.60971	-74.08175
-Madrid	40.4165	-3.70256
+# Ciudades que trae el menú del clima: nombre, latitud, longitud y lugar, separados por tabuladores.
+# Las que añades desde el menú se guardan aparte, en ~/.local/state/dogos/clima.json.
+Milán	45.46427	9.18951	Lombardía, Italia
+Roma	41.89193	12.51133	Lacio, Italia
+Barranquilla	10.96854	-74.78132	Atlántico, Colombia
+Bogotá	4.60971	-74.08175	Colombia
+Madrid	40.4165	-3.70256	España

@@ -12,3 +12,7 @@
 | Logotipo de Arch Linux en el menú de arranque | [Arch Linux](https://archlinux.org/art/) | Marca registrada de sus dueños; no lleva la licencia de DogOS. Aquí solo señala qué sistema arranca |
 | Logotipo de Windows en el menú de arranque | Microsoft | Marca registrada de Microsoft; no lleva la licencia de DogOS. Aquí solo señala qué sistema arranca |
 | Letras Adwaita Sans y Adwaita Mono del menú de arranque (`system/grub/temas/`) | [GNOME](https://gitlab.gnome.org/GNOME/adwaita-fonts), a partir de Inter e Iosevka | OFL 1.1 |
+
+## Datos del clima
+- **Open-Meteo** (open-meteo.com): pronóstico y buscador de ciudades. Datos con licencia CC BY 4.0; el servicio gratuito es solo para uso no comercial.
+- **GeoJS** (geojs.io): ciudad aproximada según la IP, solo si se activa. Sus datos salen de GeoLite, de MaxMind.
