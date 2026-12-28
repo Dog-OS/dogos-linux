@@ -10,7 +10,7 @@ Por eso se dibuja en celdas, y el tamaño se cuenta así:
 |---|---|---|---|
 | Wifi y sonido | **20x15** | 40x30 | 32x24 |
 | Campana, clima, cable, menú, música | **15x15** | 30x30 | 24x24 |
-| Batería | **20x15** | 40x30 | 32x24 |
+| Batería | **20x15**, o 25x15 con señal al lado | 40x30, o 50x30 | 32x24, o 40x24 |
 | Caseta | **20x20** | 40x40 | 32x32 |
 | Caseta con perro | **25x20** | 50x40 | 40x32 |
 | Aviso grande de volumen y brillo | **80x25** | 160x50 | 128x40 |
@@ -29,7 +29,7 @@ este tamaño hay que dibujar pensando en 20x15.
 |---|---|---|
 | Wifi | `wifi-1`, `wifi-2`, `wifi-3`, `wifi-no` | señal menor de 35 %, de 35 a 59 %, 60 % o más, sin red |
 | Sonido | `volumen-0` a `volumen-10`, `volumen-no`, y `sonido.css` | 0 %, hasta 10, 20... y más de 90 %; en silencio. El `sonido.css` dice cuánto mide y dónde va el número, o lo esconde: **sin él la barra no arranca** |
-| Batería | `bateria-0` a `bateria-5`, y cada uno con `-carga` | hasta 8, 20, 45, 65, 85 y 100 %; `-carga`, enchufada |
+| Batería | `bateria-0` a `bateria-9`, y cada uno con `-carga`; `bateria.css` y `bateria.jsonc` | hasta 8, 20, 30, 40... y 100 %; `-carga`, enchufada. El `.css` dice cuánto mide y dónde va el número; el `.jsonc`, si lleva «%». **Sin el `.css` la barra no arranca** |
 | Campana | `campana`, `campana-avisos`, `campana-callada` | sin avisos, con avisos, no molestar |
 | Clima | `cielo-` y `sol`, `luna`, `sol-nube`, `luna-nube`, `nube`, `niebla`, `lluvia`, `nieve`, `tormenta`, `amanecer`, `atardecer` | el tiempo que hace, y los dos soles del panel |
 | Clima en movimiento | `vivo-` y los nueve cielos (sin los dos soles) | el icono grande del panel: los fotogramas en fila, de 15x15 cada uno, 6, 12 o 16. El primero, igual que el `cielo-` fijo. Un juego de iconos sin ellos se queda quieto |

@@ -69,8 +69,8 @@ grupo = "Barra"
 titulo = "Icono de la batería"
 poner = "dogos-tema bateria"
 inicial = "chuleta"
-pieza = "bateria-4"
-opciones = { chuleta = "Chuleta" }
+pieza = "bateria-7"
+opciones = { chuleta = "Chuleta", tazon = "Tazón de croquetas", pila = "Pila" }
 
 [campana]
 grupo = "Barra"

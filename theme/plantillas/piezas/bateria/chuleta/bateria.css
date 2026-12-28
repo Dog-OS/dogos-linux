@@ -1,0 +1,4 @@
+/* La chuleta y, a 8 px, el número en la letra del escritorio */
+#battery { min-width: 44px; padding-left: 40px; background-size: 32px 24px; background-position: 0 4px; }
+#battery.warning:not(.charging) { color: @acento; }
+#battery.critical:not(.charging) { color: @alerta; }

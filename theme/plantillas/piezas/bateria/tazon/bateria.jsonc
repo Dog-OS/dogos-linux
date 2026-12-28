@@ -1,0 +1,1 @@
+{ "battery": { "format": "{capacity}" } }   // sin "%": con él, el 100 pisaría los bordes

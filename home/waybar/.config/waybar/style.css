@@ -65,8 +65,7 @@ tooltip label { color: @texto; padding: 8px 12px; font-size: 1.125em; }
 #pulseaudio.n10 { background-image: url("../../.local/state/dogos/barra/volumen-10.svg"); }
 #pulseaudio.muted { background-image: url("../../.local/state/dogos/barra/volumen-no.svg"); }
 
-/* ---- Batería: hueso con carne de 32x24 y el número a 8 px */
-#battery { background-size: 32px 24px; background-position: 0 4px; padding-left: 40px; min-width: 44px; }
+/* ---- Batería. La medida y el sitio del número los pone cada icono, en su bateria.css */
 #battery.critical { background-image: url("../../.local/state/dogos/barra/bateria-0.svg"); }
 #battery.charging.critical { background-image: url("../../.local/state/dogos/barra/bateria-0-carga.svg"); }
 #battery.warning { background-image: url("../../.local/state/dogos/barra/bateria-1.svg"); }
@@ -79,8 +78,14 @@ tooltip label { color: @texto; padding: 8px 12px; font-size: 1.125em; }
 #battery.charging.n4 { background-image: url("../../.local/state/dogos/barra/bateria-4-carga.svg"); }
 #battery.n5 { background-image: url("../../.local/state/dogos/barra/bateria-5.svg"); }
 #battery.charging.n5 { background-image: url("../../.local/state/dogos/barra/bateria-5-carga.svg"); }
-#battery.warning:not(.charging) { color: @acento; }
-#battery.critical:not(.charging) { color: @alerta; }
+#battery.n6 { background-image: url("../../.local/state/dogos/barra/bateria-6.svg"); }
+#battery.charging.n6 { background-image: url("../../.local/state/dogos/barra/bateria-6-carga.svg"); }
+#battery.n7 { background-image: url("../../.local/state/dogos/barra/bateria-7.svg"); }
+#battery.charging.n7 { background-image: url("../../.local/state/dogos/barra/bateria-7-carga.svg"); }
+#battery.n8 { background-image: url("../../.local/state/dogos/barra/bateria-8.svg"); }
+#battery.charging.n8 { background-image: url("../../.local/state/dogos/barra/bateria-8-carga.svg"); }
+#battery.n9 { background-image: url("../../.local/state/dogos/barra/bateria-9.svg"); }
+#battery.charging.n9 { background-image: url("../../.local/state/dogos/barra/bateria-9-carga.svg"); }
 
 /* ---- Reloj y cielo. Los anchos valen para todas las letras del catálogo y son múltiplos de 4: si no,
    lo que va a su izquierda caería entre dos píxeles y saldría borroso */
@@ -108,6 +113,7 @@ tooltip label { color: @texto; padding: 8px 12px; font-size: 1.125em; }
 #window { color: @apagado; }
 
 @import url("../../.local/state/dogos/barra/sonido.css");
+@import url("../../.local/state/dogos/barra/bateria.css");
 
 /* El orden y los espacios de cada tipo de barra. Va al final para que mande. */
 @import url("../../.local/state/dogos/barra/tipo.css");

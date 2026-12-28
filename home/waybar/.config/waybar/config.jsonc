@@ -3,7 +3,7 @@
 // "setsid -f" separa de la barra lo que se abre con un clic. Sin él, al cambiar de tema la barra
 // se recarga y cierra todo lo que abrió: el menú a medias, el control de volumen...
 {
-  "include": ["~/.local/state/dogos/barra/tipo.jsonc"],
+  "include": ["~/.local/state/dogos/barra/tipo.jsonc", "~/.local/state/dogos/barra/bateria.jsonc"],   // si los dos dicen algo, gana el primero
   "layer": "top",        // por encima de las ventanas normales
   "position": "top",
   "spacing": 0,          // la separación se controla en style.css
@@ -132,10 +132,9 @@
     "on-click": "$HOME/.local/bin/dogos-teclado"   // el mismo menú que SUPER+Espacio
   },
 
-  // El hueso va de fondo y el número a su derecha. "format" lo pone cada tipo de barra
+  // El dibujo va de fondo. El número y su sitio los pone el icono elegido: bateria.jsonc y bateria.css
   "battery": {
-    "align": 0,
-    "states": { "n5": 100, "n4": 85, "n3": 65, "n2": 45, "warning": 20, "critical": 8 },
+    "states": { "n9": 100, "n8": 90, "n7": 80, "n6": 70, "n5": 60, "n4": 50, "n3": 40, "n2": 30, "warning": 20, "critical": 8 },
     "events": {   // al bajar de nivel sin cargador
       "on-discharging-warning":  "notify-send -a dogos-bateria -h string:x-canonical-private-synchronous:bateria 'Batería al 20%' 'Ve buscando el cargador.'",
       "on-discharging-critical": "notify-send -a dogos-bateria -h string:x-canonical-private-synchronous:bateria -u critical 'Batería al 8%' 'Conecta el cargador ya: se apagará pronto.'"

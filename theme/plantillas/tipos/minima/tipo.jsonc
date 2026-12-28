@@ -2,7 +2,7 @@
 {
   "height": 24,
   "mpris": { "format": "{title}" },
-  "battery": { "format": "{capacity}%" },
+  "battery": { "format": "{capacity}%", "align": 0 },
   "network": { "format-wifi": "", "format-ethernet": "" },
   "modules-left":   ["custom/menu", "hyprland/window"],
   "modules-center": ["hyprland/workspaces"],

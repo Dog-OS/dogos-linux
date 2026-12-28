@@ -3,7 +3,6 @@
 {
   "height": 32,
   "mpris": { "format": " " },
-  "battery": { "format": "{capacity}%" },
   "modules-left":   ["custom/menu", "hyprland/workspaces#apps"],
   "modules-center": ["hyprland/workspaces"],
   "modules-right":  ["mpris", "privacy", "tray", "custom/avisos", "clock", "clock#fecha", "custom/clima", "network", "pulseaudio", "custom/teclado", "battery"]

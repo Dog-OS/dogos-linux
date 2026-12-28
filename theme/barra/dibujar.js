@@ -136,7 +136,62 @@ function carne(nivel, cargando) {
   }
   return b;
 }
-[0, 0.2, 0.4, 0.6, 0.8, 1].forEach((n, i) => { pieza("bateria", "chuleta", `bateria-${i}`, carne(n)); pieza("bateria", "chuleta", `bateria-${i}-carga`, carne(n, true)); });
+// Diez niveles: hasta 8, 20, 30... y 100 %, sueltos y con "-carga" (enchufada). La chuleta tiene seis mordiscos y repite alguno
+const deBateria = (opcion, ancho, hacer) => { for (let n = 0; n < 10; n++) for (const carga of [false, true]) guardar(`../piezas/bateria/${opcion}/bateria-${n}${carga ? "-carga" : ""}`, hacer(n, carga), ancho, 24); };
+deBateria("chuleta", 32, (n, carga) => carne([0, 1, 2, 2, 3, 3, 4, 4, 5, 5][n] / 5, carga));
+// Señales de los otros dos: el rayo, siempre amarillo (en primavera el acento es rosa), y "!" si queda poca, que se nota también sin color
+const ENERGIA = "#ffd25e", ACERO = { l: "#eef3f8", c: "#c3ccd8", m: "#9aa6b6", s: "#6d7a8c" }, TINTE = col("#1c1626");
+const RAYO = "...##\n..##.\n.##..\n.####\n..##.\n.##..\n.#...\n#....", POCA = "##\n##\n##\n##\n..\n##\n##";
+const metal = (grave) => (grave ? { l: mez(ALE, BLANCO, 0.65), c: ALE, m: ACERO.m, s: mez(ALE, TINTE, 0.35) } : ACERO);
+// Un plato de perro: la base es más ancha que la boca, y el frente queda liso porque ahí escribe la barra el número.
+// El aro claro (o) va cerrado: con la boca solo oscura, vacío parecía una pesa. Con el montón en pico sobra: parecía un alero.
+// Mide 25 de ancho: las cinco últimas son para la señal. Vacías, dejan a la derecha el mismo borde que tiene la barra a la izquierda
+const CUENCO = `
+.....oooooooooo.....
+...ooddddddddddoo...
+..oeeeeeeeeeeeeeeo..
+..oeeeeeeeeeeeeeeo..
+..rrrrrrrrrrrrrrrr..
+..lccccccccccccccs..
+..lccccccccccccccs..
+..lccccccccccccccs..
+..lccccccccccccccs..
+.lccccccccccccccccs.
+.lccccccccccccccccs.
+.lccccccccccccccccs.
+pppppppppppppppppppp`;
+// Croquetas sueltas de 2x2, [x, y], en el orden en que se sirven. Ninguna queda a la altura de su vecina y entre ellas se ve la
+// sombra del montón (JUNTA): en hileras iguales parecían tejas. La última rebosa por el borde
+const CROQUETAS = [[9, 4], [3, 4], [15, 4], [6, 3], [12, 3], [10, 1], [7, 0], [4, 1], [13, 0], [16, 2], [10, -1], [1, 5]], SERVIDAS = [0, 1, 3, 4, 5, 6, 7, 8, 10, 12];
+const COMIDA = [["#eab071", "#c67d3f"], ["#dd9a58", "#b06a35"]], JUNTA = "#6e3c20";
+deBateria("tazon", 40, (n, carga) => {
+  const grave = !n && !carga, leve = n === 1 && !carga, m = metal(grave), aro = "#dfe6ee"; // con poca, el labio (r) y el pie (p) también avisan
+  const b = pega(lienzo(25, 15), mapa(CUENCO, { ...m, d: "#2a2130", e: "#3d3142", o: n > 5 ? null : grave ? mez(col(aro), ALE, 0.55) : aro, r: leve ? ACE : m.l, p: leve ? ACE : mez(grave ? ALE : col(ACERO.c), TINTE, 0.45) }), 0, 2);
+  const plato = CROQUETAS.slice(0, SERVIDAS[n]), cerca = (x, y) => plato.filter(([i, j]) => x > i - 2 && x < i + 3 && y > j - 2 && y < j + 3).length;
+  for (let y = 0; y < 6; y++) for (let x = 3; x < 17; x++) if (cerca(x, y) > (y < 5 ? 1 : 0)) pon(b, x, y, JUNTA);   // entre dos croquetas, o en el fondo del plato
+  plato.forEach(([x, y], i) => { for (let k = 0; k < 4; k++) pon(b, x + k % 2, y + (k >> 1), COMIDA[i % 2][k >> 1]); });
+  if (carga) pega(b, mapa(RAYO, { "#": ENERGIA }), 20, 2); else if (n < 2) pega(b, mapa(POCA, { "#": n ? ACE : ALE }), 21, 3);
+  return b;
+});
+// La pila de siempre, tumbada. Un solo verde: el paso de rojo a verde es del sonido. El rayo va dentro y el número, al lado, en la
+// letra del escritorio: encima taparía la carga
+const VERDE = ["#a6e08a", "#6cbf5f", "#3f8a4c"], CARGA = [1, 3, 4, 6, 7, 9, 10, 12, 14, 16];
+deBateria("pila", 32, (n, carga) => {
+  const grave = !n && !carga, aviso = grave ? ALE : ACE, m = metal(grave), b = lienzo(20, 15), hueco = mez(FONDO, NEGRO, 0.3);
+  const [luz, base, sombra] = n < 2 && !carga ? [mez(aviso, BLANCO, 0.45), aviso, mez(aviso, NEGRO, 0.35)] : VERDE;
+  for (let x = 1; x < 17; x++) { pon(b, x, 2, m.l); pon(b, x, 12, m.s); }
+  for (let y = 3; y < 12; y++) {
+    pon(b, 0, y, m.l); pon(b, 17, y, m.s); if (y > 4 && y < 10) { pon(b, 18, y, m.l); pon(b, 19, y, m.s); }
+    for (let x = 1; x < 17; x++) pon(b, x, y, x > CARGA[n] ? hueco : y < 5 ? luz : y > 9 ? sombra : base);
+  }
+  if (carga) { // el borde del rayo, verde oscuro sobre la carga y del color del hueco fuera: así no tapa dónde acaba
+    const r = mapa(RAYO, { "#": ENERGIA });
+    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let y = 0; y < 8; y++) for (let x = 0; x < 5; x++) if (r.px[y * 5 + x] && y + j >= 0) pon(b, 7 + x + i, 3 + y + j, 7 + x + i > CARGA[n] ? hueco : "#24603a");
+    pega(b, r, 7, 3);
+  }
+  else if (n < 2) pega(b, mapa(POCA, { "#": aviso }), 9, 4);
+  return b;
+});
 
 // ---- Iconos de 15x15 celdas (24x24 px lógicos), en color
 const OFF = mez(SUP, APA, 0.3);

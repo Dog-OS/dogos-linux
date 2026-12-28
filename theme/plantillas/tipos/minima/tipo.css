@@ -16,4 +16,7 @@
 #mpris { padding-left: 32px; }
 #mpris, #privacy, #tray, #network { margin-right: 16px; }
 #custom-teclado { margin-right: 12px; }
-window#waybar #battery { background-image: none; padding: 0; min-width: 44px; margin-right: 4px; } /* gana a las clases por nivel */
+/* Solo el texto, con cualquier icono: "window#waybar" gana a las clases por nivel y a bateria.css */
+window#waybar #battery { background-image: none; padding: 0; min-width: 44px; margin-right: 4px; color: @texto; font-family: "@letra@"; font-size: @tamano@px; font-weight: 500; font-feature-settings: "tnum"; }
+window#waybar #battery.warning:not(.charging) { color: @acento; }
+window#waybar #battery.critical:not(.charging) { color: @alerta; }
