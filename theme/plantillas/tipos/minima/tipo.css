@@ -12,6 +12,6 @@
 #clock { font-size: 17px; min-width: 32px; padding-bottom: 0; margin-right: 8px; }
 #custom-avisos { margin-right: 16px; }
 #mpris { padding-left: 32px; }
-#mpris, #privacy, #tray, #network, #language { margin-right: 16px; }
+#mpris, #privacy, #tray, #network, #custom-teclado { margin-right: 16px; }
 #clock.fecha { margin-right: 24px; }
 window#waybar #battery { background-image: none; padding: 0; min-width: 32px; margin-right: 12px; } /* gana a las clases por nivel */

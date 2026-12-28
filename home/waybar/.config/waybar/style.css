@@ -90,7 +90,7 @@ tooltip label { color: @texto; padding: 4px 8px; }
 #custom-clima.lluvia { background-image: url("../../.local/state/dogos/barra/cielo-lluvia.svg"); }
 #custom-clima.nieve { background-image: url("../../.local/state/dogos/barra/cielo-nieve.svg"); }
 #custom-clima.tormenta { background-image: url("../../.local/state/dogos/barra/cielo-tormenta.svg"); }
-#language { min-width: 16px; }
+#custom-teclado { min-width: 16px; }
 
 /* ---- Avisos */
 #custom-avisos { min-width: 24px; background-size: 24px 24px; background-position: 0 4px; background-image: url("../../.local/state/dogos/barra/campana.svg"); }

@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
-# Menú para elegir el idioma del teclado. Los idiomas salen de kb_layout, en
-# modulos/entrada.lua: si añades uno allí, aparece aquí.
+# Idioma del teclado que estás usando. El del portátil y los de fuera tienen cada uno sus idiomas,
+# que salen de modulos/entrada.lua: si añades uno allí, aparece aquí.
+#   dogos-teclado          menú para elegirlo
+#   dogos-teclado barra    imprime el JSON que lee Waybar
 set -euo pipefail
 
-pkill -x fuzzel && exit 0   # si ya hay un menú abierto, lo cierra
+[[ ${1:-} == barra ]] || { pkill -x fuzzel && exit 0; }   # si ya hay un menú abierto, lo cierra
 
-# "it,es,us" y el índice del que está en uso (empieza en 0)
-IFS=$'\t' read -r layouts activo < <(hyprctl devices -j \
-    | jq -r '[.keyboards[] | select(.main)][0] | "\(.layout)\t\(.active_layout_index)"')
+# modulos/entrada.lua apunta aquí el nombre del último teclado usado. Si no hay apunte, o ya no está
+# conectado, vale el del portátil; y si no hay, el que Hyprland tenga por principal
+usado=$(cat "$XDG_RUNTIME_DIR/dogos-teclado" 2>/dev/null || true)
+# Columnas: nombre, "it,es,us" y el índice del idioma en uso (empieza en 0)
+IFS=$'\t' read -r teclado layouts activo < <(hyprctl devices -j | jq -r --arg usado "$usado" '
+    .keyboards | [ (.[] | select(.name == $usado)), (.[] | select(.name == "at-translated-set-2-keyboard")),
+                   (.[] | select(.main)) ][0] | [.name, .layout, .active_layout_index] | @tsv')
 
 nombre() {   # cada idioma, escrito en su propia lengua
     case $1 in
@@ -18,13 +24,21 @@ nombre() {   # cada idioma, escrito en su propia lengua
         *)  echo "$1" ;;
     esac
 }
-
+[[ $teclado == at-translated-set-2-keyboard ]] && cual="Teclado del portátil" || cual="Teclado externo"
 IFS=, read -ra lista <<< "$layouts"
+
+if [[ ${1:-} == barra ]]; then
+    corto=${lista[activo]}; [[ $corto == us || $corto == gb ]] && corto=en
+    jq -nc --arg text "${corto^^}" --arg tooltip "$cual · $(nombre "${lista[activo]}")" '{$text, $tooltip}'
+    exit
+fi
+
 elegido=$(for i in "${!lista[@]}"; do
         marca=" "; [[ $i == "$activo" ]] && marca="●"
         printf '%s %-3s %s\n' "$marca" "${lista[i]}" "$(nombre "${lista[i]}")"
     done | fuzzel --dmenu --index --only-match --minimal-lines --width=34 \
-        --select-index="$activo" --prompt='Teclado: ') || exit 0
+        --select-index="$activo" --prompt="$cual: ") || exit 0
 
 [[ $elegido =~ ^[0-9]+$ ]] || exit 0
-hyprctl switchxkblayout all "$elegido" >/dev/null
+hyprctl switchxkblayout "$teclado" "$elegido" >/dev/null
+pkill -RTMIN+10 -x waybar || true   # la señal 10 pide a Waybar que actualice el idioma

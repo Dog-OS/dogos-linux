@@ -119,8 +119,12 @@
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
   },
 
-  "hyprland/language": {
-    "format-it": "IT", "format-es": "ES", "format-en": "EN",
+  // Idioma del teclado que estás usando, sea el del portátil o uno de fuera
+  "custom/teclado": {
+    "exec": "$HOME/.local/bin/dogos-teclado barra",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 10,       // al cambiar de idioma o de teclado (modulos/entrada.lua)
     "on-click": "$HOME/.local/bin/dogos-teclado"   // el mismo menú que SUPER+Espacio
   },
 
