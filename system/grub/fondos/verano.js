@@ -174,10 +174,8 @@ function carpa(b, dentro) {
   // Por dentro: la pared de la izquierda y su agua del techo, en penumbra azul
   cara([p(1, 0, PARED), p(1, 1, PARED), p(1, 1, AIRE), p(1, 0, AIRE)], (s, t, x, y) => tono(1.9 - s * 0.9 + (t < 0.05 ? 0.8 : 0) + ruido(s * 7, t * 0.6, 2, 4) * 1.4, x, y, LISO), hueco);
   cara([p(1, 0, PARED), p(0.5, 0, CIMA), p(0.5, 1, CIMA), p(1, 1, PARED)], (s, t, x, y) => tono(2.9 - t * 0.8 + ruido(s * 2, t * 5, 2, 9), x, y), hueco);
-  // Pared del fondo: oscura arriba y más clara abajo, por la luz que rebota en la arena; recorta a los perros. Tampoco llega al suelo y deja ver una franja de arena
-  cara([p(1, 1, PARED), p(0, 1, PARED), p(0, 1, AIRE), p(1, 1, AIRE)], (s, t, x, y) => tono(1.1 + 2.5 * t ** 1.5 + ruido(s * 8, t * 0.4, 2, 14) * 0.7, x, y), hueco);
-  { const q = [p(1, 1, PARED), p(0.5, 1, CIMA), p(0, 1, PARED)]; for (let y = 100; y < H; y++) for (let x = 200; x < W; x++) if (hueco(x, y) && P.inPoly(x + 0.5, y + 0.5, q)) b.pset(x, y, tono(1.5, x, y)); }
   const negro = hex("#1d2230 #3d4660"), palo = (q, w, ancho = 2, ver = () => true) => { const n = Math.ceil(Math.max(Math.abs(q[0] - w[0]), Math.abs(q[1] - w[1]))); for (let i = 0; i <= n; i++) { const x = Math.round(P.lerp(q[0], w[0], i / n)), y = Math.round(P.lerp(q[1], w[1], i / n)); if (!ver(x, y)) continue; if (ancho > 1) b.pset(x + 1, y, negro[0]); b.pset(x, y, negro[ancho > 1 ? 1 : 0]); } };
+  { const [m, n] = [p(1, 1, PARED), p(0.5, 1, CIMA)]; for (let i = 0; i <= 80; i++) { const x = Math.round(P.lerp(m[0], n[0], i / 80)), y = Math.round(P.lerp(m[1], n[1], i / 80)); for (const k of [1, 2]) if (hueco(x, y - k)) b.pset(x, y - k, LONA[2]); } } // la lona llega hasta el arco de atrás
   palo(p(1, 1, 0), p(1, 1, PARED), 1); palo(p(0, 1, 0), p(0, 1, PARED), 1); palo(p(1, 1, PARED), p(0.5, 1, CIMA), 1, hueco); palo(p(0, 1, PARED), p(0.5, 1, CIMA), 1, hueco); palo(p(1, 1, PARED), [p(0, 1, PARED)[0], p(1, 1, PARED)[1]], 1, hueco);
   dentro();
   // Por fuera: el agua de la derecha recibe el sol de refilón; la pared queda más oscura, con pliegues que cuelgan
@@ -195,9 +193,10 @@ module.exports = function general() {
   const b = new P.Buf(W, H);
   cieloYnubes(b); mar(b); arena(b); cabo(b); mirador(b, 298, 59); tronco(b, 84, 198);
   letrero(b, 157, 147);
-  // Los dos a la entrada de la carpa: Charlotte apoya en la fila 206 y Toby, un poco más adelante, en la 208
-  const c = perros.charlotte(), y = perros.toby(), [xc, yc, xt, yt] = [264, 165, 312, 179];
+  // Los dos tumbados a la entrada, con las cabezas juntas: Charlotte apoya en la fila 207 y Toby, un poco más adelante, en la 208
+  const c = perros.charlotte(), y = perros.toby(), [xc, yc, xt, yt] = [267, 166, 309, 173];
   const apoyo = (s, x0, y0, desde) => { for (let x = 0; x < s.w; x++) for (let y = 0; y < s.h; y++) if (opaco(s.get(x, y))) for (const [i, j, k] of [[2, 1, 1], [3, 1, 0.8], [5, 2, 0.5]]) if (y0 + y + j >= desde && !opaco(s.get(x + i, y + j))) P.blend(b, x0 + x + i, y0 + y + j, [70, 58, 84], 0.4 * k); };
   carpa(b, () => { apoyo(c, xc, yc, 197); b.sprite(c, xc, yc); apoyo(y, xt, yt, 200); b.sprite(y, xt, yt); });
   return b;
 };
+

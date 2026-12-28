@@ -47,7 +47,7 @@ const FILAS = { arch: ["arch", "Arch Linux"], windows: ["windows", "Windows"], n
 const FILA = { alto: 76, paso: 84, margen: 14, contenido: 48, aire: 10, sep: 22, letra: 28 };
 const nivel = (ancho) => ancho - 2 * FILA.margen - 14; // 14 px libres por si hace falta la barra de desplazamiento
 
-function construir(dir, paisaje, { x, y, ancho, lista, fondo, dibujado = true }) {
+function construir(dir, paisaje, { x, y, ancho, lista, fondo, volver, dibujado = true }) {
   fs.mkdirSync(path.join(dir, "icons"), { recursive: true });
   // 1. Fondo con el cristal, la sombra y los textos fijos ya pintados
   P.save(paisaje.scaled(5), tmp("fondo.png"));
@@ -78,7 +78,8 @@ function construir(dir, paisaje, { x, y, ancho, lista, fondo, dibujado = true })
   execFileSync("grub-mkfont", ["-s", "18", "-o", path.join(dir, "mono-18.pf2"), MONO]);
   // 6. theme.txt
   const alto = lista.filas * FILA.paso - (FILA.paso - FILA.alto);
-  fs.writeFileSync(path.join(dir, "theme.txt"), `# DogOS Linux · menú de arranque (1920x1080)
+  P.save(rasteriza(doc(120, 28, esc(0, 0)), 120, 28), path.join(dir, "esc.png"));
+  const tema = `# DogOS Linux · menú de arranque (1920x1080)
 # ${dibujado ? "Nombres dibujados: cada icono es una fila con su logo y su nombre, y la letra «Vacia» esconde el texto de GRUB.\n# Toda entrada necesita --class arch, windows, nucleo, bios, zen o lts. Si falta alguna, montar con --texto." : "Nombres escritos por GRUB: sirve para cualquier sistema, aunque no tenga dibujo."}
 title-text: ""
 desktop-image: "fondo.png"
@@ -128,13 +129,16 @@ terminal-height: "76%"
   highlight_style = "avance_*.png"
   highlight_overlay = true
 }
-`);
+`;
+  fs.writeFileSync(path.join(dir, "theme.txt"), tema);
+  fs.writeFileSync(path.join(dir, "nucleos.txt"), tema + `\n+ image {\n  left = ${volver[0]}\n  top = ${volver[1]}\n  width = 120\n  height = 28\n  file = "esc.png"\n}\n`); // el mismo, con «Esc · Volver»
 }
 
 // --- El panel -----------------------------------------------------------------------
 const tecla = (x, y, s, an) => `<rect x="${x + 0.5}" y="${y + 0.5}" width="${an - 1}" height="27" rx="7" fill="${C.texto}" fill-opacity=".07" stroke="${C.texto}" stroke-opacity=".16"/>` + t(x + an / 2, y + 20, s, 16, { ancla: "middle", color: "#c9cfdb", peso: 500 });
 const flecha = (x, y, arriba) => `<path d="M${x} ${y + (arriba ? 4 : -4)}V${y + (arriba ? -5 : 5)}M${x - 4} ${y + (arriba ? -1 : 1)}L${x} ${y + (arriba ? -5 : 5)}L${x + 4} ${y + (arriba ? -1 : 1)}" fill="none" stroke="#c9cfdb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
-const ayuda = (x, y) => tecla(x, y, "", 28) + flecha(x + 14, y + 14, true) + tecla(x + 34, y, "", 28) + flecha(x + 48, y + 14, false) + t(x + 72, y + 20, "Elegir", 18, { color: C.apagado }) + tecla(x + 146, y, "Intro", 58) + t(x + 214, y + 20, "Arrancar", 18, { color: C.apagado }) + tecla(x + 312, y, "Esc", 46) + t(x + 368, y + 20, "Volver", 18, { color: C.apagado });
+const ayuda = (x, y) => tecla(x, y, "", 28) + flecha(x + 14, y + 14, true) + tecla(x + 34, y, "", 28) + flecha(x + 48, y + 14, false) + t(x + 72, y + 20, "Elegir", 18, { color: C.apagado }) + tecla(x + 146, y, "Intro", 58) + t(x + 214, y + 20, "Arrancar", 18, { color: C.apagado });
+const esc = (x, y) => tecla(x, y, "Esc", 46) + t(x + 56, y + 20, "Volver", 18, { color: C.apagado }); // solo en «Elegir núcleo»: en la primera pantalla no hay adónde volver
 // Sobre una escena clara la sombra es corta y azulada (negra y ancha ensuciaba la arena) y el borde lleva la luz arriba, como un canto de vidrio
 const cristal = (img, x, y, w, h, r, tinte) => `<defs><filter id="s" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="30"/></filter><filter id="s2" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter><linearGradient id="canto" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".25" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></linearGradient><filter id="b" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="26"/></filter><clipPath id="c"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/></clipPath></defs>
 <image href="${img}" width="${W}" height="${H}"/>${[[16, 0.3, "s"], [4, 0.28, "s2"]].map(([baja, op, f]) => `<rect x="${x}" y="${y + baja}" width="${w}" height="${h}" rx="${r}" fill="#16233a" fill-opacity="${op}" filter="url(#${f})"/>`).join("")}
@@ -146,5 +150,6 @@ const w = 600, h = 640, m = 20, r = 34, tinte = 0.9, la = w - 2 * m, borde = FIL
 const x = 120, y = 220, lx = x + m, ly = y + 148, tx = lx + borde;
 construir(path.join(__dirname, "temas", estacion + (texto ? "-texto" : "")), require("./fondos/" + estacion)(), {
   x: lx, y: ly, ancho: la, dibujado: texto !== "--texto", lista: { filas: 4, rotulo: 196, barra: [tx, ly + 328 + 30, la - 2 * borde] },
+  volver: [tx + 312, y + h - 64],
   fondo: (img) => cristal(img, x, y, w, h, r, tinte) + t(tx, y + 72, "DogOS Linux", 40, { peso: 650, esp: -0.6 }) + t(tx, y + 108, "Elige con qué arrancar", 22, { color: C.apagado }) + ayuda(tx, y + h - 64),
 });

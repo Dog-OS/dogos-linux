@@ -1,6 +1,6 @@
-// Charlotte y Toby más de cerca, para el menú de arranque. Son los de theme/estaciones (charlotte.js «contenta» y perro.js «contento»):
-// mismos volúmenes, paletas y luz, modelados a E veces su tamaño y reducidos con la misma celda de 8, así que caen en la misma cuadrícula.
-// La cara no se estira: va puesta píxel a píxel para este tamaño. Uso: node perros.js salida.png
+// Charlotte y Toby más de cerca, para el menú de arranque: tumbados, mirando de frente y contentos.
+// Los volúmenes, el pelo, la paleta y la luz son los de theme/estaciones, modelados a E veces su tamaño y reducidos con la misma celda de 8,
+// así que caen en la misma cuadrícula. La cara va puesta a mano, celda a celda. Uso: node perros.js salida.png
 const { P, K, LUZ, hex, cap, ell, reducirA } = require("../../theme/estaciones/perro").taller;
 const E = 1.5, M = K * E; // M: píxeles del modelo por unidad de los originales
 const PELO = hex("#111215 #1d1f22 #2b2e31 #3b3e41 #4e5051 #636462 #7b7c78 #94948e #adaca5 #c4c3bb");
@@ -8,6 +8,8 @@ const MIEL = hex("#4a2a1c #6b3f26 #8a5632 #a86f42 #c08a58 #d4a470 #e6bf8c"), BLA
 const esc = (q) => (q.e ? ell(q.x * M, q.y * M, q.rx * M, q.ry * M, q.rot) : cap(q.ax * M, q.ay * M, q.bx * M, q.by * M, q.ra * M, q.rb * M));
 const flecos = (l) => l.map(([x, y, dx, dy, w = 1]) => cap(x, y, x + dx, y + dy, w, 0.2));
 const lleno = (b, x, y) => b.get(x, y) >>> 24 > 0, mezcla = (b, x, y, c, a) => { if (lleno(b, x, y)) b.pset(x, y, P.rgb(...P.mix(P.unpack(b.get(x, y)).slice(0, 3), c, a).map(Math.round))); };
+// Media cara en letras, de fuera hacia el centro; la otra mitad es su espejo. Un punto deja lo que hay
+const boca = (b, x0, y0, filas, tinta, eje) => filas.forEach((f, j) => [...f].forEach((k, i) => { if (tinta[k]) pon(b, [[x0 + i, y0 + j, tinta[k][0]], [eje - x0 - i, y0 + j, tinta[k][1] ?? tinta[k][0]]]); }));
 const pon = (b, l) => l.forEach(([x, y, c]) => b.pset(x, y, P.col(typeof c === "string" ? hex(c)[0] : c)));
 
 // Una parte del cuerpo: volumen iluminado y mechones en la dirección del pelo. `mancha(x, y)` cambia de paleta por zonas
@@ -34,18 +36,40 @@ function capas(w, h, l, pal) {
   return b;
 }
 
+// Limpieza antes de la cara: tapa los huecos de una celda por donde se colaría el fondo y quita las motas sueltas de `mota` en otro color
+const VECINAS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function limpia(b, mota = [], cambio = 0, hasta = 0) {
+  const o = new P.Buf(b.w, b.h); o.px.set(b.px); const luz = (c) => P.unpack(c).slice(0, 3).reduce((s, v) => s + v, 0);
+  for (let y = 1; y < b.h - 1; y++) for (let x = 1; x < b.w - 1; x++) {
+    const v = VECINAS.map(([i, j]) => o.get(x + i, y + j)).filter((c) => c >>> 24);
+    if (!lleno(o, x, y)) { if (v.length === 4) b.pset(x, y, v.sort((p, q) => luz(p) - luz(q))[1]); }
+    else if (x < hasta && mota.includes(o.get(x, y)) && v.filter((c) => mota.includes(c)).length < 2) b.pset(x, y, cambio);
+  }
+  return b;
+}
+
 // ---- Toby: mestizo de schnauzer, sal y pimienta. Cabeza clara y despeinada, orejas negras dobladas, barba larga, lomo oscuro
 function toby(conCara = true) {
-  const w = Math.ceil(29 * E), h = Math.ceil(21 * E), pal = PELO, CX = 12.5, d = (f) => (g) => f(g);
+  const w = Math.ceil(34 * E), h = Math.ceil(25 * E), pal = PELO, CX = 12.5, d = (f) => (g) => f(g);
   const b = capas(w, h, [
-    [d((g) => { // lomo y anca, detrás
-      parte(g, [ell(19.6, 11.6, 7.6, 6.6), ell(15, 11.6, 7, 6.2)], [0.06, 0.6], { pal, dir: 0.45, largo: 3.2, s: 5, claro: 0.2 });
-      parte(g, [ell(23.4, 14.8, 4, 4.4), cap(24, 18, 21, 18.8, 1.8, 1.5)], [0.14, 0.62], { pal, dir: 1.1, largo: 3, s: 6, claro: 0.2 });
+    [d((g) => { // cola y lomo negros, hacia atrás
+      parte(g, [cap(29, 13.6, 31.4, 11.4, 1.5, 1.5), cap(31.4, 11.4, 31.6, 9.6, 1.5, 0.9)], [0.12, 0.6], { pal, dir: -1.2, largo: 2, s: 8 });
+      parte(g, [ell(21, 15.2, 9.4, 6.4), ell(16, 14, 6, 6)], [0.03, 0.5], { pal, dir: 0.4, largo: 3.2, s: 5, claro: 0.18 });
     }), { filo: 0.42 }],
-    [d((g) => { // pecho oscuro y manos claras
-      parte(g, [ell(CX, 13.4, 7.6, 5.4), cap(7.4, 8, 7.2, 13, 1.8, 1.8), cap(17.6, 8, 17.8, 13, 1.8, 1.8)], [0.02, 0.4], { pal, dir: 1.5, s: 51 });
-      parte(g, [cap(6.8, 14.6, 5.8, 18, 2.3, 2.1), ...flecos([[5, 15, -0.9, 2.4]])], [0.4, 1], { pal, dir: 1.6, s: 52, claro: 0.2 });
-      parte(g, [cap(18.2, 14.6, 19.2, 18, 2.3, 2.1), ...flecos([[20, 15, 0.9, 2.4]])], [0.32, 0.9], { pal, dir: 1.5, s: 53, claro: 0.2 });
+    [d((g) => { // anca y pata trasera, recogida en el suelo
+      parte(g, [ell(27.2, 17.6, 4.9, 5)], [0.1, 0.6], { pal, dir: 1.2, largo: 3, s: 6, claro: 0.2 });
+      parte(g, [cap(28, 22.2, 24.2, 22.6, 1.6, 1.5), ...flecos([[27, 20.6, -0.6, 2]])], [0.3, 0.86], { pal, dir: 0.2, s: 7, claro: 0.2 });
+    }), { filo: 0.3, junta: 0.55 }],
+    [d((g) => { // pecho oscuro, apoyado
+      parte(g, [ell(CX, 16.4, 7.6, 6.4)], [0.02, 0.42], { pal, dir: 1.5, s: 51 });
+    }), { junta: 0.6 }],
+    [d((g) => { // patas delanteras, claras y lanudas, estiradas hacia quien mira
+      parte(g, [cap(7.6, 17.4, 5, 20.6, 2.7, 2.4), ...flecos([[4.4, 18.6, -1.6, 2], [6, 20.6, 1.6, 1.6]])], [0.26, 0.86], { pal, dir: 2, s: 52, claro: 0.2 });
+      parte(g, [cap(17.4, 17.4, 20, 20.6, 2.7, 2.4), ...flecos([[20.6, 18.6, 1.6, 2], [19, 20.6, -1.6, 1.6]])], [0.2, 0.78], { pal, dir: 1.1, s: 53, claro: 0.2 });
+    }), { junta: 0.6 }],
+    [d((g) => { // manos
+      parte(g, [ell(4.2, 22.3, 2.9, 1.9)], [0.46, 1], { pal, dir: 1.6, largo: 1.4, s: 58, claro: 0.14 });
+      parte(g, [ell(20.8, 22.3, 2.9, 1.9)], [0.4, 0.94], { pal, dir: 1.6, largo: 1.4, s: 59, claro: 0.14 });
     }), { junta: 0.6 }],
     [d((g) => { // orejas: nacen altas, doblan hacia fuera y cuelgan
       parte(g, [cap(8, 4, 4.6, 5.6, 1.7, 2), cap(4.4, 6, 4.2, 10, 2, 1.2)], [0.02, 0.36], { pal, dir: 1.8, s: 55 });
@@ -56,6 +80,7 @@ function toby(conCara = true) {
       parte(g, [ell(CX, 11.6, 4.6, 3.4), ...flecos([[9, 12.4, -1.2, 3, 1.3], [10.6, 13.6, -0.5, 3.2, 1.3], [CX, 14, 0, 3.4, 1.4], [14.4, 13.6, 0.5, 3.2, 1.3], [16, 12.4, 1.2, 3, 1.3]])], [0.46, 1], { pal, dir: 1.57, largo: 2.4, s: 57, claro: 0.2 });
     }), { filo: 0.3, junta: 0.7 }],
   ], [...PELO]);
+  limpia(b);
   if (!conCara) return b;
   const D = (l) => pon(b, l.flatMap(([x, y, c, c2]) => [[x, y, typeof c === "number" ? PELO[c] : c], [37 - x, y, typeof (c2 ?? c) === "number" ? PELO[c2 ?? c] : c2 ?? c]])); // simétrico respecto al hocico
   // Cuencas oscuras, cejas largas que caen hacia fuera y caña del hocico
@@ -65,30 +90,54 @@ function toby(conCara = true) {
   D([[13, 10, 0], [14, 10, 0], [15, 10, 0], [13, 11, 0], [14, 11, 0], [15, 11, 0], [13, 12, 1], [14, 12, "#4a3020"], [15, 12, "#33211a"]]); pon(b, [[14, 10, "#e4eaee"], [23, 10, "#e4eaee"]]);
   // Trufa, bigotes y barba
   D([[17, 15, 1], [18, 15, 1], [16, 16, 1], [17, 16, 0], [18, 16, 0], [16, 17, 0], [17, 17, 0], [18, 17, 0], [17, 18, 0], [18, 18, 0], [18, 19, 1], [15, 16, 5], [16, 15, 5], [15, 17, 6]]); pon(b, [[17, 15, "#59616c"], [18, 15, "#59616c"], [17, 16, "#39404a"]]);
-  D([[16, 18, 7, 6], [15, 18, 9, 8], [14, 19, 9, 8], [13, 20, 9, 8], [13, 21, 8, 7], [16, 19, 8, 7], [17, 19, 6, 5], [15, 19, 9, 8], [15, 20, 8, 7], [14, 20, 8, 7], [12, 22, 8, 7], [16, 20, 5, 4], [15, 21, 4, 3], [14, 22, 4, 3], [17, 20, 2], [16, 21, 1], [16, 22, 2], [16, 23, 3], [15, 22, 6, 5], [15, 23, 7, 6], [15, 24, 8, 7], [14, 23, 7, 6], [14, 24, 8, 6], [16, 24, 5, 4]]);
-  D([[18, 20, "#3a1518"], [17, 21, "#c4637a"], [18, 21, "#a94f66"], [17, 22, "#cf7288", "#c4637a"], [18, 22, "#b2566d"], [17, 23, "#cf7288", "#c4637a"], [18, 23, "#b2566d"], [17, 24, "#c4637a", "#b2566d"], [18, 24, "#c4637a"], [18, 25, "#b2566d"]]);
-  pon(b, [[7, 28, PELO[4]], [9, 28, PELO[4]], [7, 29, PELO[2]], [9, 29, PELO[2]], [28, 28, PELO[3]], [30, 28, PELO[3]], [28, 29, PELO[1]], [30, 29, PELO[1]]].filter(([x, y]) => lleno(b, x, y))); // dedos
+  const g = (n, m = n - 1) => [PELO[n], PELO[m]]; // x de 11 a 18
+  boca(b, 11, 18, [
+    "n.8888..",
+    "8n8998nn",
+    "98nn8n6n",
+    "899mnnmm",
+    ".898moLL",
+    ".789mLll",
+    "..89mLll",
+    "..788Lll",
+    "...788Ll",
+    "....78LL",
+  ], { n: ["#17181c"], m: ["#2c1216"], o: ["#5a2230"], L: ["#c4637a", "#b2566d"], l: ["#d98096", "#cf7288"], 9: g(9, 8), 8: g(8), 7: g(7), 6: g(6) }, 37);
+  // Entre las orejas y la cara no se ve la arena
+  pon(b, [[9, 11, PELO[2]], [9, 12, PELO[1]], [28, 11, PELO[1]], [28, 12, PELO[1]]]);
+  pon(b, [[15, 2, PELO[6]], [16, 2, PELO[7]], [17, 2, PELO[7]], [18, 2, PELO[6]], [21, 2, PELO[5]], [22, 2, PELO[5]], [13, 3, PELO[5]]]); // flequillo, sin orden
+  // Barba en punta bajo la lengua
+  boca(b, 13, 28, ["78878", ".7887", "..788", "...78"].map((f) => f.padEnd(6, "8")), { 8: [PELO[8], PELO[7]], 7: [PELO[6], PELO[5]] }, 37);
+  for (const x of [4, 7, 29, 32, 38, 41]) for (const y of [33, 34]) if (lleno(b, x, y)) b.pset(x, y, PELO[y < 34 ? 4 : 2]); // dedos
   return b;
 }
 
 // ---- Charlotte: miel y blanca, con sus lazos
 const dentro = (m, x, y) => m.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (P.fbm(x * 0.55, y * 0.55, 3, 7) - 0.5) * 0.9 < 1);
 function charlotte(conCara = true) {
-  const w = Math.ceil(37 * E), h = Math.ceil(29 * E), B = { pal: BLANCO, claro: 0.12, oscuro: 0.13 }, Ml = { pal: MIEL, claro: 0.13, oscuro: 0.15 };
-  const X = 16, Y = 9.4;
+  const w = Math.ceil(36 * E), h = Math.ceil(30.4 * E), B = { pal: BLANCO, claro: 0.12, oscuro: 0.13 }, Ml = { pal: MIEL, claro: 0.13, oscuro: 0.15 };
+  const X = 20, Y = 9.4;
   const b = capas(w, h, [
-    [(g) => {
-      parte(g, [cap(30, 13, 33.6, 9.6, 2.2, 1.9), ...flecos([[33, 9.4, 2.2, 2.6], [31.6, 11.4, 2.8, 2.4], [33.6, 8.6, 1.2, -2]])], [0.4, 1], { ...B, dir: 1, s: 60 });
-      parte(g, [ell(23.6, 15.2, 9, 8.8)], [0.26, 0.9], { ...B, sobre: MIEL, mancha: (x, y) => dentro([[24.4, 9, 7.6, 5.6], [31, 16, 3, 4]], x, y), dir: 0.7, largo: 3.2, s: 61 });
+    [(g) => { // cola en alto y lomo miel
+      parte(g, [cap(7, 14.6, 5, 12.4, 1.8, 1.9), cap(5, 12.4, 4.4, 10.4, 1.9, 1.5), cap(4.4, 10.4, 5.6, 8.4, 1.4, 0.6)], [0.42, 1], { ...B, dir: -1.7, s: 60 });
+      parte(g, [ell(13, 15.8, 8.8, 6.8)], [0.2, 0.82], { ...B, sobre: MIEL, mancha: (x, y) => dentro([[11, 12.4, 6.6, 5.6]], x, y), dir: 2.6, largo: 3.2, s: 61 });
     }, { filo: 0.2 }],
-    [(g) => {
-      parte(g, [ell(16, 18.6, 9, 7.9), ...flecos([[8.4, 15, -1.6, 2.6], [23.6, 15, 1.6, 2.6], [12.6, 25, -0.3, 1.6, 1.3], [15, 25.4, 0, 1.6, 1.3], [17.6, 25.2, 0.3, 1.5, 1.3]])], [0.34, 1.02], { ...B, dir: 1.57, largo: 3.6, s: 62 });
-      parte(g, [ell(16, 16, 5.6, 5), ...flecos([[12.6, 18.6, -0.2, 3], [15, 19.8, 0, 3], [17.4, 19.8, 0, 3], [19.6, 18.6, 0.2, 3]])], [0.52, 1.06], { ...B, dir: 1.57, largo: 3.4, s: 65 });
-    }, { junta: 0.3, tinta: [92, 78, 88] }],
-    [(g) => {
-      parte(g, [cap(9.8, 20.4, 8.4, 24, 2.7, 2.3), cap(8.2, 25, 8, 25.8, 2.5, 2.2)], [0.54, 1.08], { ...B, dir: 1.7, s: 63 });
-      parte(g, [cap(22.2, 20.4, 23.6, 24, 2.7, 2.3), cap(23.8, 25, 24, 25.8, 2.5, 2.2)], [0.42, 1.02], { ...B, dir: 1.4, s: 64 });
+    [(g) => { // anca y pata trasera, recogida en el suelo
+      parte(g, [ell(7.6, 19.8, 5.2, 5)], [0.24, 0.86], { ...B, sobre: MIEL, mancha: (x, y) => dentro([[6.2, 16.2, 4.2, 3.2]], x, y), dir: 1.9, largo: 3, s: 66 });
+      parte(g, [cap(4.6, 24.6, 7.6, 25, 1.7, 1.7)], [0.34, 0.86], { ...B, dir: 0.1, s: 67 });
     }, { junta: 0.42, tinta: [92, 78, 88] }],
+    [(g) => { // pecho
+      parte(g, [ell(X, 18.6, 8.4, 6.9), ...flecos([[X - 7.6, 16, -1.6, 2.6], [X + 7.6, 16, 1.6, 2.6]])], [0.34, 1], { ...B, dir: 1.57, largo: 3.6, s: 62 });
+      parte(g, [ell(X, 17, 5.6, 5), ...flecos([[X - 3.4, 19.6, -0.2, 3], [X - 1, 20.8, 0, 3], [X + 1.4, 20.8, 0, 3], [X + 3.6, 19.6, 0.2, 3]])], [0.5, 1.06], { ...B, dir: 1.57, largo: 3.4, s: 65 });
+    }, { junta: 0.4, tinta: [92, 78, 88] }],
+    [(g) => { // patas delanteras, estiradas hacia quien mira
+      parte(g, [cap(X - 6, 20.8, X - 8.8, 23.6, 2.7, 2.3)], [0.5, 1.06], { ...B, dir: 2.1, s: 63 });
+      parte(g, [cap(X + 6, 20.8, X + 8.8, 23.6, 2.7, 2.3)], [0.4, 0.98], { ...B, dir: 1, s: 64 });
+    }, { junta: 0.45, tinta: [92, 78, 88] }],
+    [(g) => { // manos
+      parte(g, [ell(X - 9.4, 25.4, 3, 2.1)], [0.56, 1.1], { ...B, dir: 1.6, largo: 1.4, s: 68 });
+      parte(g, [ell(X + 9.4, 25.4, 3, 2.1)], [0.5, 1.04], { ...B, dir: 1.6, largo: 1.4, s: 69 });
+    }, { junta: 0.45, tinta: [92, 78, 88] }],
     [(g) => {
       parte(g, [ell(X, Y, 6.4, 5.4), cap(X - 3.4, Y + 2.6, X + 3.4, Y + 2.6, 3.4, 3.4)], [0.42, 0.92], { ...Ml, dir: 1.57, largo: 2, s: 70 });
       parte(g, [cap(X, Y - 5, X, Y - 1, 2.1, 1.1), cap(X, Y - 1, X, Y + 3, 1.1, 2)], [0.62, 1.05], { ...B, dir: 1.57, largo: 1.6, s: 71 });
@@ -96,20 +145,33 @@ function charlotte(conCara = true) {
     }, { junta: 0.6, tinta: [104, 82, 84] }],
     [(g) => { for (const d of [-1, 1]) parte(g, [cap(X + d * 4.4, Y - 4.2, X + d * 7.6, Y - 2, 1.7, 1.9), cap(X + d * 7.6, Y - 1.4, X + d * 8.2, Y + 1.8, 1.9, 1), ...flecos([[X + d * 8.6, Y - 0.6, d, 2.8], [X + d * 7.2, Y + 1, d * 0.2, 2.8]])], d < 0 ? [0.16, 0.66] : [0.08, 0.56], { ...Ml, dir: 1.57 - d * 0.2, largo: 2.2, s: 74 + d }); }, { filo: 0.14, junta: 0.4, tinta: [58, 30, 24] }],
   ], [...MIEL, ...BLANCO]);
+  limpia(b, MIEL, BLANCO[3], 20);
   if (!conCara) return b;
-  const D = (l) => pon(b, l.flatMap(([x, y, c, c2]) => [[x, y, c], [47 - x, y, c2 ?? c]])), [m, w0] = [MIEL, BLANCO], OJO = "#1d1412", BOCA = "#6a4038", LENGUA = "#c4637a";
+  const Q = (l) => pon(b, l.map(([x, y, c]) => [x + 6, y, c])), D = (l) => Q(l.flatMap(([x, y, c, c2]) => [[x, y, c], [47 - x, y, c2 ?? c]])), [m, w0] = [MIEL, BLANCO], OJO = "#1d1412", BOCA = "#6a4038";
   // Ojos abiertos, con ceja más oscura y párpado claro debajo
   D([[17, 13, OJO], [18, 13, OJO], [19, 13, OJO], [17, 14, OJO], [18, 14, OJO], [19, 14, OJO], [17, 15, OJO], [18, 15, "#4a2a1c"], [19, 15, "#33201a"], [16, 14, m[2]], [20, 14, m[3]], [17, 16, m[6], m[5]], [18, 16, m[6], m[5]], [19, 16, m[6], m[5]], [17, 11, m[2]], [18, 11, m[2]], [19, 11, m[3]], [16, 12, m[3]], [18, 12, m[4]], [17, 12, m[3]], [19, 12, m[4]]]);
-  pon(b, [[18, 13, "#fdfaf3"], [29, 13, "#fdfaf3"]]);
+  Q([[18, 13, "#fdfaf3"], [29, 13, "#fdfaf3"]]);
   // Trufa, boca que sonríe y lengua fuera
-  D([[22, 18, "#7c4d49"], [23, 18, "#8d5c57"], [21, 19, "#6b403d"], [22, 19, "#7c4d49"], [23, 19, "#7c4d49"], [22, 20, "#3f2322"], [23, 20, "#5a3433"], [23, 21, BOCA], [22, 21, w0[2]], [21, 20, w0[2]], [22, 22, BOCA], [21, 22, BOCA], [20, 21, BOCA], [19, 20, w0[2]], [19, 21, w0[3]], [20, 22, w0[2]], [23, 22, "#5a2230"]]);
-  pon(b, [[22, 18, "#b08580"], [23, 18, "#a0706a"]]);
-  D([[22, 23, LENGUA], [23, 23, "#a94f66"], [22, 24, "#cf7288", LENGUA], [23, 24, "#b2566d"], [22, 25, "#cf7288", LENGUA], [23, 25, "#b2566d"], [22, 26, LENGUA, "#b2566d"], [23, 26, LENGUA], [23, 27, "#b2566d"]]);
-  pon(b, [[20, 18, m[5]], [27, 19, m[5]], [19, 19, w0[2]], [28, 18, m[6]], [26, 16, m[6]]]); // pecas
+  boca(b, 21, 18, [ // x de 15 a 23 de la cara
+    "......tnN",
+    "....wwnNN",
+    ".b.wwwtkK",
+    ".bbwwwwvb",
+    "..bbwwwwb",
+    "..vbbbbmm",
+    "..vwbmmoo",
+    "...vwmLLl",
+    "....vmLll",
+    "....vuLll",
+    ".....uLll",
+    "......uLL",
+  ], { n: ["#7c4d49"], N: ["#8d5c57"], k: ["#3f2322"], K: ["#5a3433"], b: [BOCA], m: ["#3a161c"], o: ["#5a2230"], L: ["#c4637a", "#b2566d"], l: ["#d98096", "#cf7288"], w: [w0[5], w0[4]], v: [w0[3]], u: [w0[2]], t: [w0[2]] }, 59);
+  Q([[22, 18, "#b08580"], [23, 18, "#a0706a"]]);
+  for (const x of [13, 17, 42, 46]) for (const y of [39, 40]) if (lleno(b, x, y)) b.pset(x, y, w0[y < 40 ? 2 : 1]); // dedos
+  Q([[20, 18, m[5]], [27, 19, m[5]], [19, 19, w0[2]], [28, 18, m[6]], [26, 16, m[6]]]); // pecas
   // Lazos burdeos
-  const LAZO = ["rr.......rr", "rrrg.o.grrr", "rrgggoggggr", "gggg.o.gggg", "gg.......gg"], TELA = { r: "#a63a4c", g: "#842338", o: "#5e1626" };
-  for (const x of [8, 29]) LAZO.forEach((q, j) => [...q].forEach((k, i) => TELA[k] && pon(b, [[x + i, 3 + j, TELA[k]]])));
-  pon(b, [[11, 40, w0[2]], [13, 40, w0[2]], [11, 41, w0[1]], [13, 41, w0[1]], [35, 40, w0[2]], [37, 40, w0[1]], [35, 41, w0[1]], [37, 41, w0[0]], [12, 36, m[6]], [14, 38, m[6]], [36, 35, m[6]]].filter(([x, y]) => lleno(b, x, y))); // dedos y pecas de las patas
+  const LAZO = ["rr.......rr", "rrrg...grrr", "rrggoooggrr", "ggggooogggg", "gg..g.g..gg"], TELA = { r: "#a63a4c", g: "#842338", o: "#5e1626" };
+  for (const x of [8, 29]) LAZO.forEach((q, j) => [...q].forEach((k, i) => TELA[k] && Q([[x + i, 4 + j, TELA[k]]])));
   return b;
 }
 module.exports = { toby, charlotte, E };
