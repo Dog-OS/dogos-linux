@@ -55,6 +55,7 @@ pavucontrol
 pipewire-alsa
 pipewire-pulse
 playerctl
+plymouth
 polkit-kde-agent
 python-gobject
 qt5-wayland
