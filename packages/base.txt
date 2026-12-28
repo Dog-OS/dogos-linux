@@ -89,3 +89,5 @@ xdg-desktop-portal-hyprland
 xdg-utils
 zram-generator
 zsh
+zsh-autosuggestions
+zsh-syntax-highlighting

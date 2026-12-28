@@ -1,4 +1,4 @@
-# DogOS · línea de órdenes de ZSH, sin frameworks. La carga una línea al final de ~/.zshrc.
+# DogOS · línea de órdenes de ZSH, sin frameworks. La carga ~/.zshrc.
 #
 #   carpeta   git rama* ⟨dónde está⟩ ↑2   entorno
 #   huella ›  lo que escribes
@@ -16,11 +16,13 @@ alias ls='ls --color=auto' grep='grep --color=auto'
 
 # ---- Historial: compartido entre terminales y sin repetidos
 HISTSIZE=20000 SAVEHIST=20000
-setopt share_history hist_ignore_all_dups hist_ignore_space
+setopt share_history hist_ignore_all_dups hist_ignore_space   # con un espacio delante, no se guarda
+setopt hist_verify   # sudo !! enseña la orden completa y espera otro Intro antes de ejecutarla
 
 # ---- Teclas que cada terminal manda a su manera
 bindkey '^[[H' beginning-of-line '^[[F' end-of-line '^[[3~' delete-char
-bindkey '^[[1;5C' forward-word '^[[1;5D' backward-word '^[[3;5~' kill-word
+bindkey '^[[1~' beginning-of-line '^[[4~' end-of-line   # Inicio y Fin en la consola de rescate
+bindkey '^[[1;5C' emacs-forward-word '^[[1;5D' backward-word '^[[3;5~' kill-word   # Ctrl con flechas y Supr: por palabras
 # Flecha arriba: busca en el historial lo que empieza como lo ya escrito
 autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
 zle -N up-line-or-beginning-search; zle -N down-line-or-beginning-search
@@ -29,6 +31,20 @@ bindkey '^[[A' up-line-or-beginning-search '^[[B' down-line-or-beginning-search
 # ---- Completar con Tab: menú con flechas, y sin distinguir mayúsculas
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' list-colors 'di=1;34' 'ln=1;36' 'ex=1;32'   # carpetas, enlaces y programas, como en ls
+
+# ---- Colores de lo que escribes (zsh-syntax-highlighting; lo que no está aquí sale como el texto normal)
+# Por su nombre, no por su valor: así son los de la estación y cambian con ella
+typeset -gA ZSH_HIGHLIGHT_STYLES=(
+    unknown-token     fg=red,underline   # no existe o está mal escrito. Subrayado además de rojo: nunca solo color
+    precommand        fg=green,bold      # sudo y otros que ejecutan lo que va detrás
+    path              fg=blue            # existe: del color de la carpeta de la línea de arriba
+    autodirectory     fg=blue            # una carpeta sola: entra en ella
+    suffix-alias      fg=green
+    globbing          fg=magenta         # * y ?, que se cambian por nombres de archivos
+    history-expansion fg=magenta         # !!
+    comment           fg=8
+)
 
 typeset -gA dogos=(acento yellow grupo green alerta red apagado 8)   # por si aún no hay tema
 
@@ -39,6 +55,7 @@ dogos_colores() {
     zstat -A fecha +mtime -- $archivo 2>/dev/null || return
     [[ $fecha[1] == $dogos_fecha ]] && return
     source $archivo
+    typeset -g ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE=fg=${dogos[apagado]}   # la sugerencia, más apagada que lo escrito
     # La primera vez los colores ya son los buenos; kitty se entera por su cuenta
     [[ -n $dogos_fecha && $TERM == foot* ]] && print -rn -- $dogos_repintar
     typeset -g dogos_fecha=$fecha[1]
@@ -141,6 +158,12 @@ dogos_linea() {
     # Lo que ocupa sin los códigos de color: el resto del ancho es para la carpeta
     typeset -gi dogos_ocupa=${#${(%)dogos_arriba}//$'\e'\[[0-9;]#m/}
 }
+
+# ---- Consola de rescate (Ctrl+Alt+F3): sin iconos, avisos ni git. Una línea sencilla y se acaba aquí
+if [[ $TERM == linux ]]; then
+    PROMPT='%F{blue}%~%f %(?..%F{red}%? %f)%# '
+    return
+fi
 
 add-zsh-hook preexec dogos_empieza
 add-zsh-hook precmd dogos_termina

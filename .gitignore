@@ -2,5 +2,6 @@
 *.swp
 .env
 secrets/
-# Ajustes de Hyprland propios de cada equipo
+# Ajustes propios de cada equipo: Hyprland y ZSH
 home/hypr/.config/hypr/local.lua
+home/zsh/.config/zsh/local.zsh
