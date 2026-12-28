@@ -41,7 +41,7 @@ def donde():
     pantalla = next(m for m in hypr("monitors") if m["focused"])
     if pantalla["specialWorkspace"]["name"]:
         return None
-    visibles = sorted({1, 2, 3, 4, 5} | {w["id"] for w in hypr("workspaces") if w["id"] > 0 and w["monitor"] == pantalla["name"]})
+    visibles = sorted({1, 2, 3, 4, 5} | {w["id"] for w in hypr("workspaces") if w.get("id", 0) > 0 and w["monitor"] == pantalla["name"]})
     tipo = json.loads((ESTADO / "barra/perro.json").read_text())  # medidas de este tipo de barra
     tipo["dibujo"] += ("impar", "par")[visibles.index(actual["id"]) % 2]  # como en style.css
     ancho = tipo["caseta"] * (len(visibles) - 1) + tipo["actual"]

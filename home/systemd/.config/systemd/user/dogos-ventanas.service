@@ -1,0 +1,15 @@
+[Unit]
+Description=DogOS: la vista de ventanas abiertas, cargada y esperando (SUPER+Tab)
+PartOf=graphical-session.target
+After=graphical-session.target dogos-tema.service
+Requisite=graphical-session.target
+
+[Service]
+# Sin esto, la memoria de las fotos se queda repartida en trozos y no se puede devolver: 40 MB en reposo en vez de 30
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=%h/.local/bin/dogos-windows servicio
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=graphical-session.target

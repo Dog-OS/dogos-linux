@@ -1,77 +1,59 @@
-#!/usr/bin/env bash
-# Selector de ventanas con vista previa, estilo Alt+Tab: la primera opción marcada
-# es la ventana anterior, así que SUPER+Tab y Enter alternan entre dos ventanas.
-#   dogos-windows              todas las ventanas
-#   dogos-windows DIRECCION    las del mismo programa y escritorio; si solo hay una, va a ella
-set -euo pipefail
+#!/usr/bin/python3 -I
+"""Las ventanas abiertas, a pantalla completa: una foto de cada una, bajo la caseta de su escritorio.
 
-# Si ya hay un menú abierto, pulsar otra vez lo cierra.
-pkill -x fuzzel && exit 0
+  dogos-windows              la abre con la ventana anterior ya elegida, así que SUPER+Tab y Enter alternan entre dos.
+                             Otra vez, pasa a la siguiente
+  dogos-windows abrir        igual, pero si ya está abierta no hace nada (gesto con tres dedos hacia arriba)
+  dogos-windows cerrar       la cierra. Falla si no estaba abierta (gesto hacia abajo)
+  dogos-windows DIRECCION    solo las del mismo programa y escritorio; si solo hay una, va a ella
+  dogos-windows servicio     el programa que la dibuja. Lo arranca dogos-ventanas.service y se queda cargado
 
-enfocar() {
-    # Solo se acepta una dirección hexadecimal: va dentro de código Lua.
-    [[ $1 =~ ^0x[0-9a-f]+$ ]] || exit 0
-    hyprctl dispatch "hl.dsp.focus({ window = \"address:$1\" })" >/dev/null
-    exit 0
-}
+Cargar GTK tarda medio segundo: por eso hay uno siempre en marcha, dormido, y esta orden solo le da el recado.
+"""
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
 
-# Las miniaturas se guardan en RAM (XDG_RUNTIME_DIR), solo para tu usuario,
-# y se borran al salir.
-dir=$(mktemp -d "$XDG_RUNTIME_DIR/dogos-windows.XXXXXX")
-trap 'rm -rf "$dir"' EXIT
+BUZON = os.path.join(os.environ["XDG_RUNTIME_DIR"], "dogos-ventanas.sock")
 
-# Ordenadas por uso reciente. Columnas separadas por tabuladores:
-# id de captura, dirección, clase, ancho, alto y texto visible.
-hyprctl clients -j | jq -r --arg de "${1:-}" '
-    (map(select(.address == $de))[0] | [.class, .workspace.id]) as $grupo
-    | map(select(.mapped and ($de == "" or [.class, .workspace.id] == $grupo))) | sort_by(.focusHistoryID)[]
-    | [ .stableId, .address, (.class | gsub("[\\t\\n\\r]"; " ")), .size[0], .size[1],
-        "[\(.workspace.name)] \(.class)  \(.title)" | tostring | gsub("[\\t\\n\\r]"; " ") ]
-    | join("\t")' > "$dir/lista"
 
-# Un grupo de una sola ventana no necesita menú
-if [[ -n ${1:-} ]] && (( $(wc -l < "$dir/lista") == 1 )); then
-    enfocar "$(cut -f2 "$dir/lista")"
-fi
+def recado(que):
+    """Se lo dice al que está en marcha. Devuelve su respuesta, o None si no contesta."""
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(1)
+        try:
+            s.connect(BUZON)
+            s.sendall(que.encode())
+            return s.recv(16).decode()
+        except OSError:
+            return None
 
-# Capturar a la escala de la pantalla evita reducir la imagen, que era lo más lento.
-escala=$(hyprctl monitors -j | jq '[.[] | select(.focused)][0].scale')
 
-# fuzzel solo amplía iconos SVG: se envuelve la captura JPEG en uno.
-miniatura() {
-    local id=$1 ancho=$2 alto=$3
-    timeout 1 grim -T "$id" -s "$escala" -t jpeg -q 60 "$dir/$id.jpg" 2>/dev/null || return 0
-    {
-        printf '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%s" height="%s">' "$ancho" "$alto"
-        printf '<image width="%s" height="%s" xlink:href="data:image/jpeg;base64,' "$ancho" "$alto"
-        base64 -w0 "$dir/$id.jpg"
-        printf '"/></svg>'
-    } > "$dir/$id.tmp"
-    mv "$dir/$id.tmp" "$dir/$id.svg"
-}
+def pedir(que):
+    respuesta = recado(que)
+    if respuesta is None and que != "cerrar":  # no está: se arranca y se espera a que abra el buzón
+        subprocess.run(["systemctl", "--user", "start", "dogos-ventanas"], check=False)
+        for _ in range(40):
+            time.sleep(0.05)
+            if (respuesta := recado(que)) is not None:
+                break
+    sys.exit(respuesta != "si")
 
-# Todas las capturas a la vez; "wait" espera a que terminen.
-while IFS=$'\t' read -r id _ _ ancho alto _; do
-    miniatura "$id" "$ancho" "$alto" &
-done < "$dir/lista"
-wait
 
-# Si una captura falla, se usa el icono de la app.
-entradas() {
-    local id direccion clase texto icono
-    while IFS=$'\t' read -r id direccion clase _ _ texto; do
-        icono=$clase
-        [[ -s $dir/$id.svg ]] && icono=$dir/$id.svg
-        printf '%s\t%s\0icon\x1f%s\n' "$texto" "$direccion" "$icono"
-    done < "$dir/lista"
-}
-
-anterior=0
-(( $(wc -l < "$dir/lista") > 1 )) && anterior=1
-
-# Se ve la columna 1 y se devuelve la 2. Cancelar con Esc no es un error.
-direccion=$(entradas | fuzzel --dmenu --no-run-if-empty --only-match \
-    --with-nth=1 --accept-nth=2 --select-index="$anterior" \
-    --width=80 --lines=24 --prompt='Ventana: ') || exit 0
-
-enfocar "$direccion"
+match sys.argv[1:]:
+    case []:
+        pedir("alternar")
+    case ["abrir" | "cerrar" as que]:
+        pedir(que)
+    case [direccion] if re.fullmatch("0x[0-9a-f]+", direccion):
+        pedir(direccion)
+    case ["servicio"]:
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+        import ventanas
+        ventanas.servir(BUZON)
+    case _:
+        sys.exit(__doc__.strip())
