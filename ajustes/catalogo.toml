@@ -62,7 +62,7 @@ titulo = "Icono del sonido"
 poner = "dogos-tema sonido"
 inicial = "pico"
 pieza = "volumen-7"
-opciones = { pico = "Picó", turbo = "Picó con barra", triangulo = "Triángulo", altavoz = "Altavoz", bafle = "Bafle de madera", barras = "Barras de colores" }
+opciones = { pico = "Picó", turbo = "Picó con barra", triangulo = "Triángulo", altavoz = "Altavoz" }
 
 [bateria]
 grupo = "Barra"

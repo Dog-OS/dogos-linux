@@ -183,12 +183,15 @@ guardar("huella-mini", mapa(`
 const aspa = (b, cx, cy, r) => { for (let i = -r; i <= r; i++) for (const d of [0, 1]) { pon(b, cx + i + d, cy + i, ALE); pon(b, cx - i + d, cy + i, ALE); } return b; };
 
 // Barras que crecen: volumen y brillo, en los avisos grandes
-const TINTA = { volumen: ["#5fbf8f", "#a5cf6b", "#f2c14e", "#ef8e4a"], brillo: ["#b9793a", "#e0a03f", "#ffd25e", "#fff0a8"] };
+const NIVEL = ["#d9573f", "#e8b84a", "#6fbf73"];   // el volumen, igual en los avisos y en los iconos de la barra
+const TINTA = { volumen: NIVEL, brillo: ["#b9793a", "#e0a03f", "#ffd25e", "#fff0a8"] };
 const tono = (lista, q) => { const k = q * (lista.length - 1), i = Math.min(lista.length - 2, Math.floor(k)); return mez(col(lista[i]), col(lista[i + 1]), k - i); };
 const barras = ({ cuantas, ancho, hueco, base, paso, nivel, tinta }) => {
   const h = base + paso * (cuantas - 1), b = lienzo(cuantas * (ancho + hueco) - hueco, h);
   for (let k = 0; k < cuantas; k++) {
-    const c = tono(TINTA[tinta], k / (cuantas - 1)), T = k < nivel ? [mez(c, BLANCO, 0.4), c, mez(c, FONDO, 0.3)] : [OFF, OFF, OFF], alto = base + paso * k;
+    const c = tono(TINTA[tinta], k / (cuantas - 1)), alto = base + paso * k;
+    const vacia = tinta === "volumen" && nivel >= 0 ? mez(c, FONDO, 0.55) : OFF;   // en el volumen se ve el camino hasta el verde
+    const T = k < nivel ? [mez(c, BLANCO, 0.4), c, mez(c, FONDO, 0.3)] : [vacia, vacia, vacia];
     for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) pon(b, k * (ancho + hueco) + x, h - 1 - y, T[y === alto - 1 || !x ? 0 : x === ancho - 1 ? 2 : 1]);
   }
   return b;
@@ -290,7 +293,6 @@ msssmms
 deSonido("altavoz", (calla) => { const [l, m, s] = calla ? tres(APA) : CLARO; return mapa(ALTAVOZ, { l, m, s }); }, CLARO, 8, GRUESAS, 4);
 // El volumen con todos sus pasos: un dibujo cada diez por ciento y otro en silencio, sin escala ni raya. El color es de cada
 // sitio, no del nivel: lo vacío se ve apagado en vez de desaparecer, y el nivel se lee también por la longitud y la raya clara
-const NIVEL = ["#d9573f", "#e8b84a", "#6fbf73"];
 const paso = (q, lleno, resto) => (lleno ? tono(NIVEL, q) : mez(tono(NIVEL, q), FONDO, 1 - resto));
 const deVolumen = (opcion, hacer) => { for (let n = 0; n <= 10; n++) pieza("sonido", opcion, `volumen-${n}`, hacer(n)); pieza("sonido", opcion, "volumen-no", hacer(-1)); };
 // Un picó, el equipo de sonido de las fiestas del Caribe colombiano: marcos plateados, costados de color, marquesina con dos
