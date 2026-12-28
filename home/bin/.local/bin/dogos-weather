@@ -36,6 +36,8 @@ UBICACION = carpeta("XDG_CACHE_HOME", ".cache") / "ubicacion.json"       # la ú
 GUARDADO = carpeta("XDG_CACHE_HOME", ".cache") / "pronostico.json"       # la última respuesta de Open-Meteo
 LIENZO = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "dogos-clima.png"  # el panel dibujado; está en memoria, no en el disco
 TIRAS = [LIENZO.with_name(f"dogos-clima-{v}.png") for v in ("hoy", "manana")]  # sus 24 horas, para seguir al ratón
+VIVOS = LIENZO.with_name("dogos-clima-vivos.png")  # los fotogramas de los cielos
+MOVIMIENTO = carpeta("XDG_STATE_HOME", ".local/state") / "movimiento"  # lo apunta dogos-tema: "no" con el fondo fijo, o sin cargador si así se eligió
 ZONAS = Path("/usr/share/zoneinfo")
 PRONOSTICO = "https://api.open-meteo.com/v1/forecast"
 BUSCADOR = "https://geocoding-api.open-meteo.com/v1/search"
@@ -318,6 +320,7 @@ def panel():
     arriba = {"halign": Gtk.Align.START, "valign": Gtk.Align.START}
     # Los trozos de la tira que se ven con el ratón encima, y la hora señalada
     trozos, senalada, turno, puestas = [], [None], threading.Lock(), {}
+    vivo = {"caja": None, "clase": None, "cielos": [], "cual": None, "n": 0, "listo": False, "reloj": False}  # el icono que se mueve
 
     def pintar():
         marco = Gtk.Box(name="panel")
@@ -329,6 +332,7 @@ def panel():
         hoja.add(lienzo)
         marco.add(hoja)
         trozos.clear()
+        vivo.update(caja=None, clase=None)
         senalada[0] = None
         if alto == dibujo.ALTO:
             botones = Gtk.Box(spacing=8, margin_top=dibujo.BOTONES, **arriba)
@@ -339,14 +343,20 @@ def panel():
                 botones.pack_start(b, False, False, 0)
             hoja.add_overlay(botones)
             if visto["vista"] < 2:
-                for nombre, (x, y, ancho, alto_trozo) in (("cabecera", dibujo.CABECERA), ("frase", dibujo.FRASE), ("columna", dibujo.COLUMNA)):
+                for nombre, (x, y, ancho, alto_trozo) in (("cabecera", dibujo.CABECERA), ("columna", dibujo.COLUMNA), ("frase", dibujo.FRASE)):
                     trozo = Gtk.Box(name=f"tira-{nombre}", margin_top=y, height_request=alto_trozo, **arriba)
                     if x is not None:  # la columna se mueve: su ancho y su sitio los pone el CSS
                         trozo.set_size_request(ancho, alto_trozo)
                     trozos.append(trozo)
                     hoja.add_overlay(trozo)
+            x, y, lado = dibujo.VIVO  # encima del icono quieto; hasta que haya fotogramas es transparente
+            vivo["caja"] = Gtk.Box(name="vivo", margin_start=x, margin_top=y, width_request=lado, height_request=lado, **arriba)
+            vivo["cielos"] = dibujo.cielos(*para_dibujar(visto["p"])[0], hoy=para_dibujar(visto["p"])[2], vista=visto["vista"] % 2)
+            hoja.add_overlay(vivo["caja"])
+            fotograma()
+            if visto["vista"] < 2:
                 # Lo último, encima: transparente, solo para saber dónde está el ratón. Baja hasta los números de las horas
-                zona = Gtk.EventBox(visible_window=False, margin_top=dibujo.CIMA, width_request=dibujo.ANCHO, height_request=172, **arriba)
+                zona = Gtk.EventBox(visible_window=False, margin_top=dibujo.CIMA, width_request=dibujo.ANCHO, height_request=dibujo.ALTO - dibujo.CIMA, **arriba)
                 zona.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
                 zona.connect("motion-notify-event", lambda _, e: senalar(min(23, max(0, int(e.x * 24 / dibujo.ANCHO)))))
                 zona.connect("leave-notify-event", lambda *_: senalar(None))
@@ -365,6 +375,38 @@ def panel():
                 clases.add_class(f"h{hora}")
                 clases.add_class(f"vista{visto['vista']}")
         senalada[0] = hora
+        fotograma()
+
+    def fotograma(paso=0):
+        """Enseña el fotograma que toca. Al abrir, al cambiar de vista o de cielo empieza por el primero, el icono de siempre."""
+        if not (vivo["caja"] and cuantos):
+            vivo["reloj"] = False
+            return False
+        cual = vivo["cielos"][-1 if senalada[0] is None else senalada[0]]
+        vivo["n"] = vivo["n"] + paso if vivo["clase"] and cual == vivo["cual"] else 0
+        clases, nueva = vivo["caja"].get_style_context(), f"{cual}-{vivo['n'] % cuantos[cual]}"
+        if nueva != vivo["clase"]:
+            clases.remove_class(vivo["clase"] or "")
+            clases.add_class(nueva)
+        vivo.update(cual=cual, clase=nueva)
+        if vivo["listo"] and not vivo["reloj"] and vivo["n"] < dibujo.PASOS:
+            GLib.timeout_add(dibujo.PASO, fotograma, 1)
+            vivo["reloj"] = True
+        elif vivo["n"] >= dibujo.PASOS:
+            vivo["reloj"] = False
+        return vivo["reloj"]  # con False, GLib para el temporizador
+
+    def animar(marcha):
+        """Cuando la tira de fotogramas está lista, la pone y arranca el reloj."""
+        if marcha.poll() is None:
+            return True
+        if marcha.returncode == 0:
+            estilos = Gtk.CssProvider()
+            estilos.load_from_data(dibujo.estilos_vivos(cuantos, VIVOS).encode())
+            Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), estilos, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+            vivo["listo"] = True
+            fotograma()
+        return False
 
     def preparar_tiras(p):
         """En otro hilo: las 24 horas de hoy y las de mañana. Tardan medio segundo, y el panel ya se está viendo."""
@@ -415,7 +457,15 @@ def panel():
         if (p, como) != (visto["p"], visto["como"]) or not reciente(p):
             GLib.idle_add(lambda: llegan(p=p, como=como, mensaje=mensaje) and False)
 
+    cuantos = {}
+    try:
+        if MOVIMIENTO.read_text() == "si\n":
+            cuantos = dibujo.fotogramas()
+    except FALLOS:
+        pass  # sin fotogramas, el icono se queda quieto
     llegan()
+    if cuantos:
+        GLib.timeout_add(50, animar, convertir(dibujo.vivos(cuantos), VIVOS))
     threading.Thread(target=refrescar, daemon=True).start()
     ventana.ventana.connect("key-press-event", teclas)
     ventana.abrir()

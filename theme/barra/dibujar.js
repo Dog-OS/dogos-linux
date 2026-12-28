@@ -421,11 +421,42 @@ cielo("lluvia", nube(0, 0, GRIS), gotas("#55b7ea", [[3, 10], [3, 11], [7, 10], [
 cielo("nieve", nube(0, 0), gotas("#ffffff", [[3, 10], [7, 11], [11, 10], [2, 13], [5, 13], [9, 13], [12, 13]]));
 cielo("tormenta", nube(0, -0.4, GRIS), gotas("#ffd25e", [[8, 9], [7, 9], [7, 10], [6, 10], [6, 11], [7, 11], [8, 11], [7, 12], [6, 13], [6, 12], [5, 14]]), gotas("#55b7ea", [[2, 10], [2, 11], [11, 10], [11, 11]]));
 
-// El sol que sale y el que se pone comparten horizonte (fila 10), pero no silueta: uno asoma con rayos tras una loma;
-// el otro, más grande y sin rayos, se hunde en el mar y deja su reflejo
-const PRADO = ["#a9cf86", "#74a86a", "#55886a"], PONIENTE = ["#ffc56b", "#f58f45", "#d95f45"];
-const asoma = (r) => (x, y) => y < 10 && disco(7.5, 9, r)(x, y);
-const loma = (x, y) => y > 10 && disco(7.5, 16, 9.2, 6.2)(x, y) && [(x - 7.5) / 7.5, (y - 12) / 2.5];
+// Los mismos cielos en movimiento, para el panel del clima: una tira por icono, con los fotogramas en fila y a 200 ms cada
+// uno. El primero es el dibujo fijo y el último enlaza con él. Todo avanza de celda en celda y solo se mueve lo que se movería.
+const vivo = (n, cuantos, capas) => {
+  const tira = lienzo(15 * cuantos, 15);
+  for (let f = 0; f < cuantos; f++) { const b = lienzo(15, 15); for (const capa of capas(f)) capa(b); pega(tira, b, 15 * f, 0); }
+  guardar("../piezas/clima/clasico/vivo-" + n, tira, 24 * cuantos, 24);
+};
+// La nube se mece una celda sin dar un salto: asoma por delante, se mueve la luz y recoge por detrás
+const mecida = (dx, dy, f, t = NUBET) => (b) => mancha(b, varios(...[[0], [0, 1], [1, 0], [1]][Math.max(0, Math.min(3, f - 4, 15 - f))].map((i) => formaNube(dx + i, dy))), t);
+// Los rayos encogen una celda por turnos: primero los inclinados (1) y luego los rectos (0)
+const encoge = (cx, cy, r, f) => (b) => { if (f & 4) for (let k = f < 8 ? 1 : 0; k < 8; k += 2) { const a = k * Math.PI / 4; pon(b, Math.floor(cx + Math.cos(a) * (r + 1)), Math.floor(cy + Math.sin(a) * (r + 1)), null); } };
+const titila = (x, y, f) => gotas(f === 0 || f === 3 ? LUNAT[2] : LUNAT[1], f >= 0 && f < 4 ? [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] : []);   // la estrella se abre en cruz
+const cae = (l, f) => l.map(([x, y]) => [x, 9 + (y - 9 + f) % 6]);   // de la nube (fila 9) al borde (14); lo que sale por abajo entra por arriba
+const resbala = (f) => Math.min(f % 16, 15 - f % 16) >> 1;   // la niebla: tres celdas de ida y tres de vuelta
+vivo("sol", 16, (f) => [(b) => rayos(b, 7.5, 7.5, 5.6), encoge(7.5, 7.5, 5.6, f), (b) => mancha(b, disco(7.5, 7.5, 4.1), SOLT)]);
+vivo("luna", 16, (f) => [(b) => mancha(b, luna(7, 7.5, 6), LUNAT), titila(12, 3, f - 3), titila(13, 9, f - 10), gotas("#fff6d8", [[12, 3], [13, 9]])]);
+vivo("sol-nube", 16, (f) => [(b) => rayos(b, 10, 4.5, 4.4), encoge(10, 4.5, 4.4, f), (b) => mancha(b, disco(10, 4.5, 3.3), SOLT), mecida(-0.6, 4.6, f)]);
+vivo("luna-nube", 16, (f) => [(b) => mancha(b, (x, y) => { const v = disco(9.5, 5, 4.9)(x, y); return v && !disco(6.8, 3.4, 4.2)(x, y) ? v : null; }, LUNAT), titila(5, 2, f - 9), gotas("#fff6d8", [[5, 2]]), mecida(-0.8, 5.2, f, GRIS)]);
+vivo("nube", 16, (f) => [mecida(0, 2.4, f)]);
+vivo("niebla", 16, (f) => [nube(0, -0.4, GRIS), ...[["#d3dbe8", 1, 11, 10, resbala(f)], ["#a9b5c9", 3, 11, 12, -resbala(f + 1)], ["#7c8aa5", 1, 9, 14, resbala(f)]].map(([c, x, n, y, s]) => gotas(c, [...Array(n).keys()].map((i) => [x + i + s, y])))]);
+vivo("lluvia", 6, (f) => [nube(0, 0, GRIS), gotas("#55b7ea", cae([[3, 10], [3, 11], [7, 10], [7, 11], [11, 10], [11, 11], [1, 13], [5, 13], [5, 14], [9, 13], [9, 14]], f))]);
+// Los copos bajan a mitad de paso, unos en los fotogramas pares y otros en los impares, y la brisa los desvía una celda
+vivo("nieve", 12, (f) => [nube(0, 0), gotas("#ffffff", [[3, 10], [7, 11], [11, 10], [5, 13], [2, 13], [9, 13], [12, 13]].map(([x, y], i) => {
+  const p = f + i % 2 >> 1; return [x + (p % 6 > 1 && p % 6 < 5), cae([[0, y]], p)[0][1]];
+}).filter(([, y]) => y > 9))]);   // en la fila 9, blanco con blanco, parecerían un bulto de la nube
+// El relámpago: 1,2 s encendido, se apaga en ámbar, falta 0,4 s y vuelve a bajar de la nube. Uno cada 2,4 s
+const RELAMPAGO = [[8, 9], [7, 9], [7, 10], [6, 10], [6, 11], [7, 11], [8, 11], [7, 12], [6, 13], [6, 12], [5, 14]];
+vivo("tormenta", 12, (f) => [nube(0, -0.4, GRIS), gotas(f === 6 || f === 7 ? SOLT[2] : SOLT[1], RELAMPAGO.slice(0, f < 8 ? 11 : [0, 0, 4, 8][f - 8])), gotas("#55b7ea", cae([[2, 10], [2, 11], [11, 10], [11, 11]], f))]);
+
+// El sol que sale y el que se pone son el mismo dibujo, para que hagan pareja: igual sol, igual horizonte (fila 9) e igual
+// peso. Cambian el color y el triángulo de debajo, que dice hacia dónde va
+const PONIENTE = ["#ffc56b", "#f58f45", "#d95f45"];
 const tramo = (y, x0, x1) => Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, y]);
-cielo("amanecer", (b) => rayos(b, 7.5, 9, 5.6), (b) => mancha(b, asoma(4.1), SOLT), (b) => mancha(b, loma, PRADO));
-cielo("atardecer", (b) => mancha(b, asoma(5.1), PONIENTE), gotas("#55b7ea", tramo(10, 0, 14)), gotas(PONIENTE[1], tramo(12, 3, 11)), gotas(PONIENTE[2], tramo(14, 5, 9)));
+const horizonte = (t, rayo, triangulo) => [
+  gotas(rayo, [[7, 1], [7, 2], [1, 3], [2, 4], [13, 3], [12, 4], [0, 7], [1, 7], [13, 7], [14, 7]]),
+  (b) => mancha(b, (x, y) => y < 9 && disco(7.5, 9, 5.1)(x, y), t), gotas(NUBET[2], tramo(9, 0, 14)),
+  gotas(t[1], triangulo.flatMap((ancho, i) => tramo(11 + i, 7 - (ancho >> 1), 7 + (ancho >> 1))))];
+cielo("amanecer", ...horizonte(SOLT, SOLT[2], [1, 3, 5, 7]));
+cielo("atardecer", ...horizonte(PONIENTE, PONIENTE[1], [7, 5, 3, 1]));

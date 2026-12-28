@@ -4,16 +4,18 @@ El panel se dibuja una vez. Para seguir al ratón no hay tiempo de redibujarlo, 
 una sola imagen, y dogos-weather enseña el trozo que toca encima del panel.
 """
 import html
+import re
 from datetime import datetime
 
-from dibujo import C, Lapiz, grados, hoja, icono, mezcla, rect, redondo
+from dibujo import C, ESTADO, Lapiz, grados, hoja, icono, mezcla, rect, redondo
 
-ANCHO, ALTO, ALTO_VACIO = 432, 392, 160     # el contenido; el borde y el margen los pone la ventana
+ANCHO, ALTO, ALTO_VACIO = 432, 400, 160     # el contenido; el borde y el margen los pone la ventana
 COLUMNAS = ANCHO // C      # 108 celdas para 24 horas
 BOTONES = 124              # hueco de "Hoy", "Mañana" y "5 días": de 124 a 152
-CIMA, FILAS = 184, 28      # la temperatura: dónde empieza y cuántas celdas mide de alto
+CIMA, FILAS = 160, 28      # la temperatura: dónde empieza y cuántas celdas mide de alto
 ALTA, BAJA = 8, 20         # entre qué filas se mueve la línea; arriba y abajo caben los rótulos
-LLUVIA, NIVELES = 300, 8   # la lluvia: 8 celdas de alto son el 100 %
+SOLES = 276                # los dos soles, al pie de la loma
+LLUVIA, NIVELES = 340, 8   # la lluvia: 8 celdas de alto son el 100 %
 AZUL = "#55b7ea"           # el de las gotas de los iconos: en este panel, el azul es siempre lluvia
 
 # Códigos de la Organización Meteorológica Mundial: hasta cuál, dibujo de día, de noche y texto
@@ -118,9 +120,9 @@ class Dia:
         return "".join((
             icono(f"cielo-{dibujo}", 0, 40),
             l.pixeles(76, 88, grados(momento["temperature_2m"]), "texto" if suya else "acento", veces=5),
-            l.texto(x, 57, f"{f'{hora:02}:00' if suya else 'Ahora'}, {nombre.lower()}", peso=700),
-            l.texto(x, 82, "Sensación", "apagado"), l.texto(x + 100, 82, grados(momento["apparent_temperature"]), peso=700),
-            l.texto(x, 107, "Humedad", "apagado"), l.texto(x + 100, 107, f"{momento['relative_humidity_2m']}%", peso=700)))
+            l.texto(x, 53, f"{f'{hora:02}:00' if suya else 'Ahora'}, {nombre.lower()}", peso=700),
+            l.texto(x, 77, "Sensación", "apagado"), l.texto(x + 100, 77, grados(momento["apparent_temperature"]), peso=700),
+            l.texto(x, 101, "Humedad", "apagado"), l.texto(x + 100, 101, f"{momento['relative_humidity_2m']}%", peso=700)))
 
     def lluvia(self, hora=None):
         """La frase de la lluvia, con su probabilidad a la derecha."""
@@ -129,9 +131,9 @@ class Dia:
         llueve = cuanta is not None
         if hora is not None:
             texto, cuanta = f"{que_cae([self.horas[hora]])} a las {hora:02}:00", self.horas[hora]["lluvia"]
-        partes = [gota(6.4, 163.2, l, AZUL if llueve else l.p["apagado"]), l.texto(32, 178, texto, "texto" if llueve or hora is not None else "apagado")]
+        partes = [gota(0, 315.2, l, AZUL if llueve else l.p["apagado"]), l.texto(20, 330, texto, "texto" if llueve or hora is not None else "apagado")]
         if cuanta is not None:
-            partes.append(l.texto(ANCHO, 178, f"{cuanta}%", "azul" if cuanta >= 10 else "apagado", peso=700, lado="end"))
+            partes.append(l.texto(ANCHO, 330, f"{cuanta}%", "azul" if cuanta >= 10 else "apagado", peso=700, lado="end"))
         return "".join(partes)
 
     def grafico(self, hora=None):
@@ -190,11 +192,11 @@ class Dia:
         if hora is not None:  # la hora señalada: un aro blanco y un mástil continuo, que se corta detrás de "Mínima"
             c = ranura(hora) + 1
             partes += [celda(c, f, 1, 1, p["texto"]) for f in range(filas[c] + 3, FILAS)
-                       if abs(c * C + 2 - x_minima) >= 56 or not y_minima - 18 < CIMA + f * C < y_minima + 6]
+                       if abs(c * C + 2 - x_minima) >= 56 or not y_minima - 18 < CIMA + f * C < y_minima + 12]
             partes += [hueco(c, filas[c]), celda(c - 1, filas[c] - 1, 3, 3, p["texto"]), celda(c, filas[c], 1, 1, p["fondo"])]
         if actual:
             partes.append(celda(actual - 1, filas[actual] - 1, 3, 3, p["acento"]))
-        return "".join(partes) + minima + rotulo("Máxima", alta, True)[2]
+        return "".join(partes) + minima + rotulo("Máxima", alta, True)[2] + self.soles()
 
     def sol(self):
         """Horas de salida y puesta. Si no sale, las dos son iguales; si no se pone, hay 24 entre ellas."""
@@ -202,17 +204,28 @@ class Dia:
         medianoche = datetime.fromisoformat(diario["time"][self.dia])
         return [(datetime.fromisoformat(diario[c][self.dia]) - medianoche).total_seconds() / 3600 for c in ("sunrise", "sunset")]
 
-    def pie(self):
-        """Las horas y los dos soles, en espejo: sale por la izquierda y se pone por la derecha."""
+    def soles(self):
+        """El sol sale y se pone al pie de la loma, justo donde empieza y acaba la luz. No llevan nombre: ahí no cabe."""
         l, (sale, se_pone) = self.l, self.sol()
-        partes = [l.texto(n * ANCHO // 4, 352, f"{n * 6:02}:00", "apagado", 16, lado=lado)
+        if not 0 < se_pone - sale < 24:
+            return l.texto(ANCHO // 2, SOLES + 18, "El sol no se pone en todo el día" if se_pone > sale else "El sol no sale en todo el día", "apagado", 16, lado="middle")
+        a, b = (redondo(h / 24 * COLUMNAS) * C for h in (sale, se_pone))
+        dentro = b - a >= 144  # con 8 horas de luz caben las dos horas entre los soles; con menos, van por fuera
+        if b - a < 32:  # casi noche polar: que no se pisen
+            a = (a + b) // 2 // C * C - 16
+            b = a + 32
+        a, b = max(12, a), min(ANCHO - 12, b)
+        lados = ((20, "start"), (-20, "end")) if dentro else ((-20, "end"), (20, "start"))
+        partes = []
+        for x, campo, dibujo, (dx, lado) in zip((a, b), ("sunrise", "sunset"), ("amanecer", "atardecer"), lados):
+            partes += [icono(f"cielo-{dibujo}", x - 12, SOLES, 1.6), l.texto(x + dx, SOLES + 18, self.datos["daily"][campo][self.dia][-5:], letra=16, peso=700, lado=lado)]
+        return "".join(partes)
+
+    def pie(self):
+        """Las horas, que valen para la loma y para la lluvia."""
+        l = self.l
+        partes = [l.texto(n * ANCHO // 4, 392, f"{n * 6:02}:00", "apagado", 16, lado=lado)
                   for n, lado in enumerate(("start", "middle", "middle", "middle", "end"))]
-        if 0 < se_pone - sale < 24:
-            sale, se_pone = (self.datos["daily"][c][self.dia][-5:] for c in ("sunrise", "sunset"))
-            partes += [icono("cielo-amanecer", 0, 364, 1.6), l.con_valor(32, 382, "Amanecer", sale),
-                       icono("cielo-atardecer", ANCHO - 24, 364, 1.6), l.con_valor(ANCHO - 32, 382, "Atardecer", se_pone, "end")]
-        else:
-            partes.append(l.texto(0, 382, "El sol no se pone en todo el día" if se_pone > sale else "El sol no sale en todo el día"))
         return "".join(partes)
 
 
@@ -229,7 +242,7 @@ def cinco_dias(datos, primero, l):
         mayor = menor + 10
     partes = []
     for n, d in enumerate(dias):
-        horas, y = [en_hora(datos, d * 24 + h) for h in range(24)], 168 + n * 44
+        horas, y = [en_hora(datos, d * 24 + h) for h in range(24)], 172 + n * 44
         dibujo, nombre = general(horas)
         lluvia = max(h["lluvia"] for h in horas)
         empieza, acaba = (redondo((v - menor) / (mayor - menor) * 20) for v in (minimas[d], maximas[d]))
@@ -266,7 +279,7 @@ def panel(datos, momento, ahora, ciudad, nota="", alerta=False, hoy=0, vista=0):
 
 # --- Las 24 horas, para seguir al ratón -------------------------------------
 # En la tira, de arriba abajo, la cabecera y la frase de cada hora; al final, en fila, las 24 columnas del gráfico
-CABECERA, FRASE, COLUMNA = (0, 36, ANCHO, 80), (0, 160, ANCHO, 24), (None, CIMA, 20, LLUVIA + NIVELES * C - CIMA)  # x, y, ancho, alto
+CABECERA, FRASE, COLUMNA = (0, 36, ANCHO, 80), (0, 312, ANCHO, 24), (None, CIMA, 20, LLUVIA + NIVELES * C - CIMA)  # x, y, ancho, alto
 ANCHO_TIRA, ALTO_TIRA = 24 * COLUMNA[2], 24 * (CABECERA[3] + FRASE[3]) + COLUMNA[3]
 
 
@@ -299,6 +312,39 @@ def estilos_tira():
         reglas += [f"#tira-cabecera.h{h} {{ background-position: 0 -{y}px; }}", f"#tira-frase.h{h} {{ background-position: 0 -{y + CABECERA[3]}px; }}",
                    f"#tira-columna.h{h} {{ background-position: -{h * COLUMNA[2]}px -{ALTO_TIRA - COLUMNA[3]}px; margin-left: {columna_x(h)}px; }}"]
     return "\n".join(reglas)
+
+
+# --- El icono que se mueve ---------------------------------------------------
+# Otra tira: una fila por cielo y, en cada fila, sus fotogramas. El primero es el icono quieto, así que empieza sin salto
+VIVO, PASO = (0, 40, 60), 200  # x, y, lado; y milisegundos por fotograma
+PASOS = 48  # se mueve unos 10 segundos y descansa. Es múltiplo de 16, 12 y 6: todos acaban en el primer fotograma
+
+
+def fotogramas():
+    """De cada cielo, cuántos fotogramas tiene. Los dibuja theme/barra/dibujar.js."""
+    nombres = dict.fromkeys(n for _, dia, noche, _ in CIELOS for n in (dia, noche))
+    return {n: int(re.search(r'width="(\d+)"', (ESTADO / f"barra/vivo-{n}.svg").read_text())[1]) // 48 for n in nombres}
+
+
+def vivos(cuantos):
+    lado, ancho = VIVO[2], VIVO[2] * max(cuantos.values())
+    return hoja(ancho, lado * len(cuantos), [rect(0, 0, ancho, lado * len(cuantos), Lapiz().p["fondo"])]
+                + [icono(f"vivo-{n}", 0, fila * lado) for fila, n in enumerate(cuantos)])
+
+
+def estilos_vivos(cuantos, archivo):
+    """La clase lluvia-3 enseña el cuarto fotograma de la lluvia."""
+    lado = VIVO[2]
+    return "\n".join([f'#vivo {{ background-image: url("{archivo}"); background-size: {lado * max(cuantos.values())}px {lado * len(cuantos)}px; background-repeat: no-repeat; }}']
+                     + [f"#vivo.{n}-{i} {{ background-position: -{i * lado}px -{fila * lado}px; }}" for fila, (n, total) in enumerate(cuantos.items()) for i in range(total)])
+
+
+def cielos(datos, momento, ahora, hoy=0, vista=0):
+    """El dibujo de cada hora del día que se ve; el último, en -1, es el de ahora."""
+    dias = [cielo(en_hora(datos, (hoy + vista) * 24 + h))[0] for h in range(24)] + [cielo(momento)[0]]
+    if not vista:
+        dias[int(ahora)] = dias[-1]
+    return dias
 
 
 def vacio(mensaje, consejo):

@@ -32,6 +32,7 @@ este tamaño hay que dibujar pensando en 20x15.
 | Batería | `bateria-0` a `bateria-5`, y cada uno con `-carga` | hasta 8, 20, 45, 65, 85 y 100 %; `-carga`, enchufada |
 | Campana | `campana`, `campana-avisos`, `campana-callada` | sin avisos, con avisos, no molestar |
 | Clima | `cielo-` y `sol`, `luna`, `sol-nube`, `luna-nube`, `nube`, `niebla`, `lluvia`, `nieve`, `tormenta`, `amanecer`, `atardecer` | el tiempo que hace, y los dos soles del panel |
+| Clima en movimiento | `vivo-` y los nueve cielos (sin los dos soles) | el icono grande del panel: los fotogramas en fila, de 15x15 cada uno, 6, 12 o 16. El primero, igual que el `cielo-` fijo. Un juego de iconos sin ellos se queda quieto |
 | Menú, música, cable | `huella`, `musica`, `cable` | siempre el mismo |
 
 ## Consejos
