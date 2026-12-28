@@ -8,7 +8,7 @@
 | Iconos de la barra, carpetas y cursor (`theme/barra/` y `theme/iconos/`) | Dibujos propios de DogOS | MIT |
 | Fuente DogOS Huella, de un solo carácter (`theme/iconos/fuente.py`) | Dibujo propio de DogOS | MIT |
 | Letra Jersey 10 (`home/fuentes/`) | [The Soft Type Project](https://github.com/scfried/soft-type-jersey) | OFL 1.1 |
-| Paisaje del menú de arranque y logo animado (`system/grub/`, `system/plymouth/`) | Dibujos propios de DogOS, con el núcleo de codixel. La playa se inspira en el Parque Tayrona y en los letreros de Barranquilla | MIT |
+| Paisaje del menú de arranque y logo animado (`system/grub/`, `system/logo/`) | Dibujos propios de DogOS, con el núcleo de codixel. La playa se inspira en el Parque Tayrona y en los letreros de Barranquilla | MIT |
 | Logotipo de Arch Linux en el menú de arranque | [Arch Linux](https://archlinux.org/art/) | Marca registrada de sus dueños; no lleva la licencia de DogOS. Aquí solo señala qué sistema arranca |
 | Logotipo de Windows en el menú de arranque | Microsoft | Marca registrada de Microsoft; no lleva la licencia de DogOS. Aquí solo señala qué sistema arranca |
 | Letras Adwaita Sans y Adwaita Mono del menú de arranque (`system/grub/temas/`) | [GNOME](https://gitlab.gnome.org/GNOME/adwaita-fonts), a partir de Inter e Iosevka | OFL 1.1 |

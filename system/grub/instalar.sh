@@ -26,7 +26,7 @@ fijado() { grep -q "^# DogOS" "$grub/grub.cfg"; }     # ¿el menú principal ya 
 igual() { cmp "$1" "$2" || { echo "¡$2 no se ha copiado bien! No reinicies y avisa." >&2; exit 1; }; }
 
 comprobar() {
-    for m in regexp chain all_video gfxterm gfxmenu png search_fs_file efifwsetup; do
+    for m in regexp chain all_video gfxterm gfxterm_background gfxmenu png search_fs_file efifwsetup; do
         [[ -s $grub/x86_64-efi/$m.mod ]] || no "A GRUB le falta el módulo $m."
     done
     for f in dogos.cfg custom.cfg antes.cfg; do grub-script-check "$aqui/$f" || no "$f tiene un error."; done

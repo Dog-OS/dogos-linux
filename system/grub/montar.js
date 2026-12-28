@@ -42,7 +42,7 @@ function letraVacia(archivo, nombre) {
 // --- Textos y filas ----------------------------------------------------------------------------
 const t = (x, y, s, tam, { peso = 400, color = C.texto, ancla = "start", esp = 0 } = {}) => `<text x="${x}" y="${y}" font-family="${LETRA}" font-size="${tam}" font-weight="${peso}" fill="${color}" text-anchor="${ancla}" letter-spacing="${esp}" xml:space="preserve">${s}</text>`;
 const icono = (k, x, y, l) => { const d = ICONOS[k].replace(/^<svg[^>]*>|<\/svg>\s*$/g, "").replace(/id="m"/, `id="m${k}"`).replace(/url\(#m\)/, `url(#m${k})`); return `<g transform="translate(${x} ${y}) scale(${l / 48})">${d}</g>`; };
-const FILAS = { arch: ["arch", "Arch Linux"], windows: ["windows", "Windows"], nucleo: ["nucleo", "Elegir núcleo", true], bios: ["bios", "Ajustes de la BIOS"], zen: ["arch", "Arch Linux", false, "zen"], lts: ["arch", "Arch Linux", false, "lts"] };
+const FILAS = { arch: ["arch", "Arch Linux"], windows: ["windows", "Windows"], nucleo: ["nucleo", "Elegir núcleo", true], bios: ["bios", "Ajustes de la BIOS"], zen: ["arch", "Arch Linux", false, "zen"], lts: ["arch", "Arch Linux", false, "lts"], prueba: ["arch", "Arch Linux", false, "prueba"] };
 
 const FILA = { alto: 76, paso: 84, margen: 14, contenido: 48, aire: 10, sep: 22, letra: 28 };
 const nivel = (ancho) => ancho - 2 * FILA.margen - 14; // 14 px libres por si hace falta la barra de desplazamiento
@@ -58,7 +58,8 @@ function construir(dir, paisaje, { x, y, ancho, lista, fondo, volver, dibujado =
   recuadro(dir, "fila", FILA.margen, (n, r) => `<rect width="${n}" height="${n}" rx="${r}" fill="${C.texto}" fill-opacity="0"/>`);
   recuadro(dir, "carril", 3, (n, r) => `<rect width="${n}" height="${n}" rx="${r}" fill="${C.texto}" fill-opacity=".10"/>`);
   recuadro(dir, "pulgar", 3, (n, r) => `<rect width="${n}" height="${n}" rx="${r}" fill="${C.apagado}"/>`);
-  recuadro(dir, "consola", 16, (n, r) => `<rect x=".5" y=".5" width="${n - 1}" height="${n - 1}" rx="${r - 0.5}" fill="${C.fondo}" stroke="${C.superficie}"/>`);
+  // La consola de GRUB sale un momento al arrancar una entrada: a pantalla completa y del color del logo, que es lo siguiente que se ve
+  P.save(rasteriza(doc(4, 4, `<rect width="4" height="4" fill="${C.fondo}"/>`), 4, 4), path.join(dir, "consola_c.png"));
   // 3. Imagen de cada fila: logo y nombre con letra suavizada (vía recomendada), o solo el logo (nombres escritos por GRUB)
   const w = nivel(ancho), h = FILA.contenido, yb = h / 2 + 10;
   for (const [k, [ic, nombre, flecha, detalle]] of Object.entries(FILAS)) {
@@ -80,18 +81,18 @@ function construir(dir, paisaje, { x, y, ancho, lista, fondo, volver, dibujado =
   const alto = lista.filas * FILA.paso - (FILA.paso - FILA.alto);
   P.save(rasteriza(doc(120, 28, esc(0, 0)), 120, 28), path.join(dir, "esc.png"));
   const tema = `# DogOS Linux · menú de arranque (1920x1080)
-# ${dibujado ? "Nombres dibujados: cada icono es una fila con su logo y su nombre, y la letra «Vacia» esconde el texto de GRUB.\n# Toda entrada necesita --class arch, windows, nucleo, bios, zen o lts. Si falta alguna, montar con --texto." : "Nombres escritos por GRUB: sirve para cualquier sistema, aunque no tenga dibujo."}
+# ${dibujado ? "Nombres dibujados: cada icono es una fila con su logo y su nombre, y la letra «Vacia» esconde el texto de GRUB.\n# Toda entrada necesita --class arch, windows, nucleo, bios, zen, lts o prueba. Si falta alguna, montar con --texto." : "Nombres escritos por GRUB: sirve para cualquier sistema, aunque no tenga dibujo."}
 title-text: ""
 desktop-image: "fondo.png"
 desktop-image-scale-method: "stretch"
 desktop-color: "${C.fondo}"
 terminal-font: "Adwaita Mono Regular 18"
 terminal-box: "consola_*.png"
-terminal-border: "16"
-terminal-left: "12%"
-terminal-top: "12%"
-terminal-width: "76%"
-terminal-height: "76%"
+terminal-border: "0"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
 
 + boot_menu {
   left = ${x}
@@ -131,7 +132,7 @@ terminal-height: "76%"
 }
 `;
   fs.writeFileSync(path.join(dir, "theme.txt"), tema);
-  fs.writeFileSync(path.join(dir, "nucleos.txt"), tema + `\n+ image {\n  left = ${volver[0]}\n  top = ${volver[1]}\n  width = 120\n  height = 28\n  file = "esc.png"\n}\n`); // el mismo, con «Esc · Volver»
+  fs.writeFileSync(path.join(dir, "nucleos.txt"), tema.slice(0, tema.indexOf("\n+ progress_bar")) + `\n+ image {\n  left = ${volver[0]}\n  top = ${volver[1]}\n  width = 120\n  height = 28\n  file = "esc.png"\n}\n`); // el mismo, con «Esc · Volver» y sin la barra de los 5 segundos: ahí no hay espera, y al salir dejaba un parpadeo negro
 }
 
 // --- El panel -----------------------------------------------------------------------
