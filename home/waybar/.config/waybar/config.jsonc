@@ -108,7 +108,7 @@
   "network": {
     "format": " ",
     "states": { "n3": 60, "n2": 35, "n1": 0 },
-    "on-click": "setsid -f uwsm app -- foot --app-id=dogos-red --title=Redes nmtui connect",
+    "on-click": "setsid -f $HOME/.local/bin/dogos-wifi",
     "on-click-right": "setsid -f uwsm app -- nm-connection-editor",   // ajustes avanzados
     "tooltip-format-wifi": "<b>{essid}</b>\nSeñal {signalStrength}% · {ipaddr}",
     "tooltip-format-ethernet": "<b>Cable</b>\n{ifname} · {ipaddr}",

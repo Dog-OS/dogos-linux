@@ -1,0 +1,449 @@
+#!/usr/bin/python3 -I
+"""El wifi: la red en la que estás, las guardadas y las demás. Un clic conecta.
+
+  dogos-wifi      abre el panel, o lo cierra si estaba abierto (clic en el icono de la barra)
+
+Flechas y Enter: elegir y conectar. Esc: cierra lo que esté a medias, y luego el panel.
+Quien se conecta y guarda las contraseñas es NetworkManager; ver lib/wifi.py.
+"""
+import html
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+from panel import COMUN, Panel, Plano, unico  # noqa: E402
+
+ESTADO = Path.home() / ".local/state/dogos"
+VISIBLES = 4   # de las que no están guardadas; el resto, con "Ver más"
+CADA = 10      # segundos entre búsqueda y búsqueda
+INTERNET = {"si": "Conectado, con internet", "no": "Conectado, pero sin internet", "pagina": "Entra en su página", "": "Conectado"}
+FALLOS = {"clave": "La contraseña no es correcta", "lejos": "Ya no se ve esta red", "direccion": "La red no responde"}
+
+if sys.argv[1:]:
+    sys.exit(__doc__.strip())
+if not unico("dogos-wifi"):
+    sys.exit()
+
+p = Panel("dogos-wifi", COMUN + """
+.clave { background: @fondo; border: 4px solid @acento; border-radius: 4px; padding: 0 48px 0 12px; caret-color: @texto; }
+.clave.mal { border-color: @alerta; }
+.clave selection { background: @apagado; color: @fondo; }
+.fila, .mira { border-radius: 4px; }
+.mira { background: @superficie; }
+.vivo { color: @texto; }
+button.llano .puntos { background-image: url("ESTADO/barra/signo-puntos-suave.svg"); }
+button.llano:hover .puntos { background-image: url("ESTADO/barra/signo-puntos-si.svg"); }
+.interruptor { background: @superficie; border-radius: 8px; padding: 0; }
+.interruptor.si { background: @acento; }
+.interruptor:hover { background: mix(@superficie, @apagado, 0.35); }
+.interruptor.si:hover { background: mix(@acento, @texto, 0.35); }
+.bola { background: @apagado; border-radius: 4px; }
+.si .bola { background: @fondo; }
+.ondas { background: no-repeat 0 0 / 24px 24px; }
+.ondas.grande { background-size: 48px 48px; }
+.cable { background-image: url("ESTADO/barra/cable.svg"); }
+scrollbar { min-width: 8px; }
+scrollbar slider { min-width: 4px; background: @apagado; border-radius: 4px; }
+""" + "".join(f'.w{n} {{ background-image: url("ESTADO/barra/wifi-{n}.svg"); }}\n' for n in (1, 2, 3, "no")))
+Gtk, Gdk = p.Gtk, p.Gdk
+from gi.repository import GLib  # noqa: E402
+
+import programas  # noqa: E402
+import wifi  # noqa: E402
+
+# "abierta" es la ficha desplegada, si la hay: (qué, ssid), con qué = "clave", "olvidar", "usuario", "rara", "fallo" o "actual"
+ver = {"abierta": None, "texto": "", "ojo": False, "corta": False, "todas": False, "baja": 0, "mira": None, "teclas": False, "raton": None, "rollo": None, "firma": None, "orden": [], "avisado": None}
+filas = []  # (ssid, lo que hace un clic, sus piezas, su altura), de arriba abajo: por ellas van las flechas
+
+
+def lanzar(*orden):
+    subprocess.run(["setsid", "-f", "uwsm", "app", "--", *orden], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    Gtk.main_quit()
+
+
+def avanzadas():
+    lanzar("foot", "--app-id=dogos-red", "--title=Redes", "nmtui")
+
+
+def abrir(que, ssid=b""):
+    """Despliega una ficha, o la recoge si ya lo estaba."""
+    ver.update(abierta=None if ver["abierta"] == (que, ssid) else (que, ssid), texto="", ojo=False, corta=False)
+    w.fallo = None
+    pintar(True)
+
+
+def recoger():
+    if not ver["abierta"]:
+        return False
+    ver.update(abierta=None, texto="", corta=False)
+    w.fallo = None
+    pintar(True)
+    return True
+
+
+def pulsar(red):
+    """Un clic en una red: conecta si se puede, y si falta algo, lo pide en su sitio."""
+    if red.perfil or red.tipo == "abierta":
+        conectar(red)
+    else:
+        abrir(red.tipo, red.ssid)
+
+
+def conectar(red, clave=None):
+    if clave == "":
+        return None
+    if clave and len(clave) < 8 and not red.solo_wpa3:  # el sistema de estas redes no admite menos
+        ver["corta"] = True
+        return pintar(True)
+    ver.update(abierta=None, corta=False)
+    return w.conectar(red, clave)
+
+
+# ---- Las piezas
+
+def ondas(hoja, x, y, nivel):
+    return hoja.caja(x, y, 24, 24, f"ondas w{nivel}")
+
+
+def cabeza(hoja):
+    hoja.texto(0, 20, "Wifi", "titulo", 200)
+    if not w.aparato:
+        return
+    si = w.encendido
+    b = Gtk.Button(relief=Gtk.ReliefStyle.NONE, can_focus=False)
+    b.add(Gtk.Box(width_request=20, height_request=20, margin=4, halign=Gtk.Align.END if si else Gtk.Align.START))
+    b.get_child().get_style_context().add_class("bola")
+    b.connect("clicked", lambda *_: w.encender(not si))
+    b.set_sensitive(not w.bloqueado)
+    hoja.poner(b, 380, 0, 52, 28, "interruptor si" if si else "interruptor")
+
+
+def ficha_actual(hoja, y, nombre, estado, nivel, boton=None, puntos=False):
+    hoja.caja(0, y, 432, 64, "ficha")
+    malo = estado == INTERNET["no"]
+    if malo:
+        hoja.signo(12, y + 20, "aviso")
+    elif nivel == "cable":
+        hoja.caja(12, y + 20, 24, 24, "ondas cable")
+    else:
+        onda = ondas(hoja, 12, y + 20, nivel)
+        if estado == "Conectando…":
+            ver["onda"] = (onda, nivel)
+    izquierda = 420
+    if puntos:
+        hoja.boton(380, y + 12, 40, lambda: abrir("actual"), signo="puntos", clases="solo", ancho=40)
+        izquierda = 372
+    if boton:
+        izquierda, _ = hoja.boton(izquierda, y + 12, 40, boton[1], texto=boton[0], clases=boton[2], derecha=True)
+    hoja.texto(56, y + 28, nombre, "titulo", izquierda - 68, medio=True)
+    hoja.texto(56, y + 50, estado, "chico" if malo else "chico apagado", izquierda - 68)
+    return y + 64 + 12
+
+
+def rotulo(hoja, y, texto):
+    hoja.texto(0, y + 16, texto, "chico apagado")
+    return y + 28
+
+
+def fila(hoja, y, red):
+    """Toda la fila es el botón."""
+    zona = hoja.zona(0, y, 432, 40, lambda: pulsar(red))
+    zona.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
+    for suceso in ("enter-notify-event", "motion-notify-event"):
+        zona.connect(suceso, lambda _, e: senalar(red.ssid, e))
+    zona.connect("leave-notify-event", lambda *_: ver["teclas"] or marcar(None))
+    piezas = [zona]
+    ondas(hoja, 12, y + 8, red.nivel)
+    fin = 372
+    if red.perfil:
+        hoja.boton(380, y, 40, lambda: abrir("olvidar", red.ssid), signo="puntos", clases="solo llano", ancho=40)
+    elif red.tipo == "clave":
+        hoja.signo(396, y + 8, "candado")
+    else:
+        dice = {"abierta": "Abierta", "usuario": "Pide usuario", "rara": "Poco segura"}[red.tipo]
+        piezas.append(hoja.texto(280, y + 26, dice, "chico apagado", 132, lado=1))
+        fin = 280
+    hoja.texto(56, y + 26, red.nombre, "", fin - 56, medio=True)
+    filas.append((red.ssid, lambda: pulsar(red), piezas, y))
+    if ver["mira"] == red.ssid:
+        marcar(red.ssid)
+    return y + 40
+
+
+def marcar(ssid):
+    """La fila iluminada, una sola: la que señala el ratón o la de las flechas, lo último que se haya usado."""
+    ver["mira"] = ssid
+    for otra, _, (zona, *textos), _ in filas:
+        for pieza, clase in [(zona, "mira")] + [(t, "vivo") for t in textos]:
+            estilo = pieza.get_style_context()
+            (estilo.add_class if otra == ssid else estilo.remove_class)(clase)
+
+
+def senalar(ssid, e):
+    if ver["teclas"] and (e.x_root, e.y_root) == ver["raton"]:
+        return  # el ratón está quieto: es la lista la que se ha movido debajo
+    ver.update(teclas=False, raton=(e.x_root, e.y_root))
+    if ver["mira"] != ssid:
+        marcar(ssid)
+
+
+def pregunta(hoja, y, red, frase, botones):
+    """Una red desplegada con una frase y sus botones. El último va a la derecha del todo."""
+    ficha = hoja.caja(0, y, 432, -1, "ficha")
+    ondas(hoja, 12, y + 8, red.nivel)
+    hoja.texto(56, y + 26, red.nombre, "titulo", 364, medio=True)
+    texto = hoja.texto(56, y + 54, frase, "chico", 364, lineas=4)
+    b = y + 44 + -(-hoja.alto_de(texto, 364) // 4) * 4 + 12  # en múltiplos de 4: si no, los bordes caen a medio píxel
+    x = 420
+    for dice, hace, clase in reversed(botones):
+        x = hoja.boton(x, b, 40, hace, texto=dice, clases=clase, derecha=True)[0] - 8
+    ficha.set_size_request(432, b + 52 - y)
+    return b + 52
+
+
+def vuelta(fallo):
+    """Qué ha sido de la red de antes."""
+    if not fallo["antes"]:
+        return ""
+    red, como = w.actual()
+    antes = fallo["antes"].get_id()
+    return f"Has vuelto a {antes}." if red and como == "conectada" and red.perfil == fallo["antes"] else f"Volviendo a {antes}…"
+
+
+def ficha_clave(hoja, y, red):
+    fallo = w.fallo
+    mal = ("Es demasiado corta", "Mínimo, 8 letras o números.") if ver["corta"] else None
+    if fallo and not mal:
+        sin_nada = fallo["motivo"] == "clave" and not fallo["clave"]  # era una guardada
+        mal = ("La contraseña guardada ya no vale", "Escribe la nueva.") if sin_nada else (FALLOS.get(fallo["motivo"], "No se pudo conectar"), vuelta(fallo) or "Prueba otra vez.")
+    ficha = hoja.caja(0, y, 432, -1, "ficha")
+    ondas(hoja, 12, y + 8, red.nivel)
+    hoja.texto(56, y + 26, red.nombre, "titulo", 364, medio=True)
+    dentro = y + 44
+    if mal:
+        hoja.signo(12, dentro + 8, "aviso")
+        hoja.texto(56, dentro + 10, mal[0], "titulo", 364)
+        hoja.texto(56, dentro + 32, mal[1], "chico", 364)
+        dentro += 48
+    campo = Gtk.Entry(text=ver["texto"], visibility=ver["ojo"], has_frame=False, input_purpose=Gtk.InputPurpose.PASSWORD, max_length=128)
+    campo.set_input_hints(Gtk.InputHints.NO_SPELLCHECK | Gtk.InputHints.NO_EMOJI)
+    hoja.poner(campo, 12, dentro, 408, 44, "clave mal" if mal else "clave")
+    # Lo que pide, hasta la primera letra. GTK 3 tiene uno propio, pero lo esconde al poner el cursor, que aquí es siempre
+    pide = hoja.texto(32, dentro + 28, "" if ver["texto"] else "Contraseña", "apagado", 200)
+    campo.connect("changed", lambda c: (ver.update(texto=c.get_text()), pide.set_text("" if c.get_text() else "Contraseña")))
+    campo.connect("activate", lambda c: conectar(red, c.get_text()))
+    ver["campo"] = campo
+
+    def mirar():
+        ver["ojo"] = not ver["ojo"]
+        pintar(True)
+    hoja.boton(376, dentro + 8, 28, mirar, signo="ojo-no" if ver["ojo"] else "ojo", clases="solo llano", ancho=36)
+    dentro += 56
+    x = hoja.boton(420, dentro, 40, lambda: conectar(red, ver["texto"]), texto="Conectar", clases="si", derecha=True)[0]
+    x = hoja.boton(x - 8, dentro, 40, recoger, texto="Cancelar", derecha=True)[0]
+    ver["idioma"] = hoja.texto(12, dentro + 26, f"Teclado {programas.idioma()}", "chico apagado", x - 24)
+    ficha.set_size_request(432, dentro + 52 - y)
+    return dentro + 52
+
+
+def una_red(hoja, y, red):
+    que, ssid = ver["abierta"] or (None, None)
+    if ssid != red.ssid or que == "actual":
+        return fila(hoja, y, red)
+    if que == "clave":
+        return ficha_clave(hoja, y, red) + 4
+    if que == "olvidar":
+        return pregunta(hoja, y, red, "Si la olvidas, tendrás que volver a escribir su contraseña." if red.tipo != "abierta" else "Si la olvidas, no se conectará sola cuando la tengas cerca.",
+                        [("Conservar", recoger, ""), ("Olvidar", lambda: (recoger(), w.olvidar(red.perfil)), "")]) + 4
+    if que == "fallo":
+        frase = " ".join(filter(None, (FALLOS.get(w.fallo["motivo"], "No se pudo conectar") + ".", vuelta(w.fallo)))) if w.fallo else ""
+        return pregunta(hoja, y, red, frase, [("Dejarlo", recoger, ""), ("Probar otra vez", lambda: conectar(red), "si")]) + 4
+    editor = lambda: lanzar("nm-connection-editor", "--create", "--type=802-11-wireless")  # noqa: E731
+    frase = {"usuario": "Pide usuario y contraseña, como las de empresa o universidad. Se prepara una vez, en otra ventana. Allí, escribe el nombre de la red tal como sale aquí.",
+             "rara": "Usa un sistema de seguridad antiguo, fácil de romper. Se prepara en otra ventana. Allí, escribe el nombre de la red tal como sale aquí."}[que]
+    return pregunta(hoja, y, red, frase, [("Cancelar", recoger, ""), ("Preparar", editor, "si")]) + 4
+
+
+def centro(hoja, y, titulo, sub, boton=None, apagado=False):
+    hoja.caja(192, y, 48, 48, f"ondas grande w{'no' if apagado else 1}")
+    y += 80
+    hoja.texto(0, y, titulo, "titulo", lado=0.5)
+    if sub:
+        y += 24
+        hoja.texto(0, y, sub, "chico apagado", lado=0.5)
+    if boton:
+        b = hoja.boton(0, y + 16, 40, boton[1], texto=boton[0], clases=boton[2])
+        ancho = b[1] - b[0]
+        hoja.fijo.move(hoja.fijo.get_children()[-1], (432 - ancho) // 8 * 4, y + 16)
+        y += 56
+    return y + 4
+
+
+# ---- El panel entero
+
+def listas():
+    """(guardadas, otras) a la vista, sin la actual, y en el orden en que aparecieron: ninguna se mueve bajo el ratón."""
+    red, _ = w.actual()
+    fuera = w.intento["red"].ssid if w.intento else red.ssid if red else None
+    todas = w.redes()
+    ver["orden"] += [r.ssid for r in todas if r.ssid not in ver["orden"]]
+    todas = sorted((r for r in todas if r.ssid != fuera), key=lambda r: ver["orden"].index(r.ssid))
+    return [r for r in todas if r.perfil], [r for r in todas if not r.perfil]
+
+
+def dibujar(guardadas, otras):
+    hoja = Plano(p)
+    filas.clear()
+    ver["onda"] = ver["campo"] = ver["idioma"] = ver["rollo"] = None
+    cabeza(hoja)
+    y = 40
+    if cable := w.cable():
+        y = ficha_actual(hoja, y, "Cable", INTERNET[w.internet(cable)], "cable")
+    if not w.aparato:
+        hoja.texto(0, y + 24, "No se encuentra el wifi del equipo", "apagado")
+        y += 44
+    elif not w.encendido:
+        if w.bloqueado:
+            y = centro(hoja, y + 4, "El wifi está apagado", "Enciéndelo con la tecla del portátil", apagado=True)
+        else:
+            y = centro(hoja, y + 4, "El wifi está apagado", None, ("Encender", lambda: w.encender(True), "si"), apagado=True)
+    else:
+        red, como = w.actual()
+        if w.intento:
+            y = ficha_actual(hoja, y, w.intento["red"].nombre, "Conectando…", w.intento["red"].nivel, ("Cancelar", w.cancelar, ""))
+        elif red and como == "conectando":
+            y = ficha_actual(hoja, y, red.nombre, "Conectando…", red.nivel, ("Cancelar", w.desconectar, ""))
+        elif red and ver["abierta"] == ("actual", b""):
+            olvidada = "tampoco se conectará sola otro día" if red.tipo == "abierta" else "tendrás que escribir otra vez su contraseña"
+            y = pregunta(hoja, y, red, f"Si te desconectas, no vuelve sola hasta que la elijas. Si la olvidas, {olvidada}.",
+                         [("Cerrar", recoger, ""), ("Olvidar", lambda: (recoger(), w.olvidar(red.perfil)), ""), ("Desconectar", lambda: (recoger(), w.desconectar()), "")]) + 12
+        elif red:
+            internet = w.internet()
+            y = ficha_actual(hoja, y, red.nombre, INTERNET[internet], red.nivel, ("Abrirla", lambda: lanzar("xdg-open", w.pagina()), "si") if internet == "pagina" else None, True)
+        if guardadas:
+            y = rotulo(hoja, y, "Guardadas")
+            for r in guardadas:
+                y = una_red(hoja, y, r)
+            y += 8
+        if otras:
+            y = rotulo(hoja, y, "Otras redes" if guardadas or red else "Redes")
+            y = las_otras(hoja, y, otras)
+        elif not guardadas and not red and not w.intento:
+            y = centro(hoja, y + 4, "No se ve ninguna red", f"Se vuelve a buscar sola cada {CADA} segundos", ("Buscar ahora", w.buscar, ""))
+    y += 12
+    if len(otras) > VISIBLES:
+        def mas():
+            ver.update(todas=not ver["todas"], baja=0)
+            pintar(True)
+        hoja.boton(0, y, 36, mas, texto="Ver menos" if ver["todas"] else f"Ver {len(otras) - VISIBLES} más")
+    hoja.boton(432, y, 36, avanzadas, texto="Opciones avanzadas", derecha=True)
+    return hoja, y + 36
+
+
+def las_otras(hoja, y, otras):
+    """Las mejores a la vista. Con "Ver más" salen todas, en una lista que baja."""
+    primeras = {r.ssid for r in otras[:VISIBLES]} | {(ver["abierta"] or (0, 0))[1]}
+    if not ver["todas"]:
+        for r in otras:
+            if r.ssid in primeras:
+                y = una_red(hoja, y, r)
+        return y
+    larga, fin, ficha = Plano(p), 0, None
+    for r in otras:
+        antes, fin = fin, una_red(larga, fin, r)
+        if (ver["abierta"] or (0, 0))[1] == r.ssid:
+            ficha = antes, fin
+    larga.fijo.set_size_request(420, fin)
+    libre = p.ventana.get_screen().get_display().get_monitor_at_window(p.ventana.get_window() or p.ventana.get_screen().get_root_window()).get_geometry().height - 32 - 8 - 32 - y - 60
+    alto = fin if fin <= libre else max(140, (libre - 20) // 40 * 40 + 20)  # si no cabe, asoma media fila: se ve que sigue
+    rollo = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+    rollo.add(larga.fijo)
+    hoja.poner(rollo, 0, y, 432, alto)
+    marca = rollo.get_vadjustment()
+    ver["rollo"] = marca, alto, {r.ssid for r in otras}
+    if ficha:  # la desplegada se ve entera, aunque fuera la última de la lista
+        ver["baja"] = min(max(ver["baja"], ficha[1] - alto), ficha[0])
+    GLib.idle_add(lambda: marca.set_value(ver["baja"]))
+    GLib.timeout_add(50, lambda: marca.connect("value-changed", lambda m: ver.update(baja=m.get_value())) and False)
+    return y + alto
+
+
+def pintar(obligado=False):
+    if w.fallo and w.fallo is not ver["avisado"]:  # un intento acaba de fallar: se abre su ficha, con lo que se escribió
+        ver["avisado"] = f = w.fallo
+        red = next((r for r in w.redes() if r.ssid == f["red"].ssid), f["red"])
+        con_clave = red.tipo == "clave" and (f["clave"] or f["motivo"] == "clave")
+        ver.update(abierta=("clave" if con_clave else "fallo", red.ssid), texto=f["clave"] or "", ojo=bool(f["clave"]), corta=False)
+    red, como = w.actual()
+    guardadas, otras = listas()
+    # Al escribir, que cambie la señal de otra red no puede volver a dibujar el campo: se perdería una letra
+    firma = (w.encendido, w.bloqueado, bool(w.cable()), red and (red.nombre, red.nivel), como, w.internet() if w.aparato else "", w.intento and w.intento["red"].ssid, id(w.fallo),
+             None if ver["abierta"] else [(r.ssid, r.nivel, r.tipo, bool(r.perfil)) for r in guardadas + otras])
+    if firma == ver["firma"] and not obligado:
+        return True
+    ver["firma"] = firma
+    sitio = ver.get("campo") and ver["campo"].get_position()
+    hoja, alto = dibujar(guardadas, otras)
+    hoja.fijo.set_size_request(432, alto)
+    marco = Gtk.Box(name="panel")
+    marco.add(hoja.fijo)
+    p.cambiar(marco)
+    if ver["campo"]:
+        ver["campo"].grab_focus_without_selecting()
+        ver["campo"].set_position(-1 if sitio is None else sitio)
+    return True
+
+
+def moverse(_, tecla):
+    if ver["campo"]:
+        return False
+    paso = {Gdk.KEY_Up: -1, Gdk.KEY_Down: 1}.get(tecla.keyval)
+    nombres = [f[0] for f in filas]
+    if paso and nombres:
+        i = nombres.index(ver["mira"]) + paso if ver["mira"] in nombres else 0 if paso > 0 else len(nombres) - 1
+        i = max(0, min(i, len(nombres) - 1))
+        ver["teclas"] = True
+        marcar(nombres[i])
+        if ver["rollo"] and nombres[i] in ver["rollo"][2]:  # la lista baja con ella
+            marca, alto, _ = ver["rollo"]
+            marca.set_value(min(max(marca.get_value(), filas[i][3] + 40 - alto), filas[i][3]))
+        return True
+    elif tecla.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and ver["mira"] in nombres:
+        filas[nombres.index(ver["mira"])][1]()
+        return True  # si siguiera, este mismo Enter llegaría al campo recién abierto
+    return False
+
+
+def latir():
+    """Mientras conecta, las ondas se llenan una a una. Y el idioma del teclado, por si se cambia a mitad."""
+    if ver["onda"]:
+        onda, nivel = ver["onda"]
+        onda.get_style_context().remove_class(f"w{nivel}")
+        ver["onda"] = onda, nivel % 3 + 1
+        onda.get_style_context().add_class(f"w{nivel % 3 + 1}")
+    if ver["idioma"]:
+        ver["idioma"].set_text(f"Teclado {programas.idioma()}")
+    return True
+
+
+w = wifi.Wifi(lambda: pintar())
+w.buscar()
+pintar(True)
+GLib.timeout_add(450, latir)
+GLib.timeout_add_seconds(CADA, lambda: w.buscar() or True)
+p.antes_de_cerrar = recoger
+p.ventana.connect("key-press-event", moverse)
+p.abrir()
+
+if w.intento:  # se cerró el panel a medio conectar: se acaba igual, y se avisa
+    p.ventana.destroy()
+    unico.turno.close()
+    nombre, w.cambio = w.intento["red"].nombre, lambda: w.intento or Gtk.main_quit()
+    Gtk.main()
+    GLib.timeout_add(1500, Gtk.main_quit)  # que dé tiempo a guardar la red, o a volver a la de antes
+    Gtk.main()
+    f = w.fallo
+    subprocess.run(["notify-send", "--app-name=Wifi", f"--icon={ESTADO}/barra/wifi-{'no' if f else 3}.svg",
+                    f"No se pudo conectar a {nombre}" if f else f"Conectado a {nombre}",
+                    html.escape(" ".join(filter(None, (FALLOS.get(f["motivo"], "") and FALLOS[f["motivo"]] + ".", vuelta(f)))) if f else INTERNET[w.internet()].removeprefix("Conectado, ").capitalize())], check=False)
