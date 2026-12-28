@@ -431,7 +431,7 @@ const campana = (viva) => mapa(CAMPANA, viva ? { l: "#fff0a8", m: "#ffd25e", s: 
 for (const [estado, b] of [["", campana(false)], ["-avisos", campana(true)], ["-callada", aspa(campana(false), 6, 6, 4)]]) icono("../piezas/campana/clasica/campana" + estado, b);
 
 // Música, micrófono y pantalla compartida
-icono("../piezas/musica/nota/musica", `
+const NOTA = `
 ...............
 .....llllllll..
 .....mmmmmmmm..
@@ -446,7 +446,9 @@ icono("../piezas/musica/nota/musica", `
 .lmmmm...mmmms.
 .mmmms...mmss..
 .mmss..........
-...............`, { l: "#ffc2e2", m: "#e483bd", s: "#a8508c" });
+...............`;
+icono("../piezas/musica/nota/musica", NOTA, { l: "#ffc2e2", m: "#e483bd", s: "#a8508c" });
+icono("../piezas/musica/nota/musica-pausa", NOTA, { l: mez(SUP, APA, 0.9), m: mez(SUP, APA, 0.65), s: mez(SUP, APA, 0.35) });   // todo en pausa
 const MICRO = `
 .....kkkkk.....
 ....klrrrsk....
@@ -541,3 +543,38 @@ const horizonte = (t, rayo, triangulo) => [
   gotas(t[1], triangulo.flatMap((ancho, i) => tramo(11 + i, 7 - (ancho >> 1), 7 + (ancho >> 1))))];
 cielo("amanecer", ...horizonte(SOLT, SOLT[2], [1, 3, 5, 7]));
 cielo("atardecer", ...horizonte(PONIENTE, PONIENTE[1], [7, 5, 3, 1]));
+
+// ---- Signos de los paneles (música, wifi y ventanas), lisos y en tres tintas: sobre un botón normal, sobre uno encendido
+// ("-si", oscuro) y suaves ("-suave"). Van en un hueco de 24x24, así que sirven de fondo de un botón de GTK
+const SIGNOS = {
+  pausa: "###..###\n".repeat(10),
+  reproducir: "#........\n###......\n#####....\n#######..\n#########\n#########\n#######..\n#####....\n###......\n#........",
+  siguiente: "#......##\n##.....##\n###....##\n####...##\n#####..##\n#####..##\n####...##\n###....##\n##.....##\n#......##",
+  candado: "..####..\n.##..##.\n.#....#.\n.#....#.\n########\n########\n###..###\n###..###\n########\n########",
+  puntos: "##..##..##\n##..##..##",
+  lupa: "...####......\n.##....##....\n.#......#....\n#........#...\n#........#...\n#........#...\n#........#...\n.#......#....\n.##....##....\n...####.##...\n.........##..\n..........##.\n...........##",
+  ojo: "....#######....\n..###.....###..\n.##...###...##.\n##...#####...##\n##...#####...##\n##...#####...##\n.##...###...##.\n..###.....###..\n....#######....",
+  "ojo-no": "............##.\n...........##..\n....####..##...\n..###....##....\n.##.....##..##.\n##.....##....##\n##....##..#..##\n##...##..##..##\n.#..##..##..##.\n...##.....###..\n..##..#####....\n.##............\n##.............",
+};
+SIGNOS.anterior = SIGNOS.siguiente.split("\n").map((l) => [...l].reverse().join("")).join("\n");
+for (const [n, filas] of Object.entries(SIGNOS)) {
+  const adorno = n === "candado" || n === "lupa";               // los demás son botones: "-si" es encendido o bajo el ratón
+  icono(`signo-${n}`, filas, { "#": adorno ? APA : TEX });
+  if (!adorno) icono(`signo-${n}-si`, filas, { "#": FONDO });
+  if (n === "puntos") icono("signo-puntos-suave", filas, { "#": APA });   // en las filas, sin recuadro
+}
+icono("signo-aviso", `
+.....##.....
+....####....
+....#..#....
+...##..##...
+...##..##...
+..###..###..
+..########..
+.####..####.
+.####..####.
+############
+############`, { "#": ALE });
+// Los de las teclas de música, al doble y en el color del foco, para el aviso que dice a quién han obedecido
+for (const n of ["anterior", "pausa", "reproducir", "siguiente"]) guardar(`../avisos/${n}`, doble(mapa(SIGNOS[n], { "#": ACE })), 48, 48);
+guardar("../avisos/musica-pausa", doble(mapa(NOTA, { l: mez(SUP, APA, 0.9), m: mez(SUP, APA, 0.65), s: mez(SUP, APA, 0.35) })), 48, 48);   // no suena nada

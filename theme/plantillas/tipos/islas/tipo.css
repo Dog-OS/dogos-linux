@@ -5,7 +5,7 @@ window#waybar { background: transparent; }
 #custom-menu { margin: 0 12px; }
 #workspaces { margin: 0 8px; }
 #workspaces.apps { margin: 0 8px 0 0; }
-#mpris, #privacy, #tray { margin: 0 12px; }
+#custom-musica, #privacy, #tray { margin: 0 12px; }
 #custom-avisos { margin: 0 16px 0 12px; }
 #custom-avisos.numero { margin-right: 8px; }
 #clock { margin-right: 8px; }

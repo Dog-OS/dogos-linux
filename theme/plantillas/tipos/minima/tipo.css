@@ -1,5 +1,5 @@
 /* Barra "minima". 24 de alto: los iconos ocupan toda la altura */
-#network, #mpris, #custom-avisos { background-position: 0 0; }
+#network, #custom-musica, #custom-avisos { background-position: 0 0; }
 #custom-menu { background-image: url("huella-mini.svg"); background-size: 16px 16px; background-position: 0 4px; min-width: 16px; margin: 0 12px; }
 #workspaces button, #workspaces button.empty, #workspaces button.urgent { background-image: none; min-width: 24px; min-height: 24px; margin: 0; color: @texto; }
 #workspaces button.empty { color: @apagado; }
@@ -13,8 +13,8 @@
 #clock.fecha { margin-right: 12px; }
 #custom-avisos { margin-right: 16px; }
 #custom-avisos.numero { margin-right: 8px; }
-#mpris { padding-left: 32px; }
-#mpris, #privacy, #tray, #network { margin-right: 16px; }
+#custom-musica, #custom-musica.numero { padding-left: 32px; }
+#custom-musica, #privacy, #tray, #network { margin-right: 16px; }
 #custom-teclado { margin-right: 12px; }
 /* Solo el texto, con cualquier icono: "window#waybar" gana a las clases por nivel y a bateria.css */
 window#waybar #battery { background-image: none; padding: 0; min-width: 44px; margin-right: 4px; color: @texto; font-family: "@letra@"; font-size: @tamano@px; font-weight: 500; font-feature-settings: "tnum"; }

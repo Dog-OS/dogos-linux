@@ -20,6 +20,7 @@ hl.bind(mod .. " + D", hl.dsp.exec_cmd("fuzzel --launch-prefix='uwsm app --'"))
 hl.bind(mod .. " + Tab",   hl.dsp.exec_cmd("$HOME/.local/bin/dogos-windows"))  -- ventanas
 hl.bind(mod .. " + space", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-teclado"))  -- idioma del teclado
 hl.bind(mod .. " + A", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-ajustes"))      -- ajustes de DogOS
+hl.bind(mod .. " + M", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-musica panel"))              -- qué suena
 hl.bind(mod .. " + N",         hl.dsp.exec_cmd("$HOME/.local/bin/dogos-avisos panel"))     -- notificaciones
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-avisos silencio"))  -- no molestar
 
@@ -130,7 +131,8 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("~/.local/bin/dogos-nivel brill
 local bloqueada = { locked = true }
 hl.bind("XF86AudioMute",    hl.dsp.exec_cmd("~/.local/bin/dogos-nivel volumen silencio"), bloqueada)
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("~/.local/bin/dogos-nivel micro"),            bloqueada)
-hl.bind("XF86AudioNext",    hl.dsp.exec_cmd("playerctl next"),       bloqueada)
-hl.bind("XF86AudioPrev",    hl.dsp.exec_cmd("playerctl previous"),   bloqueada)
-hl.bind("XF86AudioPlay",    hl.dsp.exec_cmd("playerctl play-pause"), bloqueada)
-hl.bind("XF86AudioPause",   hl.dsp.exec_cmd("playerctl play-pause"), bloqueada)
+-- dogos-musica: la pausa para todo lo que suena y, otra vez, lo devuelve
+hl.bind("XF86AudioNext",    hl.dsp.exec_cmd("~/.local/bin/dogos-musica siguiente"), bloqueada)
+hl.bind("XF86AudioPrev",    hl.dsp.exec_cmd("~/.local/bin/dogos-musica anterior"),  bloqueada)
+hl.bind("XF86AudioPlay",    hl.dsp.exec_cmd("~/.local/bin/dogos-musica pausa"),     bloqueada)
+hl.bind("XF86AudioPause",   hl.dsp.exec_cmd("~/.local/bin/dogos-musica pausa"),     bloqueada)

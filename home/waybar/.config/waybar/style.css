@@ -17,7 +17,7 @@ tooltip * { text-shadow: none; }
 tooltip label { color: @texto; padding: 8px 12px; font-size: 1.125em; }
 
 /* Los dibujos van de fondo, arriba a la izquierda de su hueco */
-#custom-menu, #network, #pulseaudio, #battery, #custom-clima, #custom-avisos, #mpris, #workspaces button {
+#custom-menu, #network, #pulseaudio, #battery, #custom-clima, #custom-avisos, #custom-musica, #workspaces button {
   background-repeat: no-repeat;
   background-position: 0 0;
 }
@@ -109,7 +109,9 @@ tooltip label { color: @texto; padding: 8px 12px; font-size: 1.125em; }
 #custom-avisos.avisos { background-image: url("../../.local/state/dogos/barra/campana-avisos.svg"); }
 #custom-avisos.callada { background-image: url("../../.local/state/dogos/barra/campana-callada.svg"); }
 #custom-avisos.numero { padding-left: 28px; min-width: 20px; }
-#mpris { background-image: url("../../.local/state/dogos/barra/musica.svg"); background-size: 24px 24px; background-position: 0 4px; padding-left: 24px; min-width: 0; color: @apagado; }
+#custom-musica { min-width: 24px; background-image: url("../../.local/state/dogos/barra/musica.svg"); background-size: 24px 24px; background-position: 0 4px; }
+#custom-musica.pausa { background-image: url("../../.local/state/dogos/barra/musica-pausa.svg"); color: @apagado; }
+#custom-musica.numero { padding-left: 28px; min-width: 12px; }
 #window { color: @apagado; }
 
 @import url("../../.local/state/dogos/barra/sonido.css");

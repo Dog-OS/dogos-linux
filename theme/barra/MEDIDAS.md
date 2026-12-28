@@ -15,6 +15,8 @@ Por eso se dibuja en celdas, y el tamaño se cuenta así:
 | Caseta con perro | **25x20** | 50x40 | 40x32 |
 | Aviso grande de volumen y brillo | **80x25** | 160x50 | 128x40 |
 | Aviso grande del micrófono | **30x30** | 60x60 | 48x48 |
+| Signos de los paneles (pausa, candado, ojo...) | **15x15** | 30x30 | 24x24 |
+| Los de música en el aviso | **15x15**, al doble | 60x60 | 48x48 |
 
 ## Si tienes una imagen más grande
 Redúcela a las celdas de la tabla **antes** de usarla, sin suavizado («vecino más próximo»). Con ffmpeg, para el wifi:
@@ -33,7 +35,8 @@ este tamaño hay que dibujar pensando en 20x15.
 | Campana | `campana`, `campana-avisos`, `campana-callada` | sin avisos, con avisos, no molestar |
 | Clima | `cielo-` y `sol`, `luna`, `sol-nube`, `luna-nube`, `nube`, `niebla`, `lluvia`, `nieve`, `tormenta`, `amanecer`, `atardecer` | el tiempo que hace, y los dos soles del panel |
 | Clima en movimiento | `vivo-` y los nueve cielos (sin los dos soles) | el icono grande del panel: los fotogramas en fila, de 15x15 cada uno, 6, 12 o 16. El primero, igual que el `cielo-` fijo. Un juego de iconos sin ellos se queda quieto |
-| Menú, música, cable | `huella`, `musica`, `cable` | siempre el mismo |
+| Menú, cable | `huella`, `cable` | siempre el mismo |
+| Música | `musica`, `musica-pausa` | suena algo, todo en pausa |
 
 ## Consejos
 - Fondo transparente. La barra siempre es oscura: el dibujo tiene que leerse sobre los ocho fondos de `theme/temas/`.

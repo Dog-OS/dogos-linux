@@ -80,11 +80,13 @@
   },
 
   // Avisos: solo aparecen cuando hacen falta
-  "mpris": {   // "format" lo pone cada tipo de barra: solo la nota o también el título
-    "format-paused": "",
-    "format-stopped": "",
-    "title-len": 14,
-    "tooltip-format": "{title}\n{artist} · {player}"   // clic: pausa
+  "custom/musica": {   // "format" lo pone cada tipo de barra: la nota con cuántas cosas suenan ({text}) o el título ({alt})
+    "exec": "$HOME/.local/bin/dogos-musica barra",   // sigue en marcha y cuenta cada cambio: por eso no lleva intervalo
+    "return-type": "json",
+    "restart-interval": 5,
+    "align": 0,
+    "on-click": "setsid -f $HOME/.local/bin/dogos-musica panel",
+    "on-click-right": "setsid -f $HOME/.local/bin/dogos-musica pausa"
   },
   "privacy": {
     "icon-size": 24,

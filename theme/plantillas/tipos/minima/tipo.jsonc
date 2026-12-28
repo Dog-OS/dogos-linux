@@ -1,10 +1,10 @@
 // Barra "minima": fina y casi solo texto. La red aparece solo si falla
 {
   "height": 24,
-  "mpris": { "format": "{title}" },
+  "custom/musica": { "format": "{alt}" },
   "battery": { "format": "{capacity}%", "align": 0 },
   "network": { "format-wifi": "", "format-ethernet": "" },
   "modules-left":   ["custom/menu", "hyprland/window"],
   "modules-center": ["hyprland/workspaces"],
-  "modules-right":  ["mpris", "privacy", "tray", "network", "custom/avisos", "clock", "clock#fecha", "custom/teclado", "battery"]
+  "modules-right":  ["custom/musica", "privacy", "tray", "network", "custom/avisos", "clock", "clock#fecha", "custom/teclado", "battery"]
 }

@@ -4,6 +4,7 @@ Sale encima de todo, se cierra con Esc o con un clic fuera (el icono de la barra
 de la estación. Cada programa pone solo su contenido y su CSS.
 """
 import fcntl
+import math
 import os
 import re
 import signal
@@ -37,7 +38,7 @@ class Panel:
         gi.require_version("Gtk", "3.0")
         gi.require_version("GtkLayerShell", "0.1")
         from gi.repository import Gdk, Gtk, GtkLayerShell, Pango
-        self.Gtk, self.Pango = Gtk, Pango
+        self.Gdk, self.Gtk, self.Pango = Gdk, Gtk, Pango
 
         # Tema neutro: el de los programas (dogos-tema) cambiaría la letra y los márgenes
         Gtk.Settings.get_default().props.gtk_theme_name = "Adwaita"
@@ -58,7 +59,8 @@ class Panel:
         GtkLayerShell.set_exclusive_zone(self.ventana, -1)
         barra = re.search(r'"height":\s*(\d+)', (ESTADO / "barra/tipo.jsonc").read_text())
         self.ventana.connect("button-press-event", Gtk.main_quit)
-        self.ventana.connect("key-press-event", lambda _, tecla: tecla.keyval == Gdk.KEY_Escape and Gtk.main_quit())
+        self.ventana.connect("key-press-event", lambda _, tecla: tecla.keyval == Gdk.KEY_Escape and (self.antes_de_cerrar() or Gtk.main_quit()))
+        self.antes_de_cerrar = lambda: False  # si devuelve algo cierto, Esc no cierra el panel
         self.caja = Gtk.EventBox(halign=Gtk.Align.END, valign=Gtk.Align.START, margin=8, margin_top=(int(barra[1]) if barra else 32) + 8)
         self.caja.connect("button-press-event", lambda *_: True)  # dentro del panel, el clic no cierra
         self.ventana.add(self.caja)
@@ -80,6 +82,122 @@ class Panel:
         self.ventana.show_all()
         self.Gtk.main()
 
+
+class Plano:
+    """Una hoja donde cada pieza va en su sitio exacto. En múltiplos de 4 los dibujos de píxeles salen nítidos.
+
+    La "y" de los textos es la de su renglón, como en los dibujos. "clases" son las de COMUN y las de cada programa.
+    """
+
+    def __init__(self, panel, ancho=432):
+        self.panel, self.Gtk, self.ancho, self.alto = panel, panel.Gtk, ancho, 0
+        self.fijo = panel.Gtk.Fixed()
+
+    def poner(self, pieza, x, y, ancho=-1, alto=-1, clases=""):
+        for clase in clases.split():
+            pieza.get_style_context().add_class(clase)
+        pieza.set_size_request(ancho, alto)
+        self.fijo.put(pieza, x, y)
+        return pieza
+
+    def caja(self, x, y, ancho, alto, clases):
+        return self.poner(self.Gtk.Box(), x, y, ancho, alto, clases)
+
+    def texto(self, x, y, contenido, clases="", ancho=None, lineas=1, lado=0, medio=False):
+        """Si no cabe en "ancho", acaba en puntos suspensivos; con "medio", se quita del centro y se conserva el final."""
+        corte = self.panel.Pango.EllipsizeMode.MIDDLE if medio else self.panel.Pango.EllipsizeMode.END
+        e = self.Gtk.Label(label=contenido, xalign=lado, ellipsize=corte, max_width_chars=1)
+        if lineas > 1:
+            e.set_properties(wrap=True, wrap_mode=self.panel.Pango.WrapMode.WORD_CHAR, lines=lineas)
+        return self.poner(e, x, y - (17 if "chico" in clases.split() else 19), ancho or self.ancho - x, clases=clases)
+
+    def alto_de(self, texto, ancho):
+        """Cuánto ocupa un texto de varios renglones."""
+        texto.show()  # escondido mediría cero
+        return texto.get_preferred_height_for_width(ancho)[1]
+
+    def zona(self, x, y, ancho, alto, accion, clases="fila"):
+        """Un trozo que se ilumina bajo el ratón y se puede pulsar. Lo que lleva encima se pone después."""
+        z, bajo = self.Gtk.EventBox(), self.Gtk.StateFlags.PRELIGHT
+        z.add_events(self.panel.Gdk.EventMask.ENTER_NOTIFY_MASK | self.panel.Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        z.connect("enter-notify-event", lambda *_: z.set_state_flags(bajo, False))
+        z.connect("leave-notify-event", lambda *_: z.unset_state_flags(bajo))
+        z.connect("button-press-event", lambda _, e: e.button == 1 and (accion(), True)[1])
+        return self.poner(z, x, y, ancho, alto, clases)
+
+    def signo(self, x, y, nombre, clases=""):
+        return self.poner(self.Gtk.Box(), x, y, 24, 24, f"signo {nombre} {clases}")
+
+    def boton(self, x, y, alto, accion, texto=None, signo=None, clases="", ancho=None, derecha=False):
+        """Con "derecha", la "x" es donde acaba. Devuelve dónde empieza y dónde acaba."""
+        b = self.Gtk.Button(relief=self.Gtk.ReliefStyle.NONE, can_focus=False)
+        dentro = self.Gtk.Box(spacing=8, halign=self.Gtk.Align.CENTER, valign=self.Gtk.Align.CENTER)
+        if signo:
+            s = self.Gtk.Box(width_request=24, height_request=24, valign=self.Gtk.Align.CENTER)
+            for clase in ("signo", signo):
+                s.get_style_context().add_class(clase)
+            dentro.add(s)
+        if texto:
+            dentro.add(self.Gtk.Label(label=texto))
+        b.add(dentro)
+        b.connect("clicked", lambda *_: accion())
+        for clase in clases.split():
+            b.get_style_context().add_class(clase)
+        if not ancho:
+            b.show_all()
+            ancho = math.ceil(b.get_preferred_width()[1] / 4) * 4
+        x -= ancho if derecha else 0
+        self.poner(b, x, y, ancho, alto)
+        return x, x + ancho
+
+
+def reducir(origen, destino, ancho, alto):
+    """Deja una imagen al tamaño justo para llenar ancho x alto, en un formato que se lee al momento. Vale en otro hilo."""
+    from gi.repository import GdkPixbuf, GLib
+    carga = GdkPixbuf.PixbufLoader()
+
+    def medida(_, w, h):
+        escala = max(ancho * 2 / w, alto * 2 / h)  # el doble: GTK dibuja al doble y la pantalla lo reduce
+        carga.set_size(max(1, round(w * escala)), max(1, round(h * escala)))
+    carga.connect("size-prepared", medida)
+    try:
+        carga.write(origen)
+        carga.close()
+        carga.get_pixbuf().savev(str(destino), "bmp", [], [])
+    except GLib.Error:
+        return False
+    return True
+
+
+def vestir(panel, pieza, css):
+    """Un estilo solo para esa pieza: su foto, por ejemplo."""
+    estilo = panel.Gtk.CssProvider()
+    estilo.load_from_data(css.encode())
+    pieza.get_style_context().add_provider(estilo, panel.Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+
+
+SIGNOS = ("anterior", "pausa", "reproducir", "siguiente", "puntos", "ojo", "ojo-no")  # los que van en botones
+# Fichas, botones y signos que comparten los paneles nuevos. Un botón "si" está encendido
+COMUN = """
+* { font-weight: 500; font-size: 18px; }
+.titulo { font-weight: 700; }
+.chico { font-size: 16px; }
+.apagado { color: @apagado; }
+.ficha { background: mix(@fondo, @superficie, 0.45); border-radius: 4px; }
+button { background: @superficie; border-radius: 4px; padding: 0 12px; }
+button.solo { padding: 0; }
+button.llano { background: none; }
+button.si { background: @acento; }
+button.si label { color: @fondo; }
+button:hover { background: @apagado; }
+button.si:hover { background: mix(@acento, @texto, 0.35); }
+button:hover label { color: @fondo; }
+.signo { background: no-repeat 0 0 / 24px 24px; }
+""" + "".join(f"""
+.{s} {{ background-image: url("ESTADO/barra/signo-{s}.svg"); }}
+""" for s in (*SIGNOS, "candado", "lupa", "aviso")) + "".join(f"""
+button.si .{s}, button:hover .{s} {{ background-image: url("ESTADO/barra/signo-{s}-si.svg"); }}
+""" for s in SIGNOS)
 
 BASE = """
 * { color: @texto; background: none; border: none; box-shadow: none; text-shadow: none; padding: 0; margin: 0; min-height: 0; min-width: 0; outline: none; }

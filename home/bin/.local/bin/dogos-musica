@@ -1,0 +1,331 @@
+#!/usr/bin/python3 -I
+"""La nota de la barra: qué suena, y parar una cosa, otra o todas.
+
+  dogos-musica panel       abre el panel bajo la nota; otra vez, lo cierra
+  dogos-musica pausa       para todo lo que suena; otra vez, devuelve justo lo que paró
+  dogos-musica siguiente   en lo que esté en grande; si no puede (un vídeo), en lo último que sí
+  dogos-musica anterior
+  dogos-musica barra       el estado para Waybar, y sigue en marcha contando los cambios
+
+Las teclas de música del teclado llaman a las tres del medio, y un aviso dice a quién han obedecido.
+"""
+import html
+import json
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+import musica  # noqa: E402
+
+ESTADO = Path.home() / ".local/state/dogos"
+SALTO = {"siguiente": "Next", "anterior": "Previous"}
+
+
+def avisar(signo, titulo, cuerpo=""):
+    # Con dogos-nivel comparte modales: breve, abajo y sin guardarse en la campana. La categoría le da más ancho
+    subprocess.run(["notify-send", "--app-name=dogos-nivel", "--category=musica", "--hint=string:x-canonical-private-synchronous:dogos-musica",
+                    f"--icon={ESTADO}/avisos/{signo}.svg", titulo, html.escape(cuerpo)], check=False)
+
+
+def en_una_linea(cosa):
+    return " · ".join(filter(None, (cosa.titulo, cosa.artista or cosa.programa)))
+
+
+def cuantas(n):
+    return "1 cosa" if n == 1 else f"{n} cosas"
+
+
+# ---- La barra
+
+def estado_barra():
+    cosas = musica.ahora()
+    suenan = [c for c in cosas if c.estado == "suena"]
+    if not cosas:
+        return {"text": ""}  # sin texto, Waybar quita la nota
+    una = musica.principal(cosas)
+    # Con todo en pausa, el número de las que volverán: así la nota no se mueve y el mismo clic derecho las devuelve
+    cuantas_son = len(suenan) or len(musica.para_seguir(cosas))
+    varias = cuantas_son > 1
+    ayuda = "Clic derecho: " + (("pausar todo" if varias else "pausar") if suenan else "seguir")
+    lista = "\n".join(html.escape(en_una_linea(c)) for c in (suenan or [una])[:6])
+    return {"text": str(cuantas_son) if varias else " ", "alt": html.escape(una.titulo if len(una.titulo) <= 16 else una.titulo[:15].rstrip() + "…") + (f" +{cuantas_son - 1}" if varias else ""),
+            "class": ["suena" if suenan else "pausa"] + (["numero"] if varias else []), "tooltip": f"{lista}\n<span alpha='70%'>{ayuda}</span>"}
+
+
+def barra():
+    from gi.repository import GLib
+    antes, repaso = [None], musica.Repaso()
+
+    def contar():
+        repaso.mirar()
+        ahora = estado_barra()
+        if ahora != antes[0]:
+            antes[0] = ahora
+            print(json.dumps(ahora, ensure_ascii=False), flush=True)
+    oyente = musica.Oyente(contar, pausa=250)  # un pitido corto no llega a contarse
+    contar()
+    GLib.MainLoop().run()
+    del oyente
+
+
+# ---- Las teclas
+
+def pausa():
+    cosas = musica.ahora()
+    hecho = musica.parar_todo(cosas)
+    if hecho:
+        return avisar("pausa", f"Todo en pausa: {cuantas(len(hecho))}" if len(hecho) > 1 else "En pausa", "La misma tecla las devuelve" if len(hecho) > 1 else en_una_linea(hecho[0]))
+    hecho = musica.para_seguir(cosas)
+    for cosa in hecho:
+        musica.seguir(cosa)
+    if hecho:
+        avisar("reproducir", "Sigue sonando", cuantas(len(hecho)) if len(hecho) > 1 else en_una_linea(hecho[0]))
+    else:
+        avisar("musica-pausa", "No suena nada")
+
+
+def saltar(hacia):
+    cosas = musica.ahora()
+    una = musica.principal(cosas)
+    # Los reproductores salen con el último usado primero. Antes uno que suene que uno en pausa
+    puede = [c for c in [una, *sorted(cosas, key=lambda c: c.estado != "suena")] if c and getattr(c, hacia)]
+    if not puede:
+        return avisar(hacia, "No se puede pasar de canción", en_una_linea(una)) if una else avisar("musica-pausa", "No suena nada")
+    cosa = puede[0]
+    musica.jugador(cosa, SALTO[hacia])
+    for _ in range(12):  # el programa tarda un poco en decir cuál es la nueva
+        time.sleep(0.08)
+        nueva = next((c for c in musica.reproductores() if c.id == cosa.id), cosa)
+        if (nueva.titulo, nueva.pista) != (cosa.titulo, cosa.pista):
+            break
+    avisar(hacia, f"{hacia.capitalize()} en {cosa.programa}", en_una_linea(nueva))
+
+
+# ---- El panel
+
+def panel():
+    from panel import COMUN, Panel, Plano, reducir, unico, vestir
+    if not unico("dogos-musica"):
+        return
+    p = Panel("dogos-musica", COMUN + CSS)
+    Gtk, Gdk = p.Gtk, p.Gdk
+    from gi.repository import GLib
+    import programas
+    # Las carátulas ya listas, y el orden en que aparecieron las cosas. Se recuerda entre una vez y otra: nada baila
+    fotos, orden = {}, musica.leer(musica.APUNTES).get("orden", [])
+    visto = {"cosas": [], "id": None, "barra": None, "agarrada": False}
+
+    def mostrar_foto(caja, cosa, lado):
+        """La carátula, o el icono del programa mientras llega o si no hay."""
+        if foto := fotos.get((cosa.caratula, lado)):
+            vestir(p, caja, f'* {{ background: url("{foto}") center / cover no-repeat; }}')
+            return
+        margen = 24 if lado > 60 else 8
+        icono = Gtk.Image(gicon=programas.programa(cosa.clase)[1], pixel_size=lado - 2 * margen, margin=margen)
+        caja.add(icono)
+        if cosa.caratula and (cosa.caratula, lado) not in fotos:
+            fotos[(cosa.caratula, lado)] = None
+            threading.Thread(target=traer, args=(cosa.caratula, lado), daemon=True).start()
+
+    def traer(direccion, lado):
+        destino = musica.APUNTES.with_name(f"dogos-caratula-{abs(hash((direccion, lado)))}.bmp")
+        if (datos := caratula(direccion)) and reducir(datos, destino, lado, lado):
+            fotos[(direccion, lado)] = destino
+            GLib.idle_add(lambda: pintar(True) and False)
+
+    def hacer(accion, *que):
+        accion(*que)
+        GLib.timeout_add(60, lambda: pintar() and False)
+
+    def ir(cosa):
+        abiertas = programas.ventanas()
+        familia = musica.ancestros(cosa.pid)
+        suyas = [v for v in abiertas if v["pid"] in familia or v["class"].lower() == cosa.clase.lower()]
+        t = musica.llano(cosa.titulo)
+        if suyas:
+            programas.ir_a(next((v for v in suyas if t and t in musica.llano(v["title"])), suyas[0])["address"])
+        Gtk.main_quit()
+
+    def boton_de(hoja, cosa, x, y, ancho, derecha=False):
+        """El botón encendido quiere decir que suena; lo que pone es lo que hará."""
+        suena = cosa.estado == "suena"
+        if cosa.mando:
+            return hoja.boton(x, y, 40, lambda: hacer(musica.alternar, cosa), signo="pausa" if suena else "reproducir", clases="solo si" if suena else "solo", ancho=ancho, derecha=derecha)
+        return hoja.boton(x, y, 40, lambda: hacer(musica.alternar, cosa), texto="Silenciar" if suena else "Reproducir", clases="si" if suena else "", derecha=derecha)
+
+    def grande(hoja, x, y, ancho, cosa):
+        mostrar_foto(hoja.caja(x, y, 96, 96, "foto"), cosa, 96)
+        dentro = ancho - 112
+        hoja.texto(x + 112, y + 14, cosa.programa + (" · en pausa" if cosa.estado == "pausa" else ""), "chico apagado", dentro)
+        titulo = hoja.texto(x + 112, y + 40, cosa.titulo, "titulo", dentro, lineas=2)
+        renglones = 2 if hoja.alto_de(titulo, dentro) > 36 else 1
+        pie = cosa.artista if cosa.mando else ("En silencio" if cosa.estado == "mudo" else f"{cosa.programa} no deja pausarla")
+        hoja.texto(x + 112, y + (64 if renglones == 1 else 92), pie, "apagado", dentro)
+        y += 108
+        if cosa.mando and cosa.dura:
+            va = musica.posicion(cosa)
+            marca = Gtk.Scale(draw_value=False, can_focus=False, sensitive=cosa.mueve)
+            marca.set_range(0, cosa.dura / 1e6)
+            marca.set_value(va / 1e6)
+            lado = 60 if cosa.dura < 3.6e9 else 76
+            visto["barra"] = (marca, hoja.texto(x, y + 14, minutos(va), "chico apagado cifras", lado), cosa)
+            hoja.texto(x + ancho - lado, y + 14, minutos(cosa.dura), "chico apagado cifras", lado, lado=1)
+            marca.connect("change-value", mover, cosa)
+            hoja.poner(marca, x + lado, y, ancho - 2 * lado, 20)
+            y += 32
+        b = x
+        if cosa.anterior or cosa.siguiente:
+            hoja.boton(b, y, 40, lambda: hacer(musica.jugador, cosa, "Previous"), signo="anterior", clases="solo", ancho=56)
+            b += 64
+        _, b = boton_de(hoja, cosa, b, y, 96)
+        if cosa.anterior or cosa.siguiente:
+            hoja.boton(b + 8, y, 40, lambda: hacer(musica.jugador, cosa, "Next"), signo="siguiente", clases="solo", ancho=56)
+        hoja.boton(x + ancho, y, 40, lambda: ir(cosa), texto=f"Ir a {cosa.programa}" if len(cosa.programa) < 13 else "Ir a la ventana", derecha=True)
+        return y + 40
+
+    def fila(hoja, y, cosa):
+        hoja.zona(0, y - 4, 432, 56, lambda: (musica.elegir(cosa), visto.update(id=cosa.id), pintar(True)))  # un clic la hace grande
+        mostrar_foto(hoja.caja(12, y, 48, 48, "foto"), cosa, 48)
+        izquierda, _ = boton_de(hoja, cosa, 420, y + 4, 56, derecha=True)
+        dentro = izquierda - 72 - 12
+        hoja.texto(72, y + 20, cosa.titulo, "" if cosa.estado == "suena" else "apagado", dentro)
+        sub = {"suena": "" if cosa.mando else "no deja pausarla", "pausa": "· en pausa", "mudo": "· en silencio"}[cosa.estado]
+        hoja.texto(72, y + 42, f"{cosa.programa} {sub}".strip(), "chico apagado", dentro)
+
+    def dibujar(cosas):
+        hoja = Plano(p)
+        visto["barra"] = None
+        if not cosas:
+            hoja.caja(192, 4, 48, 48, "nada")
+            hoja.texto(0, 80, "No suena nada", "titulo", lado=0.5)
+            hoja.texto(0, 104, "Lo que pongas en cualquier programa saldrá aquí", "chico apagado", lado=0.5)
+            return hoja, 112
+        una = next((c for c in cosas if c.id == visto["id"]), cosas[0])
+        if len(cosas) == 1:
+            return hoja, grande(hoja, 0, 0, 432, una)
+        suenan = [c for c in cosas if c.estado == "suena"]
+        hoja.texto(0, 20, "Todo en pausa" if not suenan else f"Suenan {len(suenan)} cosas" if len(suenan) == len(cosas) else f"Suena{'n' if len(suenan) > 1 else ''} {len(suenan)} de {len(cosas)}", "titulo", 200)
+        if len(suenan) > 1:
+            hoja.boton(432, 0, 28, lambda: hacer(musica.parar_todo, cosas), texto="Pausar todo", derecha=True)
+        elif not suenan and len(vuelven := musica.para_seguir(cosas)) > 1:
+            hoja.boton(432, 0, 28, lambda: hacer(lambda: [musica.seguir(c) for c in vuelven]), texto="Reproducir todo", derecha=True)
+        y = 40
+        for cosa in cosas:
+            if cosa is una:
+                ficha = hoja.caja(0, y, 432, -1, "ficha")
+                fin = grande(hoja, 12, y + 12, 408, cosa) + 12
+                ficha.set_size_request(432, fin - y)
+                y = fin + 12
+            else:
+                fila(hoja, y, cosa)
+                y += 60
+        return hoja, y - 12
+
+    def pintar(obligado=False):
+        cosas = musica.ahora()
+        if nuevas := [c.id for c in cosas if c.id not in orden]:
+            orden[:] = [i for i in orden if i in {c.id for c in cosas}] + nuevas
+            musica.apuntar(musica.APUNTES, lambda a: a.update(orden=orden))
+        cosas.sort(key=lambda c: orden.index(c.id))
+        if visto["id"] not in [c.id for c in cosas]:
+            una = musica.principal(cosas)
+            visto["id"] = una and una.id
+        if (cosas == visto["cosas"] and not obligado) or visto["agarrada"]:
+            return True
+        visto["cosas"] = cosas
+        hoja, alto = dibujar(cosas)
+        hoja.fijo.set_size_request(432, alto)
+        marco = Gtk.Box(name="panel")
+        marco.add(hoja.fijo)
+        p.cambiar(marco)
+        return True
+
+    def mover(marca, _, valor, cosa):
+        valor = min(max(valor, 0), cosa.dura / 1e6)
+        musica.jugador(cosa, "SetPosition", GLib.Variant("(ox)", (cosa.pista or "/", int(valor * 1e6))))
+        visto["barra"][1].set_text(minutos(valor * 1e6))
+
+    def avanzar():
+        if visto["barra"]:
+            marca, texto, cosa = visto["barra"]
+            if cosa.estado == "suena":
+                va = musica.posicion(cosa)
+                marca.set_value(va / 1e6)
+                texto.set_text(minutos(va))
+        return True
+
+    def teclas(_, tecla):
+        cosas = visto["cosas"]
+        una = next((c for c in cosas if c.id == visto["id"]), None)
+        if not una:
+            return
+        salto = {Gdk.KEY_Left: "anterior", Gdk.KEY_Right: "siguiente"}.get(tecla.keyval)
+        paso = {Gdk.KEY_Up: -1, Gdk.KEY_Down: 1}.get(tecla.keyval)
+        if tecla.keyval == Gdk.KEY_space:
+            hacer(musica.alternar, una)
+        elif salto and getattr(una, salto):
+            hacer(musica.jugador, una, SALTO[salto])
+        elif paso and 0 <= cosas.index(una) + paso < len(cosas):
+            otra = cosas[cosas.index(una) + paso]
+            musica.elegir(otra)
+            visto["id"] = otra.id
+            pintar(True)
+
+    pintar(True)
+    oyente = musica.Oyente(pintar)
+    GLib.timeout_add(1000, avanzar)
+    p.ventana.connect("key-press-event", teclas)
+    p.abrir()
+    del oyente
+    for foto in filter(None, fotos.values()):
+        foto.unlink(missing_ok=True)
+
+
+def minutos(micro):
+    s = int(micro / 1e6)
+    return f"{s // 3600}:{s // 60 % 60:02}:{s % 60:02}" if s >= 3600 else f"{s // 60}:{s % 60:02}"
+
+
+def caratula(direccion):
+    """La imagen que anuncia el reproductor: un archivo, o una dirección web en los que ponen música de internet."""
+    import urllib.parse
+    partes = urllib.parse.urlsplit(direccion)
+    try:
+        if partes.scheme == "file":
+            ruta = Path(urllib.parse.unquote(partes.path))
+            return ruta.read_bytes() if ruta.stat().st_size < 8_000_000 else None
+        if partes.scheme == "https":
+            import urllib.request  # aquí: tarda en cargar, y casi nunca hace falta
+            with urllib.request.urlopen(urllib.request.Request(direccion, headers={"User-Agent": "Mozilla/5.0"}), timeout=5) as r:
+                return r.read(4_000_000)
+    except OSError:
+        return None
+
+
+CSS = """
+.foto { background: @superficie; border-radius: 4px; }
+.fila { border-radius: 4px; }
+.fila:hover { background: mix(@fondo, @superficie, 0.45); }
+.nada { background: url("ESTADO/barra/musica-pausa.svg") no-repeat 0 0 / 48px 48px; }
+.cifras { font-feature-settings: "tnum"; }
+scale { min-height: 20px; }
+scale trough { min-height: 4px; background: mix(@superficie, @apagado, 0.6); }
+scale highlight { min-height: 4px; background: @texto; }
+scale slider { border-radius: 0; min-width: 8px; min-height: 12px; margin: -4px 0; background: @texto; }
+scale:disabled slider { min-width: 0; min-height: 4px; margin: 0; }
+"""
+
+match sys.argv[1:]:
+    case ["panel"]:
+        panel()
+    case ["barra"]:
+        barra()
+    case ["pausa"]:
+        pausa()
+    case ["siguiente" | "anterior" as hacia]:
+        saltar(hacia)
+    case _:
+        sys.exit(__doc__.strip())

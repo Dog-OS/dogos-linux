@@ -2,8 +2,8 @@
 // 4, avisos que van y vienen; 5, lo que está siempre
 {
   "height": 32,
-  "mpris": { "format": " " },
+  "custom/musica": { "format": "{text}" },
   "modules-left":   ["custom/menu", "hyprland/workspaces#apps"],
   "modules-center": ["hyprland/workspaces"],
-  "modules-right":  ["mpris", "privacy", "tray", "custom/avisos", "clock", "clock#fecha", "custom/clima", "network", "pulseaudio", "custom/teclado", "battery"]
+  "modules-right":  ["custom/musica", "privacy", "tray", "custom/avisos", "clock", "clock#fecha", "custom/clima", "network", "pulseaudio", "custom/teclado", "battery"]
 }

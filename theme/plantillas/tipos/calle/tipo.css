@@ -1,7 +1,7 @@
 /* Barra "calle". Espacios: 12 al borde, 16 entre elementos, 24 entre grupos. Detrás de un texto, menos: su hueco
    tiene sitio para el más largo */
 #custom-menu { margin: 0 16px 0 12px; }
-#mpris, #privacy, #tray { margin-right: 24px; }
+#custom-musica, #privacy, #tray { margin-right: 24px; }
 #custom-avisos { margin-right: 16px; }
 #custom-avisos.numero { margin-right: 8px; }
 #clock { margin-right: 8px; }

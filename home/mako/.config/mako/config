@@ -55,6 +55,16 @@ on-notify=none
 on-button-right=dismiss
 format=%s
 
+# Las teclas de música: el mismo aviso, más ancho, con el dibujo al lado y dos renglones
+[app-name=dogos-nivel category=musica]
+width=400
+icon-location=left
+max-icon-size=48
+# Caben dos renglones: lo que sobre de un título largo acaba en «…» y el aviso no cambia de alto
+height=96
+default-timeout=2000
+format=<b>%s</b>\n%b
+
 # ---- No molestar: van directas a la campana, menos las graves y las teclas de volumen
 [mode=no-molestar]
 invisible=1
