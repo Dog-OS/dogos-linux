@@ -28,7 +28,7 @@ este tamaño hay que dibujar pensando en 20x15.
 | Pieza | Archivos | Cuándo sale cada uno |
 |---|---|---|
 | Wifi | `wifi-1`, `wifi-2`, `wifi-3`, `wifi-no` | señal menor de 35 %, de 35 a 59 %, 60 % o más, sin red |
-| Sonido | `volumen-0` a `volumen-5`, `volumen-no` | 0 %, hasta 20, 40, 60, 80 %, más de 80 %, en silencio |
+| Sonido | `volumen-0` a `volumen-10`, `volumen-no`, y `sonido.css` | 0 %, hasta 10, 20... y más de 90 %; en silencio. El `sonido.css` dice cuánto mide y dónde va el número, o lo esconde: **sin él la barra no arranca** |
 | Batería | `bateria-0` a `bateria-5`, y cada uno con `-carga` | hasta 8, 20, 45, 65, 85 y 100 %; `-carga`, enchufada |
 | Campana | `campana`, `campana-avisos`, `campana-callada` | sin avisos, con avisos, no molestar |
 | Clima | `cielo-` y `sol`, `luna`, `sol-nube`, `luna-nube`, `nube`, `niebla`, `lluvia`, `nieve`, `tormenta`, `amanecer`, `atardecer` | el tiempo que hace, y los dos soles del panel |
@@ -45,7 +45,7 @@ este tamaño hay que dibujar pensando en 20x15.
 Cada opción es una carpeta: `theme/plantillas/piezas/<pieza>/<nombre>/`. Con eso ya aparece en `SUPER+A`.
 ```bash
 dogos-ajustes lista           # todas las piezas y sus opciones
-dogos-ajustes sonido bafle    # poner una
+dogos-ajustes sonido pico     # poner una
 ```
 Los archivos son SVG y los escribe `node theme/barra/dibujar.js`, que coloca cada celda para que la pantalla la
 enseñe nítida. Por ahora un PNG propio no se puede añadir directamente: lo hará la app «DogOS Ajustes».

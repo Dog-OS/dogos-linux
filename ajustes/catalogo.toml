@@ -60,9 +60,9 @@ opciones = { cielo = "Ondas azules", claro = "Ondas claras", arcoiris = "Ondas d
 grupo = "Barra"
 titulo = "Icono del sonido"
 poner = "dogos-tema sonido"
-inicial = "bafle"
-pieza = "volumen-3"
-opciones = { bafle = "Bafle de madera", altavoz = "Altavoz", barras = "Barras de colores" }
+inicial = "pico"
+pieza = "volumen-7"
+opciones = { pico = "Picó", turbo = "Picó con barra", triangulo = "Triángulo", altavoz = "Altavoz", bafle = "Bafle de madera", barras = "Barras de colores" }
 
 [bateria]
 grupo = "Barra"

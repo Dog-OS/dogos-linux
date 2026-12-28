@@ -50,13 +50,19 @@ tooltip label { color: @texto; padding: 8px 12px; font-size: 1.125em; }
 #network.n3 { background-image: url("../../.local/state/dogos/barra/wifi-3.svg"); }
 #network.ethernet { background-image: url("../../.local/state/dogos/barra/cable.svg"); }
 #network.disconnected, #network.disabled { background-image: url("../../.local/state/dogos/barra/wifi-no.svg"); }
-#pulseaudio, #network { min-width: 32px; background-size: 32px 24px; background-position: 0 4px; }
+#network { min-width: 32px; background-size: 32px 24px; background-position: 0 4px; }
+/* Del sonido, aquí solo el dibujo de cada nivel. Su tamaño y el sitio del número los pone cada icono, en su sonido.css */
 #pulseaudio.n0 { background-image: url("../../.local/state/dogos/barra/volumen-0.svg"); }
 #pulseaudio.n1 { background-image: url("../../.local/state/dogos/barra/volumen-1.svg"); }
 #pulseaudio.n2 { background-image: url("../../.local/state/dogos/barra/volumen-2.svg"); }
 #pulseaudio.n3 { background-image: url("../../.local/state/dogos/barra/volumen-3.svg"); }
 #pulseaudio.n4 { background-image: url("../../.local/state/dogos/barra/volumen-4.svg"); }
 #pulseaudio.n5 { background-image: url("../../.local/state/dogos/barra/volumen-5.svg"); }
+#pulseaudio.n6 { background-image: url("../../.local/state/dogos/barra/volumen-6.svg"); }
+#pulseaudio.n7 { background-image: url("../../.local/state/dogos/barra/volumen-7.svg"); }
+#pulseaudio.n8 { background-image: url("../../.local/state/dogos/barra/volumen-8.svg"); }
+#pulseaudio.n9 { background-image: url("../../.local/state/dogos/barra/volumen-9.svg"); }
+#pulseaudio.n10 { background-image: url("../../.local/state/dogos/barra/volumen-10.svg"); }
 #pulseaudio.muted { background-image: url("../../.local/state/dogos/barra/volumen-no.svg"); }
 
 /* ---- Batería: hueso con carne de 32x24 y el número a 8 px */
@@ -100,6 +106,8 @@ tooltip label { color: @texto; padding: 8px 12px; font-size: 1.125em; }
 #custom-avisos.numero { padding-left: 28px; min-width: 20px; }
 #mpris { background-image: url("../../.local/state/dogos/barra/musica.svg"); background-size: 24px 24px; background-position: 0 4px; padding-left: 24px; min-width: 0; color: @apagado; }
 #window { color: @apagado; }
+
+@import url("../../.local/state/dogos/barra/sonido.css");
 
 /* El orden y los espacios de cada tipo de barra. Va al final para que mande. */
 @import url("../../.local/state/dogos/barra/tipo.css");

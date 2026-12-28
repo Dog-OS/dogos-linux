@@ -182,7 +182,7 @@ guardar("huella-mini", mapa(`
 // Aspa roja centrada en (cx, cy): "no hay" o "apagado"
 const aspa = (b, cx, cy, r) => { for (let i = -r; i <= r; i++) for (const d of [0, 1]) { pon(b, cx + i + d, cy + i, ALE); pon(b, cx - i + d, cy + i, ALE); } return b; };
 
-// Barras que crecen: volumen y brillo, en la barra (5) y en los avisos grandes (10)
+// Barras que crecen: volumen y brillo, en los avisos grandes
 const TINTA = { volumen: ["#5fbf8f", "#a5cf6b", "#f2c14e", "#ef8e4a"], brillo: ["#b9793a", "#e0a03f", "#ffd25e", "#fff0a8"] };
 const tono = (lista, q) => { const k = q * (lista.length - 1), i = Math.min(lista.length - 2, Math.floor(k)); return mez(col(lista[i]), col(lista[i + 1]), k - i); };
 const barras = ({ cuantas, ancho, hueco, base, paso, nivel, tinta }) => {
@@ -193,10 +193,6 @@ const barras = ({ cuantas, ancho, hueco, base, paso, nivel, tinta }) => {
   }
   return b;
 };
-const barritas = (nivel) => barras({ cuantas: 5, ancho: 3, hueco: 1, base: 3, paso: 2, nivel, tinta: "volumen" });
-for (let n = 0; n <= 5; n++) guardar(`../piezas/sonido/barras/volumen-${n}`, barritas(n), 32, 24);
-guardar("../piezas/sonido/barras/volumen-no", aspa(barritas(-1), 5, 4, 3), 32, 24);
-
 // Wifi: solo las ondas, cada una de un color, con un punto en la base. Curvas de dos celdas de
 // grosor y dos de hueco, con escalones que bajan parejos (7-3-2-1) y luz por el lado de fuera
 const ONDAS = `
@@ -259,7 +255,6 @@ const CLARO = [TEX, mez(TEX, FONDO, 0.15), mez(TEX, FONDO, 0.42)];
 for (const [opcion, tonos] of [["cielo", tres(col("#7fd3f3"))], ["claro", CLARO]]) deWifi(opcion, (n) => porNivel(lienzo(20, 15), ONDAS, n, tonos), 15, 11);
 
 // Sonido: algo que suena, con una, dos o tres ondas. En silencio no hay ondas, solo el aspa
-const SUENA = [0, 1, 1, 2, 2, 3];
 const GRUESAS = `
 ......33...
 .......33..
@@ -274,22 +269,8 @@ const GRUESAS = `
 ...22...33.
 .......33..
 ......33...`.trim().split("\n");
-const FINAS = `
-....3...
-.....3..
-..2...3.
-...2..3.
-1...2..3
-.1..2..3
-.1..2..3
-.1..2..3
-1...2..3
-...2..3.
-..2...3.
-.....3..
-....3...`.trim().split("\n");
 const deSonido = (opcion, quien, tonos, x, ondas, aparte = 3) => {
-  for (let n = 0; n <= 5; n++) pieza("sonido", opcion, `volumen-${n}`, pega(porNivel(lienzo(20, 15), ondas, SUENA[n], tonos, x, 1), quien(false), 0, 0));
+  for (let n = 0; n <= 10; n++) pieza("sonido", opcion, `volumen-${n}`, pega(porNivel(lienzo(20, 15), ondas, Math.ceil(n / 4), tonos, x, 1), quien(false), 0, 0));
   pieza("sonido", opcion, "volumen-no", aspa(pega(lienzo(20, 15), quien(true), 0, 0), x + aparte, 7, 3));
 };
 const ALTAVOZ = `
@@ -307,24 +288,67 @@ msssmms
 .....ss
 ......s`;
 deSonido("altavoz", (calla) => { const [l, m, s] = calla ? tres(APA) : CLARO; return mapa(ALTAVOZ, { l, m, s }); }, CLARO, 8, GRUESAS, 4);
-// Un bafle de madera, con sus dos conos. En silencio pierde el color
-const BAFLE = `
-lllllllll
-lmmmmmmms
-lmmkkkmms
-lmmkgkmms
-lmmkkkmms
-lmmmmmmms
-lmmkkkmms
-lmkkgkkms
-lmkgwgkms
-lmkkgkkms
-lmmkkkmms
-lmmmmmmms
-sssssssss
-.s.....s.`;
-const MADERA = { l: "#e3a873", m: "#b97a48", s: "#7d4a2c", g: "#8f9bb0", w: "#dfe7f3" };
-deSonido("bafle", (calla) => mapa(BAFLE, { k: "#33242a", ...Object.fromEntries(Object.entries(MADERA).map(([k, c]) => [k, calla ? mez(col(c), OFF, 0.6) : c])) }), tres(col("#ffd25e")), 11, FINAS);
+// El volumen con todos sus pasos: un dibujo cada diez por ciento y otro en silencio, sin escala ni raya. El color es de cada
+// sitio, no del nivel: lo vacío se ve apagado en vez de desaparecer, y el nivel se lee también por la longitud y la raya clara
+const NIVEL = ["#d9573f", "#e8b84a", "#6fbf73"];
+const paso = (q, lleno, resto) => (lleno ? tono(NIVEL, q) : mez(tono(NIVEL, q), FONDO, 1 - resto));
+const deVolumen = (opcion, hacer) => { for (let n = 0; n <= 10; n++) pieza("sonido", opcion, `volumen-${n}`, hacer(n)); pieza("sonido", opcion, "volumen-no", hacer(-1)); };
+// Un picó, el equipo de sonido de las fiestas del Caribe colombiano: marcos plateados, costados de color, marquesina con dos
+// medallones y, abajo, un panel de neón con su tira de luces. El número lo escribe la barra sobre el panel, que por eso solo
+// lleva tres franjas oscuras (h, i, j). En silencio se apaga: cada color pasa a un gris de la estación
+const NEON = { p: "#eef3fa", q: "#b9c4d6", r: "#7f8ca6", c: "#f59a4e", d: "#e27a34", e: "#a94f28", f: "#b8602f", z: "#5fd6d0", w: "#b4f3ec", m: "#ff7ac0", a: "#8a7bff", b: "#4a3a9c", h: "#2b1f52", i: "#46256a", j: "#6d2c75" };
+const CALLA = { p: 0.85, q: 0.6, r: 0.35, c: 0.45, d: 0.35, e: 0.2, f: 0.3, z: 0.7, w: 0.7 };   // cuánto se acerca a "apagado"; lo demás es panel sin luz
+const conNeon = (mudo, filas) => mapa(filas, Object.fromEntries(Object.entries(NEON).map(([k, c]) => [k, !mudo ? c : CALLA[k] ? mez(SUP, APA, CALLA[k]) : mez(SUP, FONDO, 0.5)])));
+const PICO = `
+...pppppppppppppp...
+.fzfphhhhhhhhhhqfzf.
+.zwzphhhhhhhhhhqzwz.
+.fzfphhhhhhhhhhqfzf.
+.rrrrrrrrrrrrrrrrrr.
+.ppppppppppppppppqq.
+cphhhhhhhhhhhhhhhhqe
+cpiiiiiiiiiiiiiiiiqe
+cpiiiiiiiiiiiiiiiiqe
+cpjjjjjjjjjjjjjjjjqe
+cpjjjjjjjjjjjjjjjjqe
+cpjjjjjjjjjjjjjjjjqe
+cpababababababababre
+.dqqqqqqqqqqqqqqqre.
+..eee..........eee..`;
+const TURBO = `
+..pppppppppp..
+.fzfhhmmhhfzf.
+.zwzhmmmmhzwz.
+.fzfzzzzzzfzf.
+.rrrrrrrrrrrr.
+.ppppppppppqq.
+cphhhhhhhhhhqe
+cpiiiiiiiiiiqe
+cpiiiiiiiiiiqe
+cpjjjjjjjjjjqe
+cpjjjjjjjjjjqe
+cpjjjjjjjjjjqe
+cpabababababre
+.dqqqqqqqqqre.
+.eee......eee.`;
+deVolumen("pico", (n) => {
+  const b = conNeon(n < 0, PICO);
+  for (let x = 0; x < 10 && n >= 0; x++) for (let y = 1; y < 4; y++) pon(b, 5 + x, y, paso(x / 9, x < n, 0.35));
+  return n < 0 ? aspa(b, 9, 9, 2) : b;
+});
+deVolumen("turbo", (n) => {
+  const b = pega(lienzo(20, 15), conNeon(n < 0, TURBO), 0, 0), lleno = Math.round(n * 1.1);
+  for (let y = 0; y < 11; y++) for (let x = 16; x < 19; x++) pon(b, x, 13 - y, n < 0 ? OFF : paso(y / 10, y < lleno, 0.45));
+  for (let x = 15; x < 20 && n >= 0; x++) pon(b, x, 13 - lleno, TEX);
+  return n < 0 ? aspa(b, 6, 9, 2) : b;
+});
+// Un triángulo que crece hacia la derecha; la raya marca por dónde va
+deVolumen("triangulo", (n) => {
+  const b = lienzo(20, 15), raya = n < 0 ? -9 : Math.round(n * 1.9);
+  for (let x = 0; x < 20; x++) if (Math.abs(x - raya) > 1) for (let y = 11 - Math.floor(x / 2); y < 13; y++) pon(b, x, y, n < 0 ? OFF : paso(x / 19, x < raya, 0.45));
+  for (let y = 0; y < 15; y++) pon(b, raya, y, TEX);
+  return n < 0 ? aspa(b, 4, 4, 3) : b;
+});
 // Avisos grandes, al pulsar las teclas de volumen y brillo
 const AVISO = { cuantas: 10, ancho: 6, hueco: 2, base: 4, paso: 2 };
 for (let n = 0; n <= 10; n++) for (const tinta of ["volumen", "brillo"]) guardar(`../avisos/${tinta}-${n}`, barras({ ...AVISO, nivel: n, tinta }), 128, 40);
