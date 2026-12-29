@@ -1,4 +1,13 @@
 # DogOS · variables para toda la sesión. Se leen al entrar: los cambios piden cerrar sesión.
 export QT_QPA_PLATFORMTHEME=qt6ct   # los programas Qt toman de qt6ct la letra, los iconos y el color
-# Programas en español, si el idioma está generado en el sistema (/etc/locale.gen)
-if locale -a 2>/dev/null | grep -qix 'es_ES.utf-\?8'; then export LANG=es_ES.UTF-8; fi
+# Los programas, en el idioma elegido en Ajustes. Solo valen los generados en el sistema (idiomas/LEEME.md): se queda
+# con el primero que haya. Si no hay ninguno, manda el del sistema (/etc/locale.conf)
+{ read -r dogos_idioma < "$HOME/.local/state/dogos/idioma"; } 2>/dev/null || dogos_idioma=es
+case $dogos_idioma in
+    en) dogos_idiomas="en_GB en_US" ;;   # el británico escribe el día antes que el mes
+    *)  dogos_idiomas="${dogos_idioma}_$(printf %s "$dogos_idioma" | tr '[:lower:]' '[:upper:]') es_ES" ;;   # it_IT
+esac
+for dogos_i in $dogos_idiomas; do
+    if locale -a 2>/dev/null | grep -qix "$dogos_i.utf-\?8"; then export LANG="$dogos_i.UTF-8"; break; fi
+done
+unset dogos_idioma dogos_idiomas dogos_i

@@ -9,7 +9,9 @@ Uso: dogos-idioma it         lo cambia (es, en, it)
 Las traducciones se corrigen en idiomas/en.po e idiomas/it.po. Cómo, en idiomas/LEEME.md.
 """
 import ast
+import importlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -61,6 +63,7 @@ def preparar():
         falso.write_text("".join(f"tr({json.dumps(t, ensure_ascii=False)})\n" for t in catalogo.frases()))
         comun = ["xgettext", "--from-code=UTF-8", "--add-comments=Al traducir", "--add-location=file", "--no-wrap", "-D", tmp, "-D", REPO, "-o", frases, "--keyword"]
         subprocess.run([*comun, "--language=Python", "--keyword=tr", "--keyword=trn:1,2", *python, "ajustes/catalogo.toml"], check=True)
+        subprocess.run([*comun, "--language=JavaScript", "--keyword=tr", "--join-existing", "system/sddm/dogos/Main.qml"], check=True)
         subprocess.run([*comun, "--language=Shell", "--keyword=frase", "--join-existing", *bash], check=True)
         # Sin fecha: si no, cada .po cambiaría en Git aunque no hubiera nada nuevo
         frases.write_text("".join(x for x in frases.read_text().splitlines(True) if not x.startswith('"POT-Creation-Date')).replace("CHARSET", "UTF-8"))
@@ -77,11 +80,26 @@ def cambiar(cual):
     idioma.ELEGIDO.parent.mkdir(parents=True, exist_ok=True)
     idioma.ELEGIDO.write_text(cual + "\n")
     # Los textos de la barra, el bloqueo, los avisos y el saludo de la terminal
-    subprocess.run([str(REPO / "home/bin/.local/bin/dogos-tema"), "colores"], check=False)
+    propios = REPO / "home/bin/.local/bin"
+    subprocess.run([str(propios / "dogos-tema"), "colores"], check=False)
+    subprocess.run([str(propios / "dogos-navegadores"), "idioma"], check=False)
     # Los paneles lo leen al abrirse. Lo que sigue en marcha todo el día hay que recargarlo
     for orden in (["reload", "waybar"], ["try-reload-or-restart", "mako"], ["try-restart", "dogos-ventanas"]):
         subprocess.run(["systemctl", "--user", *orden], check=False)
+    avisar(cual)
     return True
+
+
+def avisar(cual):
+    """Los demás programas leen el idioma al empezar la sesión (uwsm/env). Y tiene que estar generado en el sistema."""
+    tr = importlib.reload(idioma).tr  # ya en el idioma nuevo
+    if not idioma.de_fechas().startswith(cual):
+        texto = tr("Falta generarlo en el sistema para las fechas y los demás programas. Cómo se hace, en idiomas/LEEME.md.")
+    elif not os.environ.get("LANG", "").startswith(cual):
+        texto = tr("Los demás programas lo seguirán cuando cierres la sesión y vuelvas a entrar.")
+    else:
+        return
+    subprocess.run(["notify-send", "-a", "dogos-ajustes", tr("Idioma cambiado"), texto], check=False)
 
 
 match sys.argv[1:]:

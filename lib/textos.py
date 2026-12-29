@@ -17,6 +17,7 @@ def huecos():
     """Para las plantillas: @frase_fallo@ y los demás."""
     return {
         "locale": idioma.de_fechas(),
+        "idioma_firefox": {"es": "es-ES", "en": "en-US"}.get(idioma.elegido(), idioma.elegido()),
         # Al traducir: el día en el bloqueo, «martes 29 de diciembre». %A es el día, %-d el número y %B el mes
         "frase_fecha": tr("%A %-d de %B"),
         "frase_espera": tr("Un momento…"),

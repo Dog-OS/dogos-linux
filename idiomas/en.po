@@ -44,6 +44,18 @@ msgstr "Alert"
 msgid "Todo tranquilo"
 msgstr "All quiet"
 
+#: home/bin/.local/bin/dogos-idioma
+msgid "Falta generarlo en el sistema para las fechas y los demás programas. Cómo se hace, en idiomas/LEEME.md."
+msgstr "It still has to be generated on the system for dates and other apps. How to do it: idiomas/LEEME.md."
+
+#: home/bin/.local/bin/dogos-idioma
+msgid "Los demás programas lo seguirán cuando cierres la sesión y vuelvas a entrar."
+msgstr "Other apps will follow it once you log out and back in."
+
+#: home/bin/.local/bin/dogos-idioma
+msgid "Idioma cambiado"
+msgstr "Language changed"
+
 #: home/bin/.local/bin/dogos-lado
 msgid "La próxima ventana se abre aquí"
 msgstr "The next window opens here"
@@ -439,7 +451,7 @@ msgstr "Couldn’t connect"
 msgid "Prueba otra vez."
 msgstr "Try again."
 
-#: home/bin/.local/bin/dogos-wifi
+#: home/bin/.local/bin/dogos-wifi system/sddm/dogos/Main.qml
 msgid "Contraseña"
 msgstr "Password"
 
@@ -790,12 +802,12 @@ msgstr "Window"
 msgid "%A %-d de %B"
 msgstr "%A %-d %B"
 
-#: lib/textos.py
+#: lib/textos.py system/sddm/dogos/Main.qml
 msgid "Un momento…"
 msgstr "One moment…"
 
 #. Al traducir: la contraseña del bloqueo no es correcta
-#: lib/textos.py
+#: lib/textos.py system/sddm/dogos/Main.qml
 msgid "Esa no es"
 msgstr "Not that one"
 
@@ -1194,6 +1206,35 @@ msgstr "Lock on battery"
 #: ajustes/catalogo.toml
 msgid "Ciudad"
 msgstr "City"
+
+#: system/sddm/dogos/Main.qml
+msgid "Demasiados fallos: espera 10 min"
+msgstr "Too many attempts: wait 10 min"
+
+#. Al traducir: «martes 29 de diciembre». dddd es el día, d el número y MMMM el mes; entre '' va lo que se lee tal cual
+#: system/sddm/dogos/Main.qml
+msgid "dddd d 'de' MMMM"
+msgstr "dddd d MMMM"
+
+#: system/sddm/dogos/Main.qml
+msgid "Mayúsculas activadas"
+msgstr "Caps Lock is on"
+
+#: system/sddm/dogos/Main.qml
+msgid "Sesión: {sesion}"
+msgstr "Session: {sesion}"
+
+#: system/sddm/dogos/Main.qml
+msgid "Teclado: {teclado}"
+msgstr "Keyboard: {teclado}"
+
+#: system/sddm/dogos/Main.qml
+msgid "Reiniciar"
+msgstr "Restart"
+
+#: system/sddm/dogos/Main.qml
+msgid "Apagar"
+msgstr "Shut down"
 
 #: home/bin/.local/bin/dogos-nivel
 msgid "Micro apagado"

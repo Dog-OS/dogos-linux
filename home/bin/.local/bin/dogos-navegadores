@@ -1,7 +1,8 @@
 #!/usr/bin/python3 -I
 """Viste Firefox y Chromium con la estación. Lo llama dogos-tema.
 
-  dogos-navegadores FONDO.png
+  dogos-navegadores FONDO.png    todo
+  dogos-navegadores idioma       solo los ajustes de Firefox, al cambiar de idioma
 
 Los dos leen sus colores solo al abrirse: el cambio se ve la próxima vez que se abren.
 No toca marcadores, historial ni contraseñas, y respeta los archivos que no sean de DogOS.
@@ -52,7 +53,8 @@ def firefox(fondo):
             print(f"dogos-navegadores: no toco {destino}, no es de DogOS", file=sys.stderr)
             continue
         poner(destino, (HECHOS / archivo).read_bytes())
-    poner(perfil / "chrome/dogos-fondo.png", fondo.read_bytes())
+    if fondo:
+        poner(perfil / "chrome/dogos-fondo.png", fondo.read_bytes())
 
 
 def chromium(fondo):
@@ -81,8 +83,8 @@ def chromium(fondo):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__.strip())
-    fondo = Path(sys.argv[1])
-    for vestir in (firefox, chromium):  # si uno falla, el otro se viste igual
+    fondo = None if sys.argv[1] == "idioma" else Path(sys.argv[1])
+    for vestir in (firefox, chromium) if fondo else (firefox,):  # si uno falla, el otro se viste igual
         try:
             vestir(fondo)
         except (OSError, ValueError, KeyError, configparser.Error, subprocess.CalledProcessError) as error:

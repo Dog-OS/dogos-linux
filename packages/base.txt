@@ -14,6 +14,7 @@ fastfetch
 ffmpeg
 firefox
 firefox-i18n-es-es
+firefox-i18n-it
 foot
 fuzzel
 fwupd

@@ -19,6 +19,10 @@ Rectangle {
     readonly property string letra: config.letra || "Noto Sans"  // la del escritorio; la hora es dibujo y va siempre en píxeles
     property date ahora: new Date()
 
+    // ---- El idioma del escritorio. Las frases se escriben en español; sus traducciones las trae datos.js (idiomas/*.po)
+    readonly property string idioma: Datos.textos[config.idioma] ? config.idioma : "es"
+    function tr(frase) { return Datos.textos[idioma][frase] || frase; }
+
     // ---- Medidas: todo está pensado a 1920x1080 y se amplía entero en otras pantallas
     readonly property real zoom: Math.min(width / 1920, height / 1080)
     // Ampliada a medias, la letra del sistema se emborrona; a tamaño justo es la única que respeta cada celda
@@ -95,7 +99,7 @@ Rectangle {
         }
         function onLoginSucceeded() { telon.color = raiz.tono.fondo; telon.opacity = 1; }
         function onInformationMessage(message) {
-            raiz.aviso = /locked/i.test(message) ? "Demasiados fallos: espera 10 min" : message;
+            raiz.aviso = /locked/i.test(message) ? raiz.tr("Demasiados fallos: espera 10 min") : message;
         }
     }
     Timer { id: olvidar; interval: 2500; onTriggered: if (raiz.estado === "fallo") raiz.estado = "" }
@@ -145,7 +149,9 @@ Rectangle {
             centrado: true
             y: 222
             tamano: 32
-            text: Qt.locale("es_ES").toString(raiz.ahora, "dddd d 'de' MMMM")
+            // Los días y los meses los trae Qt: aquí no hace falta que el idioma esté generado en el sistema
+            // Al traducir: «martes 29 de diciembre». dddd es el día, d el número y MMMM el mes; entre '' va lo que se lee tal cual
+            text: Qt.locale(raiz.idioma).toString(raiz.ahora, raiz.tr("dddd d 'de' MMMM"))
             color: raiz.tono.acento
         }
 
@@ -180,7 +186,7 @@ Rectangle {
                 y: Math.round((parent.height - height) / 2)
                 halo: false
                 visible: !clave.text || raiz.estado === "mirando"
-                text: raiz.estado === "fallo" ? "Esa no es" : raiz.estado === "mirando" ? "Un momento…" : "Contraseña"
+                text: raiz.estado === "fallo" ? raiz.tr("Esa no es") : raiz.estado === "mirando" ? raiz.tr("Un momento…") : raiz.tr("Contraseña")
                 color: raiz.estado === "fallo" ? raiz.tono.alerta : raiz.discreto
             }
             Row {
@@ -226,7 +232,7 @@ Rectangle {
                 centrado: true
                 y: Math.round((parent.height - height) / 2)
                 halo: false
-                text: raiz.aviso || (keyboard.capsLock ? "Mayúsculas activadas" : "")
+                text: raiz.aviso || (keyboard.capsLock ? raiz.tr("Mayúsculas activadas") : "")
                 color: raiz.tono.alerta
             }
         }
@@ -237,7 +243,7 @@ Rectangle {
             x: 40
             y: controles.y
             visible: sesiones.count > 1
-            text: sesiones.count ? "Sesión: " + sesiones.objectAt(raiz.sesion).nombre.replace("uwsm-managed", "uwsm") : ""
+            text: sesiones.count ? raiz.tr("Sesión: {sesion}").replace("{sesion}", sesiones.objectAt(raiz.sesion).nombre.replace("uwsm-managed", "uwsm")) : ""
             onPulsado: raiz.sesion = (raiz.sesion + 1) % sesiones.count
         }
         Row {
@@ -247,22 +253,22 @@ Rectangle {
             spacing: 12
             Texto {  // con otro idioma, la contraseña no entra
                 readonly property var actual: keyboard.layouts[keyboard.currentLayout]
-                // En X11 el nombre corto llega vacío y el largo, en inglés
-                readonly property var nombres: ({ it: "Italiano", Italian: "Italiano", es: "Español", Spanish: "Español", us: "Inglés", "English (US)": "Inglés" })
+                // Cada uno en su propio idioma, como en el escritorio. En X11 el nombre corto llega vacío y el largo, en inglés
+                readonly property var nombres: ({ it: "Italiano", Italian: "Italiano", es: "Español", Spanish: "Español", us: "English (US)" })
                 rightPadding: 14
                 vale: keyboard.layouts.length > 1
-                text: actual ? "Teclado: " + (nombres[actual.shortName] || nombres[actual.longName] || actual.longName) : ""
+                text: actual ? raiz.tr("Teclado: {teclado}").replace("{teclado}", nombres[actual.shortName] || nombres[actual.longName] || actual.longName) : ""
                 onPulsado: keyboard.currentLayout = (keyboard.currentLayout + 1) % keyboard.layouts.length
             }
             Boton {
-                nombre: "Reiniciar"
+                nombre: raiz.tr("Reiniciar")
                 visible: sddm.canReboot
                 onPulsado: sddm.reboot()
                 filas: ["....#####...##", "..########..##", ".####...###.##", ".##.......####", "###......#####", "##......######", "##............",
                         "##............", "##..........##", "###........###", ".##........##.", ".####....####.", "..##########..", "....######...."]
             }
             Boton {
-                nombre: "Apagar"
+                nombre: raiz.tr("Apagar")
                 visible: sddm.canPowerOff
                 onPulsado: sddm.powerOff()
                 filas: ["......##......", "......##......", "...##.##.##...", "..###.##.###..", ".###..##..###.", ".##...##...##.", "##....##....##",

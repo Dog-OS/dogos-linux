@@ -31,13 +31,14 @@ REPO = Path(__file__).resolve().parents[4]  # siguiendo el enlace de Stow
 TEMA = REPO / "theme"
 sys.path[:0] = [str(REPO / "ajustes"), str(REPO / "lib")]
 import catalogo  # noqa: E402
+import idioma  # noqa: E402
 import textos  # noqa: E402
 
 # Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css, aspecto.lua, mako y las terminales
 ESTADO = Path.home() / ".local/state/dogos"
 CACHE = Path.home() / ".cache/dogos"  # animaciones; se regeneran solas
 # La carpeta personal es privada y el inicio de sesión no puede leerla. Esta la crea system/sddm/instalar.sh
-ENTRADA = Path("/var/lib/dogos")
+ENTRADA = Path(os.environ.get("DOGOS_ENTRADA", "/var/lib/dogos"))  # otra carpeta, para las pruebas
 # Quién vive en los escritorios impares y en los pares de la barra
 VECINOS = {"toby": ("toby", "toby"), "charlotte": ("charlotte", "charlotte"), "dos": ("toby", "charlotte"), "paisaje": ("toby", "toby")}
 PAPELES = ("fondo", "superficie", "apagado", "texto", "acento", "grupo", "alerta")
@@ -137,14 +138,21 @@ def vestir_programas(e, momento):
             subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", grupo, "--key", clave, valor], check=False)
 
 
-def vestir_entrada(e):
-    """Deja dicho al inicio de sesión qué paisaje toca. Sin su tema instalado, no hace nada."""
+def avisar_entrada(e):
+    """Deja dicho al inicio de sesión qué paisaje, letra e idioma tocan. Sin su tema instalado, no hace nada."""
     if not os.access(ENTRADA, os.W_OK):
         return
     estacion = e["estacion"] if e["entrada"] == "igual" else e["entrada"]
     # "nadie" y no vacío: con un valor vacío SDDM se queda con el de theme.conf
     perros = "nadie" if e["tema"] == "paisaje" else e["tema"]
-    escribir(ENTRADA / "sddm.conf", f"[General]\nestacion={estacion}\nperros={perros}\nmomento={e['momento']}\nletra={FAMILIAS[e['letra']][0]}\n")
+    escribir(ENTRADA / "sddm.conf", f"[General]\nestacion={estacion}\nperros={perros}\nmomento={e['momento']}\nletra={FAMILIAS[e['letra']][0]}\nidioma={idioma.elegido()}\n")
+
+
+def vestir_entrada(e):
+    """Lo anterior, y el cursor."""
+    avisar_entrada(e)
+    if not os.access(ENTRADA, os.W_OK):
+        return
     cursor = Path.home() / ".local/share/icons/dogos/cursors"
     if cursor.is_dir():
         subprocess.run(["cp", "-a", "--remove-destination", f"{cursor}/.", str(ENTRADA / "cursors")], check=False)
@@ -255,6 +263,7 @@ def main():
     cambio = generar(e, momento)
     vestir_bloqueo(escena)
     if orden == "colores":
+        avisar_entrada(e)
         return
     escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
     if pedido and set(pedido) <= {"barra", *PIEZAS}:  # solo la barra: lo demás no se toca

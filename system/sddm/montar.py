@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Monta el tema de SDDM en una carpeta, listo para copiar a /usr/share/sddm/themes/dogos.
 
-Los paisajes, los ojos, los colores y las letras ya están en el repo: aquí solo se reúnen.
+Los paisajes, los ojos, los colores, las letras y las traducciones ya están en el repo: aquí solo se reúnen.
 Uso: python3 system/sddm/montar.py CARPETA     (no necesita sudo)
 """
+import gettext
+import io
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -26,6 +29,17 @@ def ojos(conf):
     return salida
 
 
+def textos():
+    """{idioma: {frase en español: traducción}}, con las frases que usa Main.qml. SDDM no lee la carpeta personal: van dentro del tema."""
+    frases = re.findall(r'\btr\("([^"]+)"\)', (REPO / "system/sddm/dogos/Main.qml").read_text())
+    salida = {"es": {}}
+    for po in sorted((REPO / "idiomas").glob("*.po")):
+        mo = subprocess.run(["msgfmt", "-o", "-", po], capture_output=True, check=True).stdout
+        traducir = gettext.GNUTranslations(io.BytesIO(mo)).gettext
+        salida[po.stem] = {f: traducir(f) for f in frases}
+    return salida
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__.strip())
@@ -41,7 +55,8 @@ def main():
     (destino / "datos.js").write_text(
         "// Lo escribe system/sddm/montar.py\n.pragma library\n"
         f"const colores = {json.dumps(colores)};\n"
-        f"const ojos = {json.dumps({p.stem: ojos(p.with_suffix('.conf')) for p in escenas})};\n")
+        f"const ojos = {json.dumps({p.stem: ojos(p.with_suffix('.conf')) for p in escenas})};\n"
+        f"const textos = {json.dumps(textos(), ensure_ascii=False)};\n")
     print(f"{destino}: {len(escenas)} paisajes")
 
 

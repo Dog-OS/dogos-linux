@@ -48,13 +48,25 @@ añádelo a `opciones` en `ajustes/catalogo.toml`. Las reglas del plural de cada
 
 Para el menú del clima, copia también `ciudades.en.tsv` (`home/dogos/.config/dogos/`) con las ciudades en ese idioma.
 
-## Los días y los meses
-Los pone el sistema, y cada idioma hay que generarlo una vez. Si falta, salen en el idioma del sistema:
+## Los días, los meses y los demás programas
+Las fechas y los programas ajenos (Dolphin, Chromium...) usan los idiomas del sistema, y cada uno hay que generarlo una
+vez. Si falta, se usa otro que sí esté:
 ```bash
 sudo sed -i 's/^#it_IT.UTF-8/it_IT.UTF-8/' /etc/locale.gen   # quita el # de su línea
 sudo locale-gen                                              # lo genera
 dogos-idioma it                                              # la barra y el bloqueo lo toman
 ```
+Los programas leen el idioma al empezar la sesión (`home/uwsm/.config/uwsm/env`): hay que cerrarla y volver a entrar.
+Firefox necesita además su paquete, `firefox-i18n-it`; el idioma se lo pone `dogos-tema` en `user.js`.
+
+## El inicio de sesión
+Sus frases están en `system/sddm/dogos/Main.qml`, dentro de `tr()`. SDDM no puede leer la carpeta personal, así que las
+traducciones se copian dentro del tema al instalarlo. Si cambias una:
+```bash
+dogos-idioma preparar
+sudo system/sddm/instalar.sh
+```
+Las fechas las trae Qt en todos los idiomas. El menú de GRUB no se traduce: sus nombres son imágenes.
 
 ## Piezas
 | Archivo | Para qué |
