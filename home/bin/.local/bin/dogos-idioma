@@ -83,8 +83,9 @@ def cambiar(cual):
     propios = REPO / "home/bin/.local/bin"
     subprocess.run([str(propios / "dogos-tema"), "colores"], check=False)
     subprocess.run([str(propios / "dogos-navegadores"), "idioma"], check=False)
-    # Los paneles lo leen al abrirse. Lo que sigue en marcha todo el día hay que recargarlo
-    for orden in (["reload", "waybar"], ["try-reload-or-restart", "mako"], ["try-restart", "dogos-ventanas"]):
+    # Los paneles lo leen al abrirse. Lo que sigue en marcha todo el día hay que avisarlo. La barra se reinicia entera: con
+    # "reload" no se entera de un idioma recién generado en el sistema, y sin él quita el reloj
+    for orden in (["try-restart", "waybar"], ["try-reload-or-restart", "mako"], ["try-restart", "dogos-ventanas"]):
         subprocess.run(["systemctl", "--user", *orden], check=False)
     avisar(cual)
     return True
