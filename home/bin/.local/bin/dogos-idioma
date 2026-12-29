@@ -3,15 +3,19 @@
 
 Uso: dogos-idioma it         lo cambia (es, en, it)
      dogos-idioma ver        el que hay ahora, en JSON
+     dogos-idioma nuevo fr   crea idiomas/fr.po con todas las frases, para traducirlas
+     dogos-idioma revisar fr dice qué le falta a un idioma, en sus frases y en el equipo, y cómo se arregla
      dogos-idioma preparar   después de corregir un .po, o de escribir una frase nueva en un programa:
                              añade a cada .po lo que falte, lo revisa y lo deja listo para usarse
 
 Las traducciones se corrigen en idiomas/en.po e idiomas/it.po. Cómo, en idiomas/LEEME.md.
+Para añadir un idioma: idiomas/NUEVO_IDIOMA.md.
 """
 import ast
 import importlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -50,28 +54,115 @@ def mal_escritas(programa):
             yield f"{programa}:{n.lineno}: hay un f\"...\" dentro de {n.func.id}(). Usa .format() por fuera"
 
 
-def preparar():
+def recoger(tmp):
+    """Todas las frases de DogOS, sin traducir, en un archivo .pot."""
     python, bash = programas()
     if malas := [m for p in python for m in mal_escritas(p)]:
         sys.exit("\n".join(malas))
+    frases = Path(tmp) / "dogos.pot"
+    # El catálogo no es un programa: se escribe como si lo fuera, en una carpeta que se mira antes que el repo
+    falso = Path(tmp) / "ajustes/catalogo.toml"
+    falso.parent.mkdir()
+    falso.write_text("".join(f"tr({json.dumps(t, ensure_ascii=False)})\n" for t in catalogo.frases()))
+    comun = ["xgettext", "--from-code=UTF-8", "--add-comments=Al traducir", "--add-location=file", "--no-wrap", "-D", tmp, "-D", REPO, "-o", frases, "--keyword"]
+    subprocess.run([*comun, "--language=Python", "--keyword=tr", "--keyword=trn:1,2", *python, "ajustes/catalogo.toml"], check=True)
+    subprocess.run([*comun, "--language=JavaScript", "--keyword=tr", "--join-existing", "system/sddm/dogos/Main.qml"], check=True)
+    subprocess.run([*comun, "--language=Shell", "--keyword=frase", "--join-existing", *bash], check=True)
+    # Sin fecha: si no, cada .po cambiaría en Git aunque no hubiera nada nuevo
+    frases.write_text("".join(x for x in frases.read_text().splitlines(True) if not x.startswith('"POT-Creation-Date')).replace("CHARSET", "UTF-8"))
+    return frases
+
+
+def preparar():
     bien = True
     with tempfile.TemporaryDirectory() as tmp:
-        frases = Path(tmp) / "dogos.pot"  # todas las frases, sin traducir
-        # El catálogo no es un programa: se escribe como si lo fuera, en una carpeta que se mira antes que el repo
-        falso = Path(tmp) / "ajustes/catalogo.toml"
-        falso.parent.mkdir()
-        falso.write_text("".join(f"tr({json.dumps(t, ensure_ascii=False)})\n" for t in catalogo.frases()))
-        comun = ["xgettext", "--from-code=UTF-8", "--add-comments=Al traducir", "--add-location=file", "--no-wrap", "-D", tmp, "-D", REPO, "-o", frases, "--keyword"]
-        subprocess.run([*comun, "--language=Python", "--keyword=tr", "--keyword=trn:1,2", *python, "ajustes/catalogo.toml"], check=True)
-        subprocess.run([*comun, "--language=JavaScript", "--keyword=tr", "--join-existing", "system/sddm/dogos/Main.qml"], check=True)
-        subprocess.run([*comun, "--language=Shell", "--keyword=frase", "--join-existing", *bash], check=True)
-        # Sin fecha: si no, cada .po cambiaría en Git aunque no hubiera nada nuevo
-        frases.write_text("".join(x for x in frases.read_text().splitlines(True) if not x.startswith('"POT-Creation-Date')).replace("CHARSET", "UTF-8"))
+        frases = recoger(tmp)
         for po in sorted(idioma.PO.glob("*.po")):
             print(f"{po.stem}: ", end="", flush=True)
             junta = ["msgmerge", "--quiet", "--update", "--backup=none", "--no-fuzzy-matching", "--no-wrap", "--add-location=file", po, frases]
             bien = subprocess.run(junta).returncode == 0 and compilar(po.stem) and bien
     return bien
+
+
+def nuevo(cual):
+    """Un .po vacío. msginit escribe la cabecera, con las reglas del plural de ese idioma."""
+    destino = idioma.PO / f"{cual}.po"
+    if not re.fullmatch("[a-z]{2,3}", cual) or cual in idioma.disponibles():
+        sys.exit("dogos-idioma: hace falta un código de idioma de dos letras que no esté ya, como fr")
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["msginit", "--no-translator", "--no-wrap", "-l", cual, "-i", recoger(tmp), "-o", destino], check=True, stderr=subprocess.DEVNULL)
+    # Como los demás .po: UTF-8 y sin datos de quién lo creó ni cuándo
+    cabecera, resto = destino.read_text().split("\n\n", 1)
+    plural = re.search('^"Plural-Forms: .*$', cabecera, re.M)
+    if not plural or "INTEGER" in plural[0]:
+        print("Ojo: hay que escribir Plural-Forms en la cabecera. msginit no conoce las reglas de este idioma.")
+    destino.write_text(re.sub("Language: [^\\\\]+", f"Language: {cual}", (idioma.PO / "en.po").read_text().split("\n\n", 1)[0]
+                              .rpartition('"Plural-Forms')[0]) + (plural[0] if plural else '"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\\n"') + "\n\n" + resto)
+    print(f"Creado idiomas/{cual}.po. Sigue con idiomas/NUEVO_IDIOMA.md")
+
+
+def frases_de(cual):
+    """[(español, traducciones)] de un .po, sin la cabecera."""
+    def junta(bloque, clave):
+        return ["".join(ast.literal_eval(t) for t in re.findall(r'"(?:[^"\\]|\\.)*"', m)) for m in re.findall(rf'^{clave} ((?:"(?:[^"\\]|\\.)*"\n?)+)', bloque, re.M)]
+    bloques = [b + "\n" for b in (idioma.PO / f"{cual}.po").read_text().split("\n\n") if "\n#~" not in f"\n{b}"]
+    return [(junta(b, r"msgid(?:_plural)?")[-1], junta(b, r"msgstr(?:\[\d\])?")) for b in bloques[1:] if "msgid" in b]
+
+
+def huecos(texto):
+    return sorted(re.findall(r"\{[^}]*\}", texto))
+
+
+def revisar(cual):
+    """Lista de lo que hace falta para que un idioma esté completo. Solo mira: no cambia ni instala nada."""
+    faltas = []
+
+    def mira(bien, que, arreglo=""):
+        print(f"{'✓' if bien else '✗'} {que}" + ("" if bien or not arreglo else f"\n    {arreglo}"))
+        if not bien:
+            faltas.append(que)
+    if cual != "es":
+        frases = frases_de(cual)
+        vacias = [f for f, t in frases if not all(t)]
+        mira(not vacias, f"{len(frases) - len(vacias)} de {len(frases)} frases traducidas", f"idiomas/{cual}.po. La primera que falta: «{(vacias or [''])[0][:60]}»")
+        malos = [f for f, t in frases if any(x and huecos(x) != huecos(f) for x in t)]
+        mira(not malos, "lo que va entre llaves está igual que en español", " · ".join(f"«{f[:60]}»" for f in malos))
+        hecho = idioma.HECHOS / cual / "LC_MESSAGES/dogos.mo"
+        mira(hecho.exists() and hecho.stat().st_mtime >= (idioma.PO / f"{cual}.po").stat().st_mtime, "preparado para usarse", "dogos-idioma preparar")
+        mira(cual in catalogo.en_bruto()["idioma"]["opciones"], "sale en el menú de Ajustes", "apuntarlo en [idioma] de ajustes/catalogo.toml")
+        ciudades = REPO / f"home/dogos/.config/dogos/ciudades.{cual}.tsv"
+        mira(ciudades.exists(), "ciudades de fábrica del clima", f"crear {ciudades.relative_to(REPO)} como ciudades.en.tsv")
+        tema = Path("/usr/share/sddm/themes/dogos/datos.js")
+        if tema.exists():
+            dentro = re.search("^const textos = (.*);$", tema.read_text(), re.M)
+            puestos = (json.loads(dentro[1]) if dentro else {}).get(cual, {})
+            mira(bool(puestos) and all(dict(frases).get(f) == [t] for f, t in puestos.items()), "traducciones del inicio de sesión al día", "sudo system/sddm/instalar.sh")
+        # Largas: más que en cualquiera de los idiomas que ya se han visto en pantalla
+        vistas = {}
+        for otro in ("en", "it"):
+            for f, t in frases_de(otro):
+                vistas[f] = max(vistas.get(f, len(f)), *map(len, t))
+        largas = [f"{len(max(t, key=len))} letras, y hasta ahora {vistas[f]}: {max(t, key=len)}" for f, t in frases if f in vistas and len(max(t, key=len)) > vistas[f] + 2 and len(f) < 60]
+        if largas:
+            print(f"· {len(largas)} frases más largas que en los otros idiomas. Mira en pantalla si caben:\n    " + "\n    ".join(largas))
+    hay = subprocess.run(["locale", "-a"], capture_output=True, text=True).stdout
+    posibles = re.findall(rf"^#?\s*({cual}_\S+\.UTF-8) ", Path("/etc/locale.gen").read_text(), re.M)
+    este = f"{cual}_{cual.upper()}.UTF-8"
+    este = este if este in posibles else (posibles or ["?"])[0]
+    mira(re.search(rf"^{cual}_\S+utf-?8$", hay, re.M | re.I), "fechas y demás programas: idioma generado en el sistema",
+         f"sudo sed -i 's/^#{este}/{este}/' /etc/locale.gen && sudo locale-gen" + (f"     (también hay: {' '.join(p for p in posibles if p != este)})" if len(posibles) > 1 else ""))
+    if cual != "en" and Path("/usr/lib/firefox").exists():
+        paquetes = [p for p in subprocess.run(["pacman", "-Ssq", f"^firefox-i18n-{cual}(-|$)"], capture_output=True, text=True).stdout.split()]
+        puesto = any(subprocess.run(["pacman", "-Qq", p], capture_output=True).returncode == 0 for p in paquetes)
+        mira(puesto, "Firefox en este idioma", f"sudo pacman -S --needed {paquetes[0]}" + (f"     (también hay: {' '.join(paquetes[1:])})" if paquetes[1:] else "") if paquetes else "no hay paquete: saldrá en inglés")
+    def letras(cuales):
+        return subprocess.run(["fc-list", f"{cuales}:lang={cual}", "family"], capture_output=True, text=True).stdout.strip()
+    mira(letras(""), "hay letra con sus signos", "sudo pacman -S --needed noto-fonts-cjk     (chino, japonés y coreano; para los demás, noto-fonts-extra)")
+    for familia, _ in catalogo.en_bruto()["letra"]["familias"].values():
+        if letras("") and not letras(f":family={familia}"):
+            print(f"· {familia} no tiene todos sus signos: esos saldrán con otra letra")
+    print("Todo listo." if not faltas else f"Faltan {len(faltas)} cosas.")
+    return not faltas
 
 
 def cambiar(cual):
@@ -108,6 +199,10 @@ match sys.argv[1:]:
         print(json.dumps({"idioma": idioma.elegido()}))
     case ["preparar"]:
         sys.exit(not preparar())
+    case ["nuevo", cual]:
+        nuevo(cual)
+    case ["revisar", cual] if cual in idioma.disponibles():
+        sys.exit(not revisar(cual))
     case [cual] if cual in idioma.disponibles():
         sys.exit(not cambiar(cual))
     case _:

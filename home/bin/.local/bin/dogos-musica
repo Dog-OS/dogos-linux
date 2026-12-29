@@ -36,6 +36,7 @@ def en_una_linea(cosa):
 
 
 def cuantas(n):
+    # Al traducir: canciones, vídeos o llamadas que suenan. Va detrás de "Todo en pausa:"
     return trn("{n} cosa", "{n} cosas", n).format(n=n)
 
 
@@ -157,6 +158,7 @@ def panel():
         suena = cosa.estado == "suena"
         if cosa.mando:
             return hoja.boton(x, y, 40, lambda: hacer(musica.alternar, cosa), signo="pausa" if suena else "reproducir", clases="solo si" if suena else "solo", ancho=ancho, derecha=derecha)
+        # Al traducir: botones. "Silenciar" quita el sonido a un programa que no se puede pausar, y "Reproducir" se lo devuelve
         return hoja.boton(x, y, 40, lambda: hacer(musica.alternar, cosa), texto=tr("Silenciar") if suena else tr("Reproducir"), clases="si" if suena else "", derecha=derecha)
 
     def grande(hoja, x, y, ancho, cosa):
@@ -212,7 +214,7 @@ def panel():
             return hoja, grande(hoja, 0, 0, 432, una)
         suenan = [c for c in cosas if c.estado == "suena"]
         n = len(suenan)
-        # Al traducir: va al lado de "Pausar todo" o "Reproducir todo"; en total, unas 35 letras
+        # Al traducir: va al lado de "Pausar todo" o "Reproducir todo"; hasta 18 letras
         cabeza = tr("Todo en pausa") if not n else trn("Suena {n} cosa", "Suenan {n} cosas", n) if n == len(cosas) else trn("Suena {n} de {total}", "Suenan {n} de {total}", n)
         hoja.texto(0, 20, cabeza.format(n=n, total=len(cosas)), "titulo", 200)
         if n > 1:

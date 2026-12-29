@@ -36,7 +36,7 @@ paneles, las ventanas y los programas. No cambia dos cosas: los dibujos de píxe
 del bloqueo y la temperatura grande usan Jersey 10) y las terminales, que necesitan una letra de ancho fijo.
 
 ## Añadir un idioma
-En `idiomas/LEEME.md`. Después se apunta en `opciones` del ajuste `idioma`, con su nombre en su propio idioma.
+En `idiomas/NUEVO_IDIOMA.md`.
 
 ## Añadir un ajuste nuevo
 1. El programa que lo aplica acepta el valor como última palabra.

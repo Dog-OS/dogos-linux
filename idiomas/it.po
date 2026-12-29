@@ -60,6 +60,7 @@ msgstr "Lingua cambiata"
 msgid "La próxima ventana se abre aquí"
 msgstr "La prossima finestra si apre qui"
 
+#. Al traducir: canciones, vídeos o llamadas que suenan. Va detrás de "Todo en pausa:"
 #: home/bin/.local/bin/dogos-musica
 #, python-brace-format
 msgid "{n} cosa"
@@ -114,6 +115,7 @@ msgstr "Successivo su {programa}"
 msgid "Anterior en {programa}"
 msgstr "Precedente su {programa}"
 
+#. Al traducir: botones. "Silenciar" quita el sonido a un programa que no se puede pausar, y "Reproducir" se lo devuelve
 #: home/bin/.local/bin/dogos-musica
 msgid "Silenciar"
 msgstr "Silenzia"
@@ -158,7 +160,7 @@ msgstr "{programa} · silenziato"
 msgid "Lo que pongas en cualquier programa saldrá aquí"
 msgstr "Qui compare l’audio di qualsiasi programma"
 
-#. Al traducir: va al lado de "Pausar todo" o "Reproducir todo"; en total, unas 35 letras
+#. Al traducir: va al lado de "Pausar todo" o "Reproducir todo"; hasta 18 letras
 #: home/bin/.local/bin/dogos-musica
 msgid "Todo en pausa"
 msgstr "Tutto in pausa"
@@ -372,6 +374,7 @@ msgstr "Connesso, con internet"
 msgid "Conectado, pero sin internet"
 msgstr "Connesso, ma senza internet"
 
+#. Al traducir: en hoteles o estaciones, la página donde se acepta el acceso. Es una instrucción
 #: home/bin/.local/bin/dogos-wifi
 msgid "Entra en su página"
 msgstr "Accedi dalla pagina"
@@ -404,15 +407,17 @@ msgstr "Reti"
 msgid "Wifi"
 msgstr "Wi-Fi"
 
-#. Al traducir: a la derecha de la fila, unas 13 letras
+#. Al traducir: la red no tiene contraseña. A la derecha de la fila, unas 13 letras
 #: home/bin/.local/bin/dogos-wifi
 msgid "Abierta"
 msgstr "Aperta"
 
+#. Al traducir: la red pide usuario y contraseña, como en una empresa. Unas 13 letras
 #: home/bin/.local/bin/dogos-wifi
 msgid "Pide usuario"
 msgstr "Chiede utente"
 
+#. Al traducir: la red usa una protección antigua. Unas 13 letras
 #: home/bin/.local/bin/dogos-wifi
 msgid "Poco segura"
 msgstr "Poco sicura"
@@ -544,6 +549,7 @@ msgstr "Disconnetti"
 msgid "Abrirla"
 msgstr "Aprila"
 
+#. Al traducir: las redes guardadas
 #: home/bin/.local/bin/dogos-wifi
 msgid "Guardadas"
 msgstr "Salvate"
@@ -631,6 +637,7 @@ msgstr "Neve"
 msgid "Chubascos"
 msgstr "Rovesci"
 
+#. Al traducir: chubascos de nieve, hasta 12 letras
 #: lib/clima_dibujo.py
 msgid "Nevadas"
 msgstr "Nevicate"
@@ -940,6 +947,10 @@ msgstr "apre"
 #: lib/ventanas.py
 msgid "pasa a la siguiente"
 msgstr "passa alla successiva"
+
+#: lib/ventanas.py
+msgid "Esc"
+msgstr "Esc"
 
 #: lib/ventanas.py
 msgid "cierra"

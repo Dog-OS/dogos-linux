@@ -43,10 +43,11 @@ Una frase entera cada vez, no trozos que se pegan: en otro idioma el orden cambi
 `# Al traducir:` justo encima llega al `.po`. Después, `dogos-idioma preparar` la añade a todos los idiomas, vacía.
 
 ## Añadir un idioma
-Copia `en.po` con el código del idioma nuevo (`fr.po`), cambia `Language:` y `Plural-Forms:` de la cabecera, traduce, y
-añádelo a `opciones` en `ajustes/catalogo.toml`. Las reglas del plural de cada idioma están en el manual de gettext.
-
-Para el menú del clima, copia también `ciudades.en.tsv` (`home/dogos/.config/dogos/`) con las ciudades en ese idioma.
+Los pasos, escritos para que los siga una IA o una persona, están en `NUEVO_IDIOMA.md`. Dos órdenes ayudan:
+```bash
+dogos-idioma nuevo fr      # crea fr.po con todas las frases, para traducirlas
+dogos-idioma revisar fr    # qué le falta, también en el equipo, y la orden que lo arregla
+```
 
 ## Los días, los meses y los demás programas
 Las fechas y los programas ajenos (Dolphin, Chromium...) usan los idiomas del sistema, y cada uno hay que generarlo una

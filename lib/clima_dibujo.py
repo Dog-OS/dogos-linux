@@ -23,7 +23,9 @@ AZUL = "#55b7ea"           # el de las gotas de los iconos: en este panel, el az
 # Al traducir: el estado del cielo, hasta 12 letras
 CIELOS = ((0, "sol", "luna", tr("Despejado")), (2, "sol-nube", "luna-nube", tr("Algo nuboso")), (3, "nube", "nube", tr("Nublado")),
           (48, "niebla", "niebla", tr("Niebla")), (57, "lluvia", "lluvia", tr("Llovizna")), (67, "lluvia", "lluvia", tr("Lluvia")),
-          (77, "nieve", "nieve", tr("Nieve")), (82, "lluvia", "lluvia", tr("Chubascos")), (86, "nieve", "nieve", tr("Nevadas")),
+          (77, "nieve", "nieve", tr("Nieve")), (82, "lluvia", "lluvia", tr("Chubascos")),
+          # Al traducir: chubascos de nieve, hasta 12 letras
+          (86, "nieve", "nieve", tr("Nevadas")),
           (999, "tormenta", "tormenta", tr("Tormenta")))
 SECO = 48  # de aquí en adelante, cae algo
 # Al traducir: hasta 9 letras, y mejor 8

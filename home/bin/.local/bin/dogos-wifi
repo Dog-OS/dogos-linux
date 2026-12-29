@@ -18,7 +18,9 @@ from panel import COMUN, Panel, Plano, unico  # noqa: E402
 ESTADO = Path.home() / ".local/state/dogos"
 VISIBLES = 4   # de las que no están guardadas; el resto, con "Ver más"
 CADA = 10      # segundos entre búsqueda y búsqueda
-INTERNET = {"si": tr("Conectado, con internet"), "no": tr("Conectado, pero sin internet"), "pagina": tr("Entra en su página"), "": tr("Conectado")}
+INTERNET = {"si": tr("Conectado, con internet"), "no": tr("Conectado, pero sin internet"),
+            # Al traducir: en hoteles o estaciones, la página donde se acepta el acceso. Es una instrucción
+            "pagina": tr("Entra en su página"), "": tr("Conectado")}
 CONECTANDO = tr("Conectando…")
 FALLOS = {"clave": tr("La contraseña no es correcta"), "lejos": tr("Ya no se ve esta red"), "direccion": tr("La red no responde")}
 
@@ -163,8 +165,12 @@ def fila(hoja, y, red):
     elif red.tipo == "clave":
         hoja.signo(396, y + 8, "candado")
     else:
-        # Al traducir: a la derecha de la fila, unas 13 letras
-        dice = {"abierta": tr("Abierta"), "usuario": tr("Pide usuario"), "rara": tr("Poco segura")}[red.tipo]
+        # Al traducir: la red no tiene contraseña. A la derecha de la fila, unas 13 letras
+        dice = {"abierta": tr("Abierta"),
+                # Al traducir: la red pide usuario y contraseña, como en una empresa. Unas 13 letras
+                "usuario": tr("Pide usuario"),
+                # Al traducir: la red usa una protección antigua. Unas 13 letras
+                "rara": tr("Poco segura")}[red.tipo]
         piezas.append(hoja.texto(280, y + 26, dice, "chico apagado", 132, lado=1))
         fin = 280
     hoja.texto(56, y + 26, red.nombre, "", fin - 56, medio=True)
@@ -327,6 +333,7 @@ def dibujar(guardadas, otras):
             internet = w.internet()
             y = ficha_actual(hoja, y, red.nombre, INTERNET[internet], red.nivel, (tr("Abrirla"), lambda: lanzar("xdg-open", w.pagina()), "si") if internet == "pagina" else None, True)
         if guardadas:
+            # Al traducir: las redes guardadas
             y = rotulo(hoja, y, tr("Guardadas"))
             for r in guardadas:
                 y = una_red(hoja, y, r)

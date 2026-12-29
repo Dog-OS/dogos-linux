@@ -95,7 +95,7 @@ def pedir(url, **datos):
 
 # --- Ciudades: {"nombre", "lugar", "lat", "lon", "id", "idioma"} -------------
 
-# "Provincia de", "Province of", "dipartimento di", "... Province"
+# "Provincia de", "Province of", "dipartimento di", "... Province": lo que se quita. Es una expresión regular
 PREFIJO = (r"^(Región|Departamento|Comunidad Autónoma|Comunidad|Provincia|Municipio|Estado|Distrito(?: Capital)?) (del? |di |dell[ao] )?|^(Province|County|Region) of "
            r"|^([Dd]ipartimento|[Rr]egione|[Cc]ontea|Città metropolitana) (di |del |dell[ao] )?| (Province|Department|County|Region)$")
 

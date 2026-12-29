@@ -3,11 +3,11 @@ export QT_QPA_PLATFORMTHEME=qt6ct   # los programas Qt toman de qt6ct la letra, 
 # Los programas, en el idioma elegido en Ajustes. Solo valen los generados en el sistema (idiomas/LEEME.md): se queda
 # con el primero que haya. Si no hay ninguno, manda el del sistema (/etc/locale.conf)
 { read -r dogos_idioma < "$HOME/.local/state/dogos/idioma"; } 2>/dev/null || dogos_idioma=es
-case $dogos_idioma in
-    en) dogos_idiomas="en_GB en_US" ;;   # el británico escribe el día antes que el mes
-    *)  dogos_idiomas="${dogos_idioma}_$(printf %s "$dogos_idioma" | tr '[:lower:]' '[:upper:]') es_ES" ;;   # it_IT
-esac
-for dogos_i in $dogos_idiomas; do
-    if locale -a 2>/dev/null | grep -qix "$dogos_i.utf-\?8"; then export LANG="$dogos_i.UTF-8"; break; fi
+dogos_hay=$(locale -a 2>/dev/null | grep -i 'utf-\?8$' || true)
+# it_IT; si no, en_GB (escribe el día antes que el mes); si no, cualquiera de ese idioma (ja_JP, pt_BR); y si no, español
+[ "$dogos_idioma" = en ] && dogos_en=en_GB || dogos_en=
+for dogos_i in "${dogos_idioma}_$(printf %s "$dogos_idioma" | tr '[:lower:]' '[:upper:]')" $dogos_en "${dogos_idioma}_" es_ES; do
+    dogos_cual=$(printf '%s\n' "$dogos_hay" | grep -m1 "^$dogos_i" || true)
+    if [ -n "$dogos_cual" ]; then export LANG="${dogos_cual%.*}.UTF-8"; break; fi
 done
-unset dogos_idioma dogos_idiomas dogos_i
+unset dogos_idioma dogos_hay dogos_en dogos_i dogos_cual

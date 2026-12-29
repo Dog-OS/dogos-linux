@@ -31,7 +31,7 @@ ESTADO = Path.home() / ".local/state/dogos"
 BORDE, ARRIBA, ABAJO = 32, 80, 20          # márgenes; arriba va el buscador
 ENTRE, GRUPO, FILA, CABEZA = 12, 32, 20, 44  # entre tarjetas, entre escritorios, entre filas, y la caseta con su nombre
 MINIMA = 84                                 # alto de la foto más pequeña que aún se reconoce
-AYUDA = (tr("Enter"), tr("abre")), ("Tab", tr("pasa a la siguiente")), ("Esc", tr("cierra"))
+AYUDA = (tr("Enter"), tr("abre")), ("Tab", tr("pasa a la siguiente")), (tr("Esc"), tr("cierra"))
 MAGICO = 10 ** 6                            # el escritorio oculto, el último
 
 

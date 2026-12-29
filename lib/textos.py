@@ -4,6 +4,7 @@ Los pone dogos-tema junto a los colores: la barra (barra/textos.jsonc), el salud
 huecos @...@ de las plantillas del bloqueo y de los avisos. Lo que va entre llaves en la barra lo rellena Waybar.
 """
 import json
+import re
 import shlex
 from pathlib import Path
 
@@ -12,12 +13,22 @@ from idioma import tr
 
 SALUDO = Path(__file__).resolve().parent.parent / "home/fastfetch/.config/fastfetch/config.jsonc"
 
+PAQUETES_FIREFOX = Path("/usr/lib/firefox/browser/extensions")
+
+
+def idioma_firefox():
+    """Cómo llama Firefox al idioma: "it", "es-ES", "pt-BR". Se mira en los paquetes instalados (firefox-i18n-...); el inglés va dentro."""
+    cual = idioma.elegido()
+    hay = sorted(m[1] for p in PAQUETES_FIREFOX.glob("langpack-*") if (m := re.match(rf"langpack-({cual}(-\w+)*)@", p.name)))
+    propio = f"{cual}-{cual.upper()}"  # es-ES antes que es-AR
+    return "en-US" if cual == "en" else propio if propio in hay else next(iter(hay), cual)
+
 
 def huecos():
     """Para las plantillas: @frase_fallo@ y los demás."""
     return {
         "locale": idioma.de_fechas(),
-        "idioma_firefox": {"es": "es-ES", "en": "en-US"}.get(idioma.elegido(), idioma.elegido()),
+        "idioma_firefox": idioma_firefox(),
         # Al traducir: el día en el bloqueo, «martes 29 de diciembre». %A es el día, %-d el número y %B el mes
         "frase_fecha": tr("%A %-d de %B"),
         "frase_espera": tr("Un momento…"),
