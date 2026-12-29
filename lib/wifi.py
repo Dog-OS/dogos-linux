@@ -11,6 +11,8 @@ import gi
 gi.require_version("NM", "1.0")
 from gi.repository import NM, Gio, GLib  # noqa: E402
 
+from idioma import tr  # noqa: E402
+
 CIFRADO, BANDERAS = getattr(NM, "80211ApSecurityFlags"), getattr(NM, "80211ApFlags")
 USUARIO = CIFRADO.KEY_MGMT_802_1X | CIFRADO.KEY_MGMT_EAP_SUITE_B_192
 ABIERTA = CIFRADO.KEY_MGMT_OWE | CIFRADO.KEY_MGMT_OWE_TM  # abiertas que cifran sin contraseña
@@ -34,7 +36,7 @@ class Red:
 
 
 def nombre_de(ssid):
-    return NM.utils_ssid_to_utf8(ssid) or "Red sin nombre"
+    return NM.utils_ssid_to_utf8(ssid) or tr("Red sin nombre")
 
 
 def tipo_de(punto):

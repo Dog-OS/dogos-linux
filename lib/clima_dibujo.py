@@ -8,6 +8,7 @@ import re
 from datetime import datetime
 
 from dibujo import C, ESTADO, Lapiz, grados, hoja, icono, mezcla, rect, redondo
+from idioma import tr
 
 ANCHO, ALTO, ALTO_VACIO = 432, 400, 160     # el contenido; el borde y el margen los pone la ventana
 COLUMNAS = ANCHO // C      # 108 celdas para 24 horas
@@ -19,12 +20,14 @@ LLUVIA, NIVELES = 340, 8   # la lluvia: 8 celdas de alto son el 100 %
 AZUL = "#55b7ea"           # el de las gotas de los iconos: en este panel, el azul es siempre lluvia
 
 # Códigos de la Organización Meteorológica Mundial: hasta cuál, dibujo de día, de noche y texto
-CIELOS = ((0, "sol", "luna", "Despejado"), (2, "sol-nube", "luna-nube", "Algo nuboso"), (3, "nube", "nube", "Nublado"),
-          (48, "niebla", "niebla", "Niebla"), (57, "lluvia", "lluvia", "Llovizna"), (67, "lluvia", "lluvia", "Lluvia"),
-          (77, "nieve", "nieve", "Nieve"), (82, "lluvia", "lluvia", "Chubascos"), (86, "nieve", "nieve", "Nevadas"),
-          (999, "tormenta", "tormenta", "Tormenta"))
+# Al traducir: el estado del cielo, hasta 12 letras
+CIELOS = ((0, "sol", "luna", tr("Despejado")), (2, "sol-nube", "luna-nube", tr("Algo nuboso")), (3, "nube", "nube", tr("Nublado")),
+          (48, "niebla", "niebla", tr("Niebla")), (57, "lluvia", "lluvia", tr("Llovizna")), (67, "lluvia", "lluvia", tr("Lluvia")),
+          (77, "nieve", "nieve", tr("Nieve")), (82, "lluvia", "lluvia", tr("Chubascos")), (86, "nieve", "nieve", tr("Nevadas")),
+          (999, "tormenta", "tormenta", tr("Tormenta")))
 SECO = 48  # de aquí en adelante, cae algo
-DIAS = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+# Al traducir: hasta 9 letras, y mejor 8
+DIAS = (tr("Lunes"), tr("Martes"), tr("Miércoles"), tr("Jueves"), tr("Viernes"), tr("Sábado"), tr("Domingo"))
 GOTA = ("...#...", "...#...", "..###..", "..###..", ".#####.", ".#####.", "#######", "#o#####", "#oo####", ".#####.", "..###..")
 GOTITA = ("..#..", "..#..", ".###.", "#####", "#o###", "#####", ".###.")
 
@@ -53,33 +56,40 @@ def en_hora(datos, i):
 def que_cae(horas):
     codigos = [h["weather_code"] for h in horas]
     if max(codigos) >= 95:
-        return "Tormenta"
-    return "Nieve" if any(c in (71, 73, 75, 77, 85, 86) for c in codigos) else "Lluvia"
+        return tr("Tormenta")
+    return tr("Nieve") if nieva(codigos) else tr("Lluvia")
+
+
+def nieva(codigos):
+    return max(codigos) < 95 and any(c in (71, 73, 75, 77, 85, 86) for c in codigos)
 
 
 def frase(horas, desde):
     """Cuándo puede llover en lo que queda de día, y con qué probabilidad: ("Lluvia probable de 16:00 a 19:00", 82)."""
     tope = max(h["lluvia"] for h in horas[desde:])
     if tope < 10:
-        return "Sin lluvia prevista", None
+        return tr("Sin lluvia prevista"), None
     if tope < 30:
-        return "Lluvia poco probable", tope
+        return tr("Lluvia poco probable"), tope
     if tope < 50:
         cual = next(i for i in range(desde, 24) if horas[i]["lluvia"] == tope)
-        return f"Puede {'nevar' if que_cae([horas[cual]]) == 'Nieve' else 'llover'} hacia las {cual:02}:00", tope
+        puede = tr("Puede nevar hacia las {hora}") if nieva([horas[cual]["weather_code"]]) else tr("Puede llover hacia las {hora}")
+        return puede.format(hora=f"{cual:02}:00"), tope
     empieza = next(i for i in range(desde, 24) if horas[i]["lluvia"] >= 50)
     acaba = next((i for i in range(empieza, 24) if horas[i]["lluvia"] < 50), 24)
+    inicio, fin = f"{empieza:02}:00", f"{acaba:02}:00"
     if (empieza, acaba) == (desde, 24):
-        cuando = "el resto del día" if desde else "todo el día"
+        cuando = tr("el resto del día") if desde else tr("todo el día")
     elif empieza == desde and desde:
-        cuando = f"hasta las {acaba:02}:00"
+        cuando = tr("hasta las {hora}").format(hora=fin)
     elif acaba == 24:
-        cuando = f"desde las {empieza:02}:00"
+        cuando = tr("desde las {hora}").format(hora=inicio)
     elif acaba == empieza + 1:
-        cuando = f"hacia las {empieza:02}:00"
+        cuando = tr("hacia las {hora}").format(hora=inicio)
     else:
-        cuando = f"de {empieza:02}:00 a {acaba:02}:00"
-    return f"{que_cae(horas[empieza:acaba])} probable {cuando}", max(h["lluvia"] for h in horas[empieza:acaba])
+        cuando = tr("de {inicio} a {fin}").format(inicio=inicio, fin=fin)
+    # Al traducir: {que} es Lluvia, Nieve o Tormenta; {cuando}, "todo el día", "de 16:00 a 19:00"... En total, hasta 36 letras
+    return tr("{que} probable {cuando}").format(que=que_cae(horas[empieza:acaba]), cuando=cuando), max(h["lluvia"] for h in horas[empieza:acaba])
 
 
 def general(horas):
@@ -117,12 +127,14 @@ class Dia:
         suya = hora is not None and hora != (None if self.ahora is None else int(self.ahora))
         momento = self.horas[hora] if suya else self.actual
         dibujo, nombre = cielo(momento)
+        siente, moja = tr("Sensación"), tr("Humedad")
+        dato = x + max(100, 11 * max(len(siente), len(moja)))
         return "".join((
             icono(f"cielo-{dibujo}", 0, 40),
             l.pixeles(76, 88, grados(momento["temperature_2m"]), "texto" if suya else "acento", veces=5),
-            l.texto(x, 53, f"{f'{hora:02}:00' if suya else 'Ahora'}, {nombre.lower()}", peso=700),
-            l.texto(x, 77, "Sensación", "apagado"), l.texto(x + 100, 77, grados(momento["apparent_temperature"]), peso=700),
-            l.texto(x, 101, "Humedad", "apagado"), l.texto(x + 100, 101, f"{momento['relative_humidity_2m']}%", peso=700)))
+            l.texto(x, 53, f"{f'{hora:02}:00' if suya else tr('Ahora')}, {nombre.lower()}", peso=700),
+            l.texto(x, 77, siente, "apagado"), l.texto(dato, 77, grados(momento["apparent_temperature"]), peso=700),
+            l.texto(x, 101, moja, "apagado"), l.texto(dato, 101, f"{momento['relative_humidity_2m']}%", peso=700)))
 
     def lluvia(self, hora=None):
         """La frase de la lluvia, con su probabilidad a la derecha."""
@@ -130,7 +142,7 @@ class Dia:
         texto, cuanta = frase(self.horas, desde)
         llueve = cuanta is not None
         if hora is not None:
-            texto, cuanta = f"{que_cae([self.horas[hora]])} a las {hora:02}:00", self.horas[hora]["lluvia"]
+            texto, cuanta = tr("{que} a las {hora}").format(que=que_cae([self.horas[hora]]), hora=f"{hora:02}:00"), self.horas[hora]["lluvia"]
         partes = [gota(0, 315.2, l, AZUL if llueve else l.p["apagado"]), l.texto(20, 330, texto, "texto" if llueve or hora is not None else "apagado")]
         if cuanta is not None:
             partes.append(l.texto(ANCHO, 330, f"{cuanta}%", "azul" if cuanta >= 10 else "apagado", peso=700, lado="end"))
@@ -186,7 +198,7 @@ class Dia:
         def hueco(columna, fila):
             return celda(columna - 2, fila - 1, 5, 3, p["fondo"]) + celda(columna - 1, fila - 2, 3, 5, p["fondo"])
 
-        x_minima, y_minima, minima = rotulo("Mínima", baja, False)
+        x_minima, y_minima, minima = rotulo(tr("Mínima"), baja, False)
         if actual:  # ahora: un cuadrado del color de la temperatura grande y un mástil de puntos
             partes += [celda(actual, f, 1, 1, p["acento"]) for f in range(filas[actual] + 3, FILAS, 2)] + [hueco(actual, filas[actual])]
         if hora is not None:  # la hora señalada: un aro blanco y un mástil continuo, que se corta detrás de "Mínima"
@@ -196,7 +208,7 @@ class Dia:
             partes += [hueco(c, filas[c]), celda(c - 1, filas[c] - 1, 3, 3, p["texto"]), celda(c, filas[c], 1, 1, p["fondo"])]
         if actual:
             partes.append(celda(actual - 1, filas[actual] - 1, 3, 3, p["acento"]))
-        return "".join(partes) + minima + rotulo("Máxima", alta, True)[2] + self.soles()
+        return "".join(partes) + minima + rotulo(tr("Máxima"), alta, True)[2] + self.soles()
 
     def sol(self):
         """Horas de salida y puesta. Si no sale, las dos son iguales; si no se pone, hay 24 entre ellas."""
@@ -208,7 +220,7 @@ class Dia:
         """El sol sale y se pone al pie de la loma, justo donde empieza y acaba la luz. No llevan nombre: ahí no cabe."""
         l, (sale, se_pone) = self.l, self.sol()
         if not 0 < se_pone - sale < 24:
-            return l.texto(ANCHO // 2, SOLES + 18, "El sol no se pone en todo el día" if se_pone > sale else "El sol no sale en todo el día", "apagado", 16, lado="middle")
+            return l.texto(ANCHO // 2, SOLES + 18, tr("El sol no se pone en todo el día") if se_pone > sale else tr("El sol no sale en todo el día"), "apagado", 16, lado="middle")
         a, b = (redondo(h / 24 * COLUMNAS) * C for h in (sale, se_pone))
         dentro = b - a >= 144  # con 8 horas de luz caben las dos horas entre los soles; con menos, van por fuera
         if b - a < 32:  # casi noche polar: que no se pisen

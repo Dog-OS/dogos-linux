@@ -133,6 +133,664 @@ msgstr "Pause all"
 msgid "Reproducir todo"
 msgstr "Play all"
 
+#: home/bin/.local/bin/dogos-weather
+msgid ""
+"Para saber en qué ciudad estás, se le pregunta a get.geojs.io.\n"
+"\n"
+"· Ve la dirección IP de tu conexión, como cualquier página. No se le envía nada más.\n"
+"· Se le pregunta al cambiar de red o una vez al día, y nunca con una VPN puesta.\n"
+"· Aquí se guarda solo la última ciudad. Se borra al elegir otra opción.\n"
+"· Es aproximada: puede salir una ciudad cercana, la de tu compañía de internet."
+msgstr ""
+"To find out which city you’re in, DogOS asks get.geojs.io.\n"
+"\n"
+"· It sees your connection’s IP address, like any website. Nothing else is sent.\n"
+"· It is asked when you change network or once a day, and never while a VPN is on.\n"
+"· Only the last city is stored here. It’s deleted when you pick another option.\n"
+"· It’s approximate: you may get a nearby city, the one your internet provider uses."
+
+#: home/bin/.local/bin/dogos-weather
+msgid "por internet"
+msgstr "via internet"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "por zona horaria"
+msgstr "by time zone"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "actualizando…"
+msgstr "updating…"
+
+#: home/bin/.local/bin/dogos-weather
+#, python-brace-format
+msgid "datos de las {hora}"
+msgstr "data from {hora}"
+
+#: home/bin/.local/bin/dogos-weather
+#, python-brace-format
+msgid "datos del {dia}"
+msgstr "data from {dia}"
+
+#: home/bin/.local/bin/dogos-weather
+#, python-brace-format
+msgid "allí, {hora}"
+msgstr "local time {hora}"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "n/d"
+msgstr "n/a"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Clima"
+msgstr "Weather"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Elige una ciudad con un clic"
+msgstr "Click to choose a city"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Sin conexión"
+msgstr "Offline"
+
+#: home/bin/.local/bin/dogos-weather
+#, python-brace-format
+msgid "Hoy, de {minima} a {maxima}"
+msgstr "Today, {minima} to {maxima}"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Clic derecho: detalles"
+msgstr "Right click: details"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Mirando el cielo…"
+msgstr "Looking at the sky…"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Hoy"
+msgstr "Today"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Mañana"
+msgstr "Tomorrow"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "5 días"
+msgstr "5 days"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Sin ciudad"
+msgstr "No city"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Elígela con un clic en la nube"
+msgstr "Click the cloud to choose one"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Ábrelo otra vez cuando haya red"
+msgstr "Open it again when you’re online"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Escribe una ciudad o un pueblo de cualquier país y pulsa Enter."
+msgstr "Type a city or town in any country and press Enter."
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Buscar:"
+msgstr "Search:"
+
+#: home/bin/.local/bin/dogos-weather
+#, python-brace-format
+msgid "No encuentro «{texto}». Prueba con el nombre completo o con el del municipio."
+msgstr "Can’t find “{texto}”. Try the full name, or the name of its municipality."
+
+#: home/bin/.local/bin/dogos-weather
+msgid "No hay conexión con el buscador. Prueba dentro de un momento."
+msgstr "Can’t reach the search service. Try again in a moment."
+
+#: home/bin/.local/bin/dogos-weather
+msgid "¿Cuál?"
+msgstr "Which one?"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Escribe otra ciudad o pueblo, o pulsa Esc para volver."
+msgstr "Type another city or town, or press Esc to go back."
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Quitar:"
+msgstr "Remove:"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "¿Usarla?"
+msgstr "Use it?"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "No, dejarlo como está"
+msgstr "No, leave it as it is"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Sí, usar internet"
+msgstr "Yes, use the internet"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Buscar otra ciudad o pueblo…"
+msgstr "Search for another city or town…"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Quitar una de la lista…"
+msgstr "Remove one from the list…"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Mi ubicación, por internet…"
+msgstr "My location, via internet…"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "La de la zona horaria del equipo"
+msgstr "The one for this computer’s time zone"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "Ciudad:"
+msgstr "City:"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "elige, o escribe otra"
+msgstr "choose, or type another"
+
+#: home/bin/.local/bin/dogos-weather
+#, python-brace-format
+msgid "Por internet ({ciudad})"
+msgstr "Via internet ({ciudad})"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "buscando"
+msgstr "searching"
+
+#: home/bin/.local/bin/dogos-weather
+#, python-brace-format
+msgid "Por zona horaria ({ciudad})"
+msgstr "By time zone ({ciudad})"
+
+#: home/bin/.local/bin/dogos-weather
+msgid "ninguna"
+msgstr "none"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Conectado, con internet"
+msgstr "Connected, internet works"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Conectado, pero sin internet"
+msgstr "Connected, but no internet"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Entra en su página"
+msgstr "Sign in on its page"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Conectado"
+msgstr "Connected"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Conectando…"
+msgstr "Connecting…"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "La contraseña no es correcta"
+msgstr "The password is wrong"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Ya no se ve esta red"
+msgstr "This network is out of range"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "La red no responde"
+msgstr "The network isn’t responding"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Redes"
+msgstr "Networks"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Wifi"
+msgstr "Wi-Fi"
+
+#. Al traducir: a la derecha de la fila, unas 13 letras
+#: home/bin/.local/bin/dogos-wifi
+msgid "Abierta"
+msgstr "Open"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Pide usuario"
+msgstr "Needs a login"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Poco segura"
+msgstr "Low security"
+
+#: home/bin/.local/bin/dogos-wifi
+#, python-brace-format
+msgid "Has vuelto a {red}."
+msgstr "You’re back on {red}."
+
+#: home/bin/.local/bin/dogos-wifi
+#, python-brace-format
+msgid "Volviendo a {red}…"
+msgstr "Going back to {red}…"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Es demasiado corta"
+msgstr "It’s too short"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Mínimo, 8 letras o números."
+msgstr "At least 8 letters or numbers."
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "La contraseña guardada ya no vale"
+msgstr "The saved password no longer works"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Escribe la nueva."
+msgstr "Type the new one."
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "No se pudo conectar"
+msgstr "Couldn’t connect"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Prueba otra vez."
+msgstr "Try again."
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Contraseña"
+msgstr "Password"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Conectar"
+msgstr "Connect"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Cancelar"
+msgstr "Cancel"
+
+#: home/bin/.local/bin/dogos-wifi
+#, python-brace-format
+msgid "Teclado {idioma}"
+msgstr "Keys: {idioma}"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Si la olvidas, tendrás que volver a escribir su contraseña."
+msgstr "If you forget it, you’ll have to type its password again."
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Si la olvidas, no se conectará sola cuando la tengas cerca."
+msgstr "If you forget it, it won’t connect by itself when it’s nearby."
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Conservar"
+msgstr "Keep"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Olvidar"
+msgstr "Forget"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Dejarlo"
+msgstr "Leave it"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Probar otra vez"
+msgstr "Try again"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Pide usuario y contraseña, como las de empresa o universidad. Se prepara una vez, en otra ventana. Allí, escribe el nombre de la red tal como sale aquí."
+msgstr "It asks for a username and password, like work or university networks. Set it up once, in another window. Type the network name there exactly as shown here."
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Usa un sistema de seguridad antiguo, fácil de romper. Se prepara en otra ventana. Allí, escribe el nombre de la red tal como sale aquí."
+msgstr "It uses an old security system that is easy to break. Set it up in another window. Type the network name there exactly as shown here."
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Preparar"
+msgstr "Set up"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Cable"
+msgstr "Cable"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "No se encuentra el wifi del equipo"
+msgstr "No Wi-Fi device found"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "El wifi está apagado"
+msgstr "Wi-Fi is off"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Enciéndelo con la tecla del portátil"
+msgstr "Turn it on with the laptop’s key"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Encender"
+msgstr "Turn on"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Si te desconectas, no vuelve sola hasta que la elijas. Si la olvidas, tampoco se conectará sola otro día."
+msgstr "If you disconnect, it won’t come back until you pick it. If you forget it, it won’t connect by itself another day either."
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Si te desconectas, no vuelve sola hasta que la elijas. Si la olvidas, tendrás que escribir otra vez su contraseña."
+msgstr "If you disconnect, it won’t come back until you pick it. If you forget it, you’ll have to type its password again."
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Cerrar"
+msgstr "Close"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Desconectar"
+msgstr "Disconnect"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Abrirla"
+msgstr "Open it"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Guardadas"
+msgstr "Saved"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Otras redes"
+msgstr "Other networks"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "No se ve ninguna red"
+msgstr "No networks in range"
+
+#: home/bin/.local/bin/dogos-wifi
+#, python-brace-format
+msgid "Se vuelve a buscar sola cada {n} segundos"
+msgstr "It searches again every {n} seconds"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Buscar ahora"
+msgstr "Search now"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Ver menos"
+msgstr "Show less"
+
+#: home/bin/.local/bin/dogos-wifi
+#, python-brace-format
+msgid "Ver {n} más"
+msgid_plural "Ver {n} más"
+msgstr[0] "Show {n} more"
+msgstr[1] "Show {n} more"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Opciones avanzadas"
+msgstr "Advanced options"
+
+#: home/bin/.local/bin/dogos-wifi
+#, python-brace-format
+msgid "No se pudo conectar a {red}"
+msgstr "Couldn’t connect to {red}"
+
+#: home/bin/.local/bin/dogos-wifi
+#, python-brace-format
+msgid "Conectado a {red}"
+msgstr "Connected to {red}"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Con internet"
+msgstr "Internet works"
+
+#: home/bin/.local/bin/dogos-wifi
+msgid "Pero sin internet"
+msgstr "But no internet"
+
+#. Al traducir: el estado del cielo, hasta 12 letras
+#: lib/clima_dibujo.py
+msgid "Despejado"
+msgstr "Clear"
+
+#: lib/clima_dibujo.py
+msgid "Algo nuboso"
+msgstr "Some clouds"
+
+#: lib/clima_dibujo.py
+msgid "Nublado"
+msgstr "Cloudy"
+
+#: lib/clima_dibujo.py
+msgid "Niebla"
+msgstr "Fog"
+
+#: lib/clima_dibujo.py
+msgid "Llovizna"
+msgstr "Drizzle"
+
+#: lib/clima_dibujo.py
+msgid "Lluvia"
+msgstr "Rain"
+
+#: lib/clima_dibujo.py
+msgid "Nieve"
+msgstr "Snow"
+
+#: lib/clima_dibujo.py
+msgid "Chubascos"
+msgstr "Showers"
+
+#: lib/clima_dibujo.py
+msgid "Nevadas"
+msgstr "Snowfall"
+
+#: lib/clima_dibujo.py
+msgid "Tormenta"
+msgstr "Storm"
+
+#. Al traducir: hasta 9 letras, y mejor 8
+#: lib/clima_dibujo.py
+msgid "Lunes"
+msgstr "Mon"
+
+#: lib/clima_dibujo.py
+msgid "Martes"
+msgstr "Tue"
+
+#: lib/clima_dibujo.py
+msgid "Miércoles"
+msgstr "Wed"
+
+#: lib/clima_dibujo.py
+msgid "Jueves"
+msgstr "Thu"
+
+#: lib/clima_dibujo.py
+msgid "Viernes"
+msgstr "Fri"
+
+#: lib/clima_dibujo.py
+msgid "Sábado"
+msgstr "Sat"
+
+#: lib/clima_dibujo.py
+msgid "Domingo"
+msgstr "Sun"
+
+#: lib/clima_dibujo.py
+msgid "Sin lluvia prevista"
+msgstr "No rain expected"
+
+#: lib/clima_dibujo.py
+msgid "Lluvia poco probable"
+msgstr "Rain unlikely"
+
+#: lib/clima_dibujo.py
+#, python-brace-format
+msgid "Puede nevar hacia las {hora}"
+msgstr "It may snow around {hora}"
+
+#: lib/clima_dibujo.py
+#, python-brace-format
+msgid "Puede llover hacia las {hora}"
+msgstr "It may rain around {hora}"
+
+#: lib/clima_dibujo.py
+msgid "el resto del día"
+msgstr "from now on"
+
+#: lib/clima_dibujo.py
+msgid "todo el día"
+msgstr "all day"
+
+#: lib/clima_dibujo.py
+#, python-brace-format
+msgid "hasta las {hora}"
+msgstr "until {hora}"
+
+#: lib/clima_dibujo.py
+#, python-brace-format
+msgid "desde las {hora}"
+msgstr "from {hora}"
+
+#: lib/clima_dibujo.py
+#, python-brace-format
+msgid "hacia las {hora}"
+msgstr "around {hora}"
+
+#: lib/clima_dibujo.py
+#, python-brace-format
+msgid "de {inicio} a {fin}"
+msgstr "from {inicio} to {fin}"
+
+#. Al traducir: {que} es Lluvia, Nieve o Tormenta; {cuando}, "todo el día", "de 16:00 a 19:00"... En total, hasta 36 letras
+#: lib/clima_dibujo.py
+#, python-brace-format
+msgid "{que} probable {cuando}"
+msgstr "{que} likely {cuando}"
+
+#: lib/clima_dibujo.py
+msgid "Sensación"
+msgstr "Feels like"
+
+#: lib/clima_dibujo.py
+msgid "Humedad"
+msgstr "Humidity"
+
+#: lib/clima_dibujo.py
+msgid "Ahora"
+msgstr "Now"
+
+#: lib/clima_dibujo.py
+#, python-brace-format
+msgid "{que} a las {hora}"
+msgstr "{que} at {hora}"
+
+#: lib/clima_dibujo.py
+msgid "Mínima"
+msgstr "Low"
+
+#: lib/clima_dibujo.py
+msgid "Máxima"
+msgstr "High"
+
+#: lib/clima_dibujo.py
+msgid "El sol no se pone en todo el día"
+msgstr "The sun doesn’t set all day"
+
+#: lib/clima_dibujo.py
+msgid "El sol no sale en todo el día"
+msgstr "The sun doesn’t rise all day"
+
 #: lib/musica.py
 msgid "Otra pestaña"
 msgstr "Another tab"
+
+#: lib/programas.py
+msgid "italiano"
+msgstr "Italian"
+
+#: lib/programas.py
+msgid "español"
+msgstr "Spanish"
+
+#: lib/programas.py
+msgid "español latino"
+msgstr "Latin American Spanish"
+
+#: lib/programas.py
+msgid "inglés"
+msgstr "English"
+
+#: lib/programas.py
+msgid "inglés británico"
+msgstr "British English"
+
+#: lib/programas.py
+msgid "francés"
+msgstr "French"
+
+#: lib/programas.py
+msgid "alemán"
+msgstr "German"
+
+#: lib/programas.py
+msgid "portugués"
+msgstr "Portuguese"
+
+#: lib/programas.py
+msgid "portugués de Brasil"
+msgstr "Brazilian Portuguese"
+
+#: lib/programas.py
+msgid "Ventana"
+msgstr "Window"
+
+#: lib/ventanas.py
+msgid "Enter"
+msgstr "Enter"
+
+#: lib/ventanas.py
+msgid "abre"
+msgstr "opens"
+
+#: lib/ventanas.py
+msgid "pasa a la siguiente"
+msgstr "goes to the next"
+
+#: lib/ventanas.py
+msgid "cierra"
+msgstr "closes"
+
+#: lib/ventanas.py
+msgid "Escribe para buscar"
+msgstr "Type to search"
+
+#: lib/ventanas.py
+msgid "No hay ventanas abiertas"
+msgstr "No open windows"
+
+#: lib/ventanas.py
+msgid "Escritorio oculto"
+msgstr "Hidden workspace"
+
+#: lib/ventanas.py
+#, python-brace-format
+msgid "Escritorio {n}"
+msgstr "Workspace {n}"
+
+#: lib/ventanas.py
+msgid "Aquí"
+msgstr "Here"
+
+#: lib/ventanas.py
+msgid "Estás aquí"
+msgstr "You’re here"
+
+#: lib/ventanas.py
+#, python-brace-format
+msgid "{n} de {total}"
+msgstr "{n} of {total}"
+
+#: lib/wifi.py
+msgid "Red sin nombre"
+msgstr "Unnamed network"

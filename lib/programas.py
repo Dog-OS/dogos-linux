@@ -8,6 +8,8 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
+from idioma import tr
+
 
 def conectar(buzon):
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -49,7 +51,8 @@ def idioma():
     if not teclados:
         return ""
     cual = teclados[0]["layout"].split(",")[teclados[0]["active_layout_index"]]
-    return {"it": "italiano", "es": "español", "latam": "español latino", "us": "inglés", "gb": "inglés británico", "fr": "francés", "de": "alemán", "pt": "portugués", "br": "portugués de Brasil"}.get(cual, cual)
+    return {"it": tr("italiano"), "es": tr("español"), "latam": tr("español latino"), "us": tr("inglés"), "gb": tr("inglés británico"), "fr": tr("francés"), "de": tr("alemán"),
+            "pt": tr("portugués"), "br": tr("portugués de Brasil")}.get(cual, cual)
 
 
 @lru_cache
@@ -72,7 +75,7 @@ def programa(clase):
     app = app or por_clase().get(clase.lower())
     if app:
         return app.get_name(), app.get_icon() or Gio.ThemedIcon.new("application-x-executable")
-    return (clase.split(".")[-1] or "Ventana").capitalize(), Gio.ThemedIcon.new_from_names([clase, clase.lower(), "application-x-executable"])
+    return (clase.split(".")[-1] or tr("Ventana")).capitalize(), Gio.ThemedIcon.new_from_names([clase, clase.lower(), "application-x-executable"])
 
 
 def titulo_limpio(titulo, nombre, clase):

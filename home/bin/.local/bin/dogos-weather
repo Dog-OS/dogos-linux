@@ -23,6 +23,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
 import clima_dibujo as dibujo  # noqa: E402
+import idioma  # noqa: E402
+from idioma import tr  # noqa: E402
 from panel import Panel, unico  # noqa: E402
 
 
@@ -46,12 +48,12 @@ UN_DIA = 24 * 3600
 VALE = 10 * 60  # segundos que sirve una respuesta. Menos que los 15 minutos de la barra, para que ella siempre pregunte
 FALLOS = (OSError, ValueError, LookupError, TypeError)  # sin red, o una respuesta rara
 
-PERMISO = """Para saber en qué ciudad estás, se le pregunta a get.geojs.io.
+PERMISO = tr("""Para saber en qué ciudad estás, se le pregunta a get.geojs.io.
 
 · Ve la dirección IP de tu conexión, como cualquier página. No se le envía nada más.
 · Se le pregunta al cambiar de red o una vez al día, y nunca con una VPN puesta.
 · Aquí se guarda solo la última ciudad. Se borra al elegir otra opción.
-· Es aproximada: puede salir una ciudad cercana, la de tu compañía de internet."""
+· Es aproximada: puede salir una ciudad cercana, la de tu compañía de internet.""")
 
 
 # --- Archivos y red ---------------------------------------------------------
@@ -89,15 +91,20 @@ def pedir(url, **datos):
 
 # --- Ciudades: {"nombre", "lugar", "lat", "lon"} ----------------------------
 
+# "Provincia de", "Province of", "dipartimento di", "... Province"
+PREFIJO = (r"^(Región|Departamento|Comunidad Autónoma|Comunidad|Provincia|Municipio|Estado|Distrito) (del? |di |dell[ao] )?|^(Province|County|Region) of "
+           r"|^([Dd]ipartimento|[Rr]egione|[Cc]ontea|Città metropolitana) (di |del |dell[ao] )?| (Province|Department|County|Region)$")
+
+
 def buscar(texto):
-    """Ciudades y pueblos de todo el mundo con ese nombre, en español."""
+    """Ciudades y pueblos de todo el mundo con ese nombre, en el idioma elegido: en italiano hay que buscar "Milano"."""
     sitios = {}
-    for r in pedir(BUSCADOR, name=texto, count=20, language="es").get("results", []):
+    for r in pedir(BUSCADOR, name=texto, count=20, language=idioma.elegido()).get("results", []):
         if not r.get("feature_code", "PPL").startswith(("PPL", "ADM")):
             continue  # aeropuertos, parques...
         lugar = []  # de cerca a lejos y sin repetir: "Milán, Lombardía, Italia"
         for parte in (r.get("admin2"), r.get("admin1"), r.get("country")):
-            parte = re.sub(r"^(Región|Departamento|Comunidad Autónoma|Comunidad|Provincia|Municipio|Estado|Distrito) (del? )?", "", parte or "")
+            parte = re.sub(PREFIJO, "", parte or "")
             if parte and parte not in lugar and not re.match(re.escape(r["name"]) + r"\b", parte):
                 lugar.append(parte)
         sitio = {"nombre": r["name"], "lugar": ", ".join(lugar), "lat": r["latitude"], "lon": r["longitude"]}
@@ -105,8 +112,8 @@ def buscar(texto):
     return list(sitios.values())
 
 
-def en_espanol(sitio):
-    """La misma ciudad con su nombre en español ("Rome" es "Roma"). Si no aparece cerca, se queda como está."""
+def traducida(sitio):
+    """La misma ciudad con su nombre en el idioma elegido ("Rome" es "Roma"). Si no aparece cerca, se queda como está."""
     for otro in buscar(sitio["nombre"]):
         if abs(otro["lat"] - sitio["lat"]) < 0.5 and abs(otro["lon"] - sitio["lon"]) < 0.5:
             return otro
@@ -131,7 +138,8 @@ def por_zona(preguntar_fuera=True):
     """La ciudad de la zona horaria del equipo. Sale de un archivo del sistema: no se pregunta dónde estás."""
     zona = str(Path("/etc/localtime").resolve()).removeprefix(f"{ZONAS}/")
     guardada = leer(UBICACION).get("zona", {})
-    if guardada.get("zona") == zona:
+    mia = guardada.get("zona") == zona
+    if mia and (guardada.get("idioma", "es") == idioma.elegido() or not preguntar_fuera):
         return guardada["sitio"]
     for fila in (ZONAS / "zone.tab").read_text().splitlines():
         campos = fila.split("\t")
@@ -147,10 +155,10 @@ def por_zona(preguntar_fuera=True):
     sitio = {"nombre": zona.rpartition("/")[2].replace("_", " "), "lugar": "", "lat": grados[0], "lon": grados[1]}
     if preguntar_fuera:
         try:
-            sitio = en_espanol(sitio)
-            guardar(UBICACION, leer(UBICACION) | {"zona": {"zona": zona, "sitio": sitio}})
-        except FALLOS:
-            pass  # sin red: vale el nombre original, y se intenta otra vez luego
+            sitio = traducida(sitio)
+            guardar(UBICACION, leer(UBICACION) | {"zona": {"zona": zona, "idioma": idioma.elegido(), "sitio": sitio}})
+        except FALLOS:  # sin red: vale el nombre que haya, y se intenta otra vez luego
+            return guardada["sitio"] if mia else sitio
     return sitio
 
 
@@ -166,25 +174,36 @@ def conexion():
     return " ".join(fisicas), any(tipo in ("vpn", "wireguard", "tun") for tipo, _ in redes)
 
 
+def en_mi_idioma(ultima):
+    """La última ciudad que dijo internet. Si has cambiado de idioma, cambia su nombre, sin volver a preguntar dónde estás."""
+    if ultima and ultima.get("idioma", "es") != idioma.elegido():
+        try:
+            ultima = ultima | {"idioma": idioma.elegido(), "sitio": traducida(ultima.get("original", ultima["sitio"]))}
+            guardar(UBICACION, leer(UBICACION) | {"internet": ultima})
+        except FALLOS:
+            pass
+    return ultima.get("sitio")
+
+
 def por_internet():
     """La ciudad que corresponde a la IP. Pregunta lo mínimo: al cambiar de red o al pasar un día."""
     ultima = leer(UBICACION).get("internet", {})
     red, vpn = conexion()
     if vpn or not red or (ultima.get("red") == red and abs(time.time() - ultima["hora"]) < UN_DIA):
-        return ultima.get("sitio")
+        return en_mi_idioma(ultima)
     try:
         d = pedir(LOCALIZADOR)
         sitio = {"nombre": d.get("city") or d.get("region") or d["country"], "lugar": d.get("country", ""),
                  "lat": round(float(d["latitude"]), 2), "lon": round(float(d["longitude"]), 2)}
-        sitio = en_espanol(sitio)
-        guardar(UBICACION, leer(UBICACION) | {"internet": {"red": red, "hora": int(time.time()), "sitio": sitio}})
-        return sitio
+        nueva = {"red": red, "hora": int(time.time()), "idioma": idioma.elegido(), "original": sitio, "sitio": traducida(sitio)}
+        guardar(UBICACION, leer(UBICACION) | {"internet": nueva})
+        return nueva["sitio"]
     except FALLOS:
         return ultima.get("sitio")
 
 
 def como_se_supo():
-    return {"ciudad": "", "internet": "por internet"}.get(leer(ELECCION).get("modo"), "por zona horaria")
+    return {"ciudad": "", "internet": tr("por internet")}.get(leer(ELECCION).get("modo"), tr("por zona horaria"))
 
 
 def donde():
@@ -194,7 +213,7 @@ def donde():
         return eleccion["ciudad"], como
     if eleccion.get("modo") == "internet" and (sitio := por_internet()):
         return sitio, como
-    return por_zona(), "por zona horaria"
+    return por_zona(), tr("por zona horaria")
 
 
 # --- El pronóstico ----------------------------------------------------------
@@ -244,11 +263,13 @@ def notas(p, como, alli, buscando=False):
     """Lo que hay que saber de los datos: (texto, si es un problema)."""
     if time.time() - p["hora"] > 3600:
         if buscando:
-            return "actualizando…", False
+            return tr("actualizando…"), False
         cuando = datetime.fromtimestamp(p["hora"])
-        return f"datos {f'de las {cuando:%H:%M}' if cuando.date() == datetime.now().date() else f'del {cuando:%d/%m}'}", True
+        if cuando.date() == datetime.now().date():
+            return tr("datos de las {hora}").format(hora=f"{cuando:%H:%M}"), True
+        return tr("datos del {dia}").format(dia=f"{cuando:%d/%m}"), True
     if alli.hour != datetime.now().hour:
-        return f"allí, {alli:%H:%M}", False
+        return tr("allí, {hora}").format(hora=f"{alli:%H:%M}"), False
     return como, False
 
 
@@ -261,7 +282,7 @@ def barra():
             time.sleep(4)
         sitio, como = donde()
         if not sitio:
-            return {"text": "n/d", "tooltip": "<b>Clima</b>\nElige una ciudad con un clic", "class": "sin-datos"}
+            return {"text": tr("n/d"), "tooltip": f"<b>{tr('Clima')}</b>\n{tr('Elige una ciudad con un clic')}", "class": "sin-datos"}
         try:
             p = guardado(sitio)
             if not reciente(p):
@@ -271,14 +292,14 @@ def barra():
             pass
     nombre = html.escape(sitio["nombre"], quote=False)
     if not p:
-        return {"text": "n/d", "tooltip": f"<b>{nombre}</b>\nSin conexión", "class": "sin-datos"}
+        return {"text": tr("n/d"), "tooltip": f"<b>{nombre}</b>\n{tr('Sin conexión')}", "class": "sin-datos"}
     momento, alli, dia = al_momento(p)
     clase, texto = dibujo.cielo(momento)
     nota, problema = notas(p, como, alli)
     minima, maxima = (dibujo.grados(p["datos"]["daily"][f"temperature_2m_{c}"][dia]) for c in ("min", "max"))
     return {"text": dibujo.grados(momento["temperature_2m"]), "class": clase,
-            "tooltip": f"<b>{nombre}: {texto.lower()}</b>\nHoy, de {minima} a {maxima}"
-            + (f"\n{nota.capitalize()}" if problema else "") + "\n<span alpha='70%'>Clic derecho: detalles</span>"}
+            "tooltip": f"<b>{nombre}: {texto.lower()}</b>\n" + tr("Hoy, de {minima} a {maxima}").format(minima=minima, maxima=maxima)
+            + (f"\n{nota.capitalize()}" if problema else "") + f"\n<span alpha='70%'>{tr('Clic derecho: detalles')}</span>"}
 
 
 # --- El panel ---------------------------------------------------------------
@@ -311,7 +332,7 @@ def panel():
         return
     ultimo = leer(GUARDADO)  # primero, lo que ya se sabe
     sabido = guardado(ultimo.get("sitio"))
-    visto = {"p": sabido, "como": como_se_supo(), "mensaje": ("Mirando el cielo…", ""), "vista": 0, "buscando": True}
+    visto = {"p": sabido, "como": como_se_supo(), "mensaje": (tr("Mirando el cielo…"), ""), "vista": 0, "buscando": True}
     listo = [dibujar(visto)]  # se dibuja mientras carga GTK, que es lo que más tarda
 
     ventana = Panel("dogos-clima", CSS)
@@ -336,7 +357,7 @@ def panel():
         senalada[0] = None
         if alto == dibujo.ALTO:
             botones = Gtk.Box(spacing=8, margin_top=dibujo.BOTONES, **arriba)
-            for n, nombre in enumerate(("Hoy", "Mañana", "5 días")):
+            for n, nombre in enumerate((tr("Hoy"), tr("Mañana"), tr("5 días"))):
                 b = Gtk.Button(label=nombre, relief=Gtk.ReliefStyle.NONE, can_focus=False)
                 b.get_style_context().add_class("activo" if n == visto["vista"] else "normal")
                 b.connect("clicked", lambda _, n=n: ver(n))
@@ -444,7 +465,7 @@ def panel():
 
     def refrescar():
         """En otro hilo, para que la ventana no espere a la red."""
-        p, como, mensaje = None, "", ("Sin ciudad", "Elígela con un clic en la nube")
+        p, como, mensaje = None, "", (tr("Sin ciudad"), tr("Elígela con un clic en la nube"))
         try:
             sitio, por = donde()
             if sitio:
@@ -452,7 +473,7 @@ def panel():
                 if not reciente(p):
                     p = pronostico(sitio)
         except FALLOS:
-            mensaje = "Sin conexión", "Ábrelo otra vez cuando haya red"
+            mensaje = tr("Sin conexión"), tr("Ábrelo otra vez cuando haya red")
         visto["buscando"] = False
         if (p, como) != (visto["p"], visto["como"]) or not reciente(p):
             GLib.idle_add(lambda: llegan(p=p, como=como, mensaje=mensaje) and False)
@@ -517,29 +538,29 @@ def poner_ciudad(sitio):
 
 
 def buscar_otra(texto=None):
-    aviso = "Escribe una ciudad o un pueblo de cualquier país y pulsa Enter."
+    aviso = tr("Escribe una ciudad o un pueblo de cualquier país y pulsa Enter.")
     while True:
         if not texto:
-            texto = subprocess.run(["fuzzel", "--dmenu", "--prompt-only=Buscar: ", "--width=66", f"--mesg={aviso}"],
+            texto = subprocess.run(["fuzzel", "--dmenu", f"--prompt-only={tr('Buscar:')} ", "--width=66", f"--mesg={aviso}"],
                                    capture_output=True, text=True).stdout.strip()
             if not texto:
                 return False
         try:
             sitios = buscar(texto)
-            aviso = f"No encuentro «{texto}». Prueba con el nombre completo o con el del municipio."
+            aviso = tr("No encuentro «{texto}». Prueba con el nombre completo o con el del municipio.").format(texto=texto)
         except FALLOS:
-            sitios, aviso = [], "No hay conexión con el buscador. Prueba dentro de un momento."
+            sitios, aviso = [], tr("No hay conexión con el buscador. Prueba dentro de un momento.")
         if sitios:
-            cual = preguntar("¿Cuál?", en_lineas(sitios), "--only-match")
+            cual = preguntar(tr("¿Cuál?"), en_lineas(sitios), "--only-match")
             if isinstance(cual, int):
                 return poner_ciudad(sitios[cual])
-            aviso = "Escribe otra ciudad o pueblo, o pulsa Esc para volver."
+            aviso = tr("Escribe otra ciudad o pueblo, o pulsa Esc para volver.")
         texto = None
 
 
 def quitar_una():
     ciudades = mis_ciudades()
-    cual = preguntar("Quitar:", en_lineas(ciudades), "--only-match")
+    cual = preguntar(tr("Quitar:"), en_lineas(ciudades), "--only-match")
     if isinstance(cual, int):
         del ciudades[cual]  # si es la que tienes puesta, sigue puesta: solo sale de la lista
         guardar(ELECCION, leer(ELECCION) | {"ciudades": ciudades})
@@ -547,7 +568,7 @@ def quitar_una():
 
 
 def pedir_permiso():
-    return preguntar("¿Usarla?", ["No, dejarlo como está", "Sí, usar internet"], "--only-match", "--width=88", f"--mesg={PERMISO}") == 1 and poner("internet")
+    return preguntar(tr("¿Usarla?"), [tr("No, dejarlo como está"), tr("Sí, usar internet")], "--only-match", "--width=88", f"--mesg={PERMISO}") == 1 and poner("internet")
 
 
 def elegir():
@@ -558,13 +579,13 @@ def elegir():
         punto = lambda puesto: "●" if puesto else "○"
         opciones = [(punto(modo == "ciudad" and (s["lat"], s["lon"]) == (puesta["lat"], puesta["lon"])), t, lambda s=s: poner_ciudad(s))
                     for s, t in zip(ciudades, en_lineas(ciudades))]
-        opciones.append(("⊕", "Buscar otra ciudad o pueblo…", buscar_otra))
+        opciones.append(("⊕", tr("Buscar otra ciudad o pueblo…"), buscar_otra))
         if ciudades:
-            opciones.append(("⊖", "Quitar una de la lista…", quitar_una))
-        opciones.append((punto(modo == "internet"), "Mi ubicación, por internet…", pedir_permiso))
-        opciones.append((punto(modo == "zona"), "La de la zona horaria del equipo", lambda: poner("zona")))
+            opciones.append(("⊖", tr("Quitar una de la lista…"), quitar_una))
+        opciones.append((punto(modo == "internet"), tr("Mi ubicación, por internet…"), pedir_permiso))
+        opciones.append((punto(modo == "zona"), tr("La de la zona horaria del equipo"), lambda: poner("zona")))
         marcada = next((i for i, o in enumerate(opciones) if o[0] == "●"), 0)
-        cual = preguntar("Ciudad:", [f"{senal} {texto}" for senal, texto, _ in opciones], f"--select-index={marcada}", "--placeholder=elige, o escribe otra")
+        cual = preguntar(tr("Ciudad:"), [f"{senal} {texto}" for senal, texto, _ in opciones], f"--select-index={marcada}", f"--placeholder={tr('elige, o escribe otra')}")
         if cual is None or (buscar_otra(cual) if isinstance(cual, str) else opciones[cual][2]()):
             return
 
@@ -575,8 +596,10 @@ def ver():
     if eleccion.get("modo") == "ciudad":
         return {"ciudad": eleccion["ciudad"]["nombre"]}
     if eleccion.get("modo") == "internet":
-        return {"ciudad": f"Por internet ({leer(UBICACION).get('internet', {}).get('sitio', {}).get('nombre', 'buscando')})"}
-    return {"ciudad": f"Por zona horaria ({(por_zona(preguntar_fuera=False) or {}).get('nombre', 'ninguna')})"}
+        sitio = leer(UBICACION).get("internet", {}).get("sitio", {})
+        return {"ciudad": tr("Por internet ({ciudad})").format(ciudad=sitio.get("nombre", tr("buscando")))}
+    sitio = por_zona(preguntar_fuera=False) or {}
+    return {"ciudad": tr("Por zona horaria ({ciudad})").format(ciudad=sitio.get("nombre", tr("ninguna")))}
 
 
 match sys.argv[1:]:

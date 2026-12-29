@@ -23,6 +23,7 @@ gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
 
 import programas  # noqa: E402
+from idioma import tr  # noqa: E402
 from panel import BASE, COMUN, reducir  # noqa: E402
 
 ESTADO = Path.home() / ".local/state/dogos"
@@ -30,7 +31,7 @@ ESTADO = Path.home() / ".local/state/dogos"
 BORDE, ARRIBA, ABAJO = 32, 80, 20          # márgenes; arriba va el buscador
 ENTRE, GRUPO, FILA, CABEZA = 12, 32, 20, 44  # entre tarjetas, entre escritorios, entre filas, y la caseta con su nombre
 MINIMA = 84                                 # alto de la foto más pequeña que aún se reconoce
-AYUDA = ("Enter", "abre"), ("Tab", "pasa a la siguiente"), ("Esc", "cierra")
+AYUDA = (tr("Enter"), tr("abre")), ("Tab", tr("pasa a la siguiente")), ("Esc", tr("cierra"))
 MAGICO = 10 ** 6                            # el escritorio oculto, el último
 
 
@@ -224,7 +225,7 @@ class Vista:
         self.buscador = Gtk.Entry(has_frame=False)
         self.buscador.connect("changed", lambda *_: self.filtrar())
         # El texto de ayuda va aparte: el de GTK desaparece en cuanto se puede escribir, y aquí se puede desde el principio
-        self.pista = Gtk.Label(label="Escribe para buscar", halign=Gtk.Align.START, margin_start=2)
+        self.pista = Gtk.Label(label=tr("Escribe para buscar"), halign=Gtk.Align.START, margin_start=2)
         self.pista.get_style_context().add_class("apagado")
         campo = Gtk.Overlay()
         campo.add(self.buscador)
@@ -247,7 +248,7 @@ class Vista:
         hoja.pack_start(arriba, False, False, 0)
         lienzo = Gtk.Fixed(margin_top=ARRIBA - 68)
         if not grupos:
-            nada = Gtk.Label(label="No hay ventanas abiertas", xalign=0.5)
+            nada = Gtk.Label(label=tr("No hay ventanas abiertas"), xalign=0.5)
             nada.get_style_context().add_class("titulo")
             nada.set_size_request(self.ancho, -1)
             lienzo.put(nada, 0, self.alto // 2 - ARRIBA - 24)
@@ -285,7 +286,7 @@ class Vista:
         casa = Gtk.Box(width_request=ancho, height_request=32)
         self.poner_fondo(casa, ESTADO / f"barra/{caseta}.svg", f"0 0 / {40 if aqui and numero in self.visibles else 32}px 32px")
         lienzo.put(casa, x, y)
-        nombre = Gtk.Label(label="Escritorio oculto" if numero == MAGICO else f"Escritorio {numero}", xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=1)
+        nombre = Gtk.Label(label=tr("Escritorio oculto") if numero == MAGICO else tr("Escritorio {n}").format(n=numero), xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=1)
         nombre.set_size_request(largo - ancho - 8, 24)
         nombre.get_style_context().add_class("titulo")
         lienzo.put(nombre, x + ancho + 8, y + 4)
@@ -308,7 +309,7 @@ class Vista:
         f.put(t["foto"], 8, 8)
         lado = 24 if r["chica"] else 32
         f.put(Gtk.Image(gicon=t["icono"], pixel_size=lado), 8, r["h"] + (14 if r["chica"] else 16))
-        aqui = Gtk.Label(label="Aquí" if r["chica"] else "Estás aquí") if t["aqui"] else None
+        aqui = Gtk.Label(label=tr("Aquí") if r["chica"] else tr("Estás aquí")) if t["aqui"] else None
         hueco = 0
         if aqui:
             aqui.get_style_context().add_class("aqui")
@@ -382,7 +383,7 @@ class Vista:
             t["rotulo"].set_attributes(subrayar(t["titulo"], busca))
             (t["tarjeta"].get_style_context().remove_class if t in valen else t["tarjeta"].get_style_context().add_class)("fuera")
         self.pista.set_visible(not self.buscador.get_text())
-        self.cuenta.set_text(f"{len(valen)} de {len(self.todas)}" if self.buscador.get_text() else "")
+        self.cuenta.set_text(tr("{n} de {total}").format(n=len(valen), total=len(self.todas)) if self.buscador.get_text() else "")
         if self.elegida not in valen:
             self.marcar(min(valen, key=lambda t: (t["aqui"], t["uso"])) if valen else None)
 

@@ -12,13 +12,15 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+from idioma import tr, trn  # noqa: E402
 from panel import COMUN, Panel, Plano, unico  # noqa: E402
 
 ESTADO = Path.home() / ".local/state/dogos"
 VISIBLES = 4   # de las que no están guardadas; el resto, con "Ver más"
 CADA = 10      # segundos entre búsqueda y búsqueda
-INTERNET = {"si": "Conectado, con internet", "no": "Conectado, pero sin internet", "pagina": "Entra en su página", "": "Conectado"}
-FALLOS = {"clave": "La contraseña no es correcta", "lejos": "Ya no se ve esta red", "direccion": "La red no responde"}
+INTERNET = {"si": tr("Conectado, con internet"), "no": tr("Conectado, pero sin internet"), "pagina": tr("Entra en su página"), "": tr("Conectado")}
+CONECTANDO = tr("Conectando…")
+FALLOS = {"clave": tr("La contraseña no es correcta"), "lejos": tr("Ya no se ve esta red"), "direccion": tr("La red no responde")}
 
 if sys.argv[1:]:
     sys.exit(__doc__.strip())
@@ -63,7 +65,7 @@ def lanzar(*orden):
 
 
 def avanzadas():
-    lanzar("foot", "--app-id=dogos-red", "--title=Redes", "nmtui")
+    lanzar("foot", "--app-id=dogos-red", f"--title={tr('Redes')}", "nmtui")
 
 
 def abrir(que, ssid=b""):
@@ -107,7 +109,7 @@ def ondas(hoja, x, y, nivel):
 
 
 def cabeza(hoja):
-    hoja.texto(0, 20, "Wifi", "titulo", 200)
+    hoja.texto(0, 20, tr("Wifi"), "titulo", 200)
     if not w.aparato:
         return
     si = w.encendido
@@ -128,7 +130,7 @@ def ficha_actual(hoja, y, nombre, estado, nivel, boton=None, puntos=False):
         hoja.caja(12, y + 20, 24, 24, "ondas cable")
     else:
         onda = ondas(hoja, 12, y + 20, nivel)
-        if estado == "Conectando…":
+        if estado == CONECTANDO:
             ver["onda"] = (onda, nivel)
     izquierda = 420
     if puntos:
@@ -161,7 +163,8 @@ def fila(hoja, y, red):
     elif red.tipo == "clave":
         hoja.signo(396, y + 8, "candado")
     else:
-        dice = {"abierta": "Abierta", "usuario": "Pide usuario", "rara": "Poco segura"}[red.tipo]
+        # Al traducir: a la derecha de la fila, unas 13 letras
+        dice = {"abierta": tr("Abierta"), "usuario": tr("Pide usuario"), "rara": tr("Poco segura")}[red.tipo]
         piezas.append(hoja.texto(280, y + 26, dice, "chico apagado", 132, lado=1))
         fin = 280
     hoja.texto(56, y + 26, red.nombre, "", fin - 56, medio=True)
@@ -193,7 +196,7 @@ def pregunta(hoja, y, red, frase, botones):
     ficha = hoja.caja(0, y, 432, -1, "ficha")
     ondas(hoja, 12, y + 8, red.nivel)
     hoja.texto(56, y + 26, red.nombre, "titulo", 364, medio=True)
-    texto = hoja.texto(56, y + 54, frase, "chico", 364, lineas=4)
+    texto = hoja.texto(56, y + 54, frase, "chico", 364, lineas=6)
     b = y + 44 + -(-hoja.alto_de(texto, 364) // 4) * 4 + 12  # en múltiplos de 4: si no, los bordes caen a medio píxel
     x = 420
     for dice, hace, clase in reversed(botones):
@@ -208,15 +211,16 @@ def vuelta(fallo):
         return ""
     red, como = w.actual()
     antes = fallo["antes"].get_id()
-    return f"Has vuelto a {antes}." if red and como == "conectada" and red.perfil == fallo["antes"] else f"Volviendo a {antes}…"
+    ya = red and como == "conectada" and red.perfil == fallo["antes"]
+    return (tr("Has vuelto a {red}.") if ya else tr("Volviendo a {red}…")).format(red=antes)
 
 
 def ficha_clave(hoja, y, red):
     fallo = w.fallo
-    mal = ("Es demasiado corta", "Mínimo, 8 letras o números.") if ver["corta"] else None
+    mal = (tr("Es demasiado corta"), tr("Mínimo, 8 letras o números.")) if ver["corta"] else None
     if fallo and not mal:
         sin_nada = fallo["motivo"] == "clave" and not fallo["clave"]  # era una guardada
-        mal = ("La contraseña guardada ya no vale", "Escribe la nueva.") if sin_nada else (FALLOS.get(fallo["motivo"], "No se pudo conectar"), vuelta(fallo) or "Prueba otra vez.")
+        mal = (tr("La contraseña guardada ya no vale"), tr("Escribe la nueva.")) if sin_nada else (FALLOS.get(fallo["motivo"], tr("No se pudo conectar")), vuelta(fallo) or tr("Prueba otra vez."))
     ficha = hoja.caja(0, y, 432, -1, "ficha")
     ondas(hoja, 12, y + 8, red.nivel)
     hoja.texto(56, y + 26, red.nombre, "titulo", 364, medio=True)
@@ -230,8 +234,8 @@ def ficha_clave(hoja, y, red):
     campo.set_input_hints(Gtk.InputHints.NO_SPELLCHECK | Gtk.InputHints.NO_EMOJI)
     hoja.poner(campo, 12, dentro, 408, 44, "clave mal" if mal else "clave")
     # Lo que pide, hasta la primera letra. GTK 3 tiene uno propio, pero lo esconde al poner el cursor, que aquí es siempre
-    pide = hoja.texto(32, dentro + 28, "" if ver["texto"] else "Contraseña", "apagado", 200)
-    campo.connect("changed", lambda c: (ver.update(texto=c.get_text()), pide.set_text("" if c.get_text() else "Contraseña")))
+    pide = hoja.texto(32, dentro + 28, "" if ver["texto"] else tr("Contraseña"), "apagado", 200)
+    campo.connect("changed", lambda c: (ver.update(texto=c.get_text()), pide.set_text("" if c.get_text() else tr("Contraseña"))))
     campo.connect("activate", lambda c: conectar(red, c.get_text()))
     ver["campo"] = campo
 
@@ -240,9 +244,9 @@ def ficha_clave(hoja, y, red):
         pintar(True)
     hoja.boton(376, dentro + 8, 28, mirar, signo="ojo-no" if ver["ojo"] else "ojo", clases="solo llano", ancho=36)
     dentro += 56
-    x = hoja.boton(420, dentro, 40, lambda: conectar(red, ver["texto"]), texto="Conectar", clases="si", derecha=True)[0]
-    x = hoja.boton(x - 8, dentro, 40, recoger, texto="Cancelar", derecha=True)[0]
-    ver["idioma"] = hoja.texto(12, dentro + 26, f"Teclado {programas.idioma()}", "chico apagado", x - 24)
+    x = hoja.boton(420, dentro, 40, lambda: conectar(red, ver["texto"]), texto=tr("Conectar"), clases="si", derecha=True)[0]
+    x = hoja.boton(x - 8, dentro, 40, recoger, texto=tr("Cancelar"), derecha=True)[0]
+    ver["idioma"] = hoja.texto(12, dentro + 26, tr("Teclado {idioma}").format(idioma=programas.idioma()), "chico apagado", x - 24)
     ficha.set_size_request(432, dentro + 52 - y)
     return dentro + 52
 
@@ -254,15 +258,15 @@ def una_red(hoja, y, red):
     if que == "clave":
         return ficha_clave(hoja, y, red) + 4
     if que == "olvidar":
-        return pregunta(hoja, y, red, "Si la olvidas, tendrás que volver a escribir su contraseña." if red.tipo != "abierta" else "Si la olvidas, no se conectará sola cuando la tengas cerca.",
-                        [("Conservar", recoger, ""), ("Olvidar", lambda: (recoger(), w.olvidar(red.perfil)), "")]) + 4
+        return pregunta(hoja, y, red, tr("Si la olvidas, tendrás que volver a escribir su contraseña.") if red.tipo != "abierta" else tr("Si la olvidas, no se conectará sola cuando la tengas cerca."),
+                        [(tr("Conservar"), recoger, ""), (tr("Olvidar"), lambda: (recoger(), w.olvidar(red.perfil)), "")]) + 4
     if que == "fallo":
-        frase = " ".join(filter(None, (FALLOS.get(w.fallo["motivo"], "No se pudo conectar") + ".", vuelta(w.fallo)))) if w.fallo else ""
-        return pregunta(hoja, y, red, frase, [("Dejarlo", recoger, ""), ("Probar otra vez", lambda: conectar(red), "si")]) + 4
+        frase = " ".join(filter(None, (FALLOS.get(w.fallo["motivo"], tr("No se pudo conectar")) + ".", vuelta(w.fallo)))) if w.fallo else ""
+        return pregunta(hoja, y, red, frase, [(tr("Dejarlo"), recoger, ""), (tr("Probar otra vez"), lambda: conectar(red), "si")]) + 4
     editor = lambda: lanzar("nm-connection-editor", "--create", "--type=802-11-wireless")  # noqa: E731
-    frase = {"usuario": "Pide usuario y contraseña, como las de empresa o universidad. Se prepara una vez, en otra ventana. Allí, escribe el nombre de la red tal como sale aquí.",
-             "rara": "Usa un sistema de seguridad antiguo, fácil de romper. Se prepara en otra ventana. Allí, escribe el nombre de la red tal como sale aquí."}[que]
-    return pregunta(hoja, y, red, frase, [("Cancelar", recoger, ""), ("Preparar", editor, "si")]) + 4
+    frase = {"usuario": tr("Pide usuario y contraseña, como las de empresa o universidad. Se prepara una vez, en otra ventana. Allí, escribe el nombre de la red tal como sale aquí."),
+             "rara": tr("Usa un sistema de seguridad antiguo, fácil de romper. Se prepara en otra ventana. Allí, escribe el nombre de la red tal como sale aquí.")}[que]
+    return pregunta(hoja, y, red, frase, [(tr("Cancelar"), recoger, ""), (tr("Preparar"), editor, "si")]) + 4
 
 
 def centro(hoja, y, titulo, sub, boton=None, apagado=False):
@@ -299,45 +303,47 @@ def dibujar(guardadas, otras):
     cabeza(hoja)
     y = 40
     if cable := w.cable():
-        y = ficha_actual(hoja, y, "Cable", INTERNET[w.internet(cable)], "cable")
+        y = ficha_actual(hoja, y, tr("Cable"), INTERNET[w.internet(cable)], "cable")
     if not w.aparato:
-        hoja.texto(0, y + 24, "No se encuentra el wifi del equipo", "apagado")
+        hoja.texto(0, y + 24, tr("No se encuentra el wifi del equipo"), "apagado")
         y += 44
     elif not w.encendido:
         if w.bloqueado:
-            y = centro(hoja, y + 4, "El wifi está apagado", "Enciéndelo con la tecla del portátil", apagado=True)
+            y = centro(hoja, y + 4, tr("El wifi está apagado"), tr("Enciéndelo con la tecla del portátil"), apagado=True)
         else:
-            y = centro(hoja, y + 4, "El wifi está apagado", None, ("Encender", lambda: w.encender(True), "si"), apagado=True)
+            y = centro(hoja, y + 4, tr("El wifi está apagado"), None, (tr("Encender"), lambda: w.encender(True), "si"), apagado=True)
     else:
         red, como = w.actual()
         if w.intento:
-            y = ficha_actual(hoja, y, w.intento["red"].nombre, "Conectando…", w.intento["red"].nivel, ("Cancelar", w.cancelar, ""))
+            y = ficha_actual(hoja, y, w.intento["red"].nombre, CONECTANDO, w.intento["red"].nivel, (tr("Cancelar"), w.cancelar, ""))
         elif red and como == "conectando":
-            y = ficha_actual(hoja, y, red.nombre, "Conectando…", red.nivel, ("Cancelar", w.desconectar, ""))
+            y = ficha_actual(hoja, y, red.nombre, CONECTANDO, red.nivel, (tr("Cancelar"), w.desconectar, ""))
         elif red and ver["abierta"] == ("actual", b""):
-            olvidada = "tampoco se conectará sola otro día" if red.tipo == "abierta" else "tendrás que escribir otra vez su contraseña"
-            y = pregunta(hoja, y, red, f"Si te desconectas, no vuelve sola hasta que la elijas. Si la olvidas, {olvidada}.",
-                         [("Cerrar", recoger, ""), ("Olvidar", lambda: (recoger(), w.olvidar(red.perfil)), ""), ("Desconectar", lambda: (recoger(), w.desconectar()), "")]) + 12
+            frase = (tr("Si te desconectas, no vuelve sola hasta que la elijas. Si la olvidas, tampoco se conectará sola otro día.") if red.tipo == "abierta"
+                     else tr("Si te desconectas, no vuelve sola hasta que la elijas. Si la olvidas, tendrás que escribir otra vez su contraseña."))
+            y = pregunta(hoja, y, red, frase,
+                         [(tr("Cerrar"), recoger, ""), (tr("Olvidar"), lambda: (recoger(), w.olvidar(red.perfil)), ""), (tr("Desconectar"), lambda: (recoger(), w.desconectar()), "")]) + 12
         elif red:
             internet = w.internet()
-            y = ficha_actual(hoja, y, red.nombre, INTERNET[internet], red.nivel, ("Abrirla", lambda: lanzar("xdg-open", w.pagina()), "si") if internet == "pagina" else None, True)
+            y = ficha_actual(hoja, y, red.nombre, INTERNET[internet], red.nivel, (tr("Abrirla"), lambda: lanzar("xdg-open", w.pagina()), "si") if internet == "pagina" else None, True)
         if guardadas:
-            y = rotulo(hoja, y, "Guardadas")
+            y = rotulo(hoja, y, tr("Guardadas"))
             for r in guardadas:
                 y = una_red(hoja, y, r)
             y += 8
         if otras:
-            y = rotulo(hoja, y, "Otras redes" if guardadas or red else "Redes")
+            y = rotulo(hoja, y, tr("Otras redes") if guardadas or red else tr("Redes"))
             y = las_otras(hoja, y, otras)
         elif not guardadas and not red and not w.intento:
-            y = centro(hoja, y + 4, "No se ve ninguna red", f"Se vuelve a buscar sola cada {CADA} segundos", ("Buscar ahora", w.buscar, ""))
+            y = centro(hoja, y + 4, tr("No se ve ninguna red"), tr("Se vuelve a buscar sola cada {n} segundos").format(n=CADA), (tr("Buscar ahora"), w.buscar, ""))
     y += 12
     if len(otras) > VISIBLES:
         def mas():
             ver.update(todas=not ver["todas"], baja=0)
             pintar(True)
-        hoja.boton(0, y, 36, mas, texto="Ver menos" if ver["todas"] else f"Ver {len(otras) - VISIBLES} más")
-    hoja.boton(432, y, 36, avanzadas, texto="Opciones avanzadas", derecha=True)
+        n = len(otras) - VISIBLES
+        hoja.boton(0, y, 36, mas, texto=tr("Ver menos") if ver["todas"] else trn("Ver {n} más", "Ver {n} más", n).format(n=n))
+    hoja.boton(432, y, 36, avanzadas, texto=tr("Opciones avanzadas"), derecha=True)
     return hoja, y + 36
 
 
@@ -423,7 +429,7 @@ def latir():
         ver["onda"] = onda, nivel % 3 + 1
         onda.get_style_context().add_class(f"w{nivel % 3 + 1}")
     if ver["idioma"]:
-        ver["idioma"].set_text(f"Teclado {programas.idioma()}")
+        ver["idioma"].set_text(tr("Teclado {idioma}").format(idioma=programas.idioma()))
     return True
 
 
@@ -444,6 +450,8 @@ if w.intento:  # se cerró el panel a medio conectar: se acaba igual, y se avisa
     GLib.timeout_add(1500, Gtk.main_quit)  # que dé tiempo a guardar la red, o a volver a la de antes
     Gtk.main()
     f = w.fallo
+    titulo = tr("No se pudo conectar a {red}") if f else tr("Conectado a {red}")
+    internet = {"si": tr("Con internet"), "no": tr("Pero sin internet"), "pagina": INTERNET["pagina"], "": ""}[w.internet()]
     subprocess.run(["notify-send", "--app-name=Wifi", f"--icon={ESTADO}/barra/wifi-{'no' if f else 3}.svg",
-                    f"No se pudo conectar a {nombre}" if f else f"Conectado a {nombre}",
-                    html.escape(" ".join(filter(None, (FALLOS.get(f["motivo"], "") and FALLOS[f["motivo"]] + ".", vuelta(f)))) if f else INTERNET[w.internet()].removeprefix("Conectado, ").capitalize())], check=False)
+                    titulo.format(red=nombre),
+                    html.escape(" ".join(filter(None, (FALLOS.get(f["motivo"], "") and FALLOS[f["motivo"]] + ".", vuelta(f)))) if f else internet)], check=False)

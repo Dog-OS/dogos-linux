@@ -69,8 +69,9 @@ def cambiar(cual):
         return False
     idioma.ELEGIDO.parent.mkdir(parents=True, exist_ok=True)
     idioma.ELEGIDO.write_text(cual + "\n")
-    # La nota de la barra sigue en marcha todo el día: hay que volver a abrirla. Los paneles lo leen al abrirse
+    # Los paneles lo leen al abrirse. La barra y las ventanas siguen en marcha todo el día: hay que reiniciarlas
     subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
+    subprocess.run(["systemctl", "--user", "try-restart", "dogos-ventanas"], check=False)
     return True
 
 

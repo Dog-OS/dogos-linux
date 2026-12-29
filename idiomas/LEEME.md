@@ -18,7 +18,8 @@ Lo que no esté traducido sale en español. Se elige en `SUPER+A` > Idioma, o co
    dogos-idioma preparar
    ```
    Si hay un error dice en qué línea, y se sigue usando la traducción de antes.
-5. Vuelve a abrir el panel. La nota de la barra lo toma al recargarla: `systemctl --user reload waybar`.
+5. Vuelve a abrir el panel. La barra y las ventanas abiertas no se cierran nunca: para que lo tomen, elige otra vez tu
+   idioma (`dogos-idioma it`).
 
 Ojo con el largo: el texto tiene que caber donde cabía el español.
 
