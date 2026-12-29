@@ -16,7 +16,8 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]  # siguiendo el enlace de Stow
-sys.path.insert(0, str(REPO / "lib"))
+sys.path[:0] = [str(REPO / "ajustes"), str(REPO / "lib")]
+import catalogo  # noqa: E402
 import idioma  # noqa: E402
 
 
@@ -34,9 +35,10 @@ def compilar(cual):
 
 
 def programas():
-    """Los escritos en Python, con la ruta desde el repo: es la que se apunta en el .po."""
-    todos = [*(REPO / "home/bin/.local/bin").iterdir(), *(REPO / "lib").glob("*.py")]
-    return sorted(str(p.relative_to(REPO)) for p in todos if p.suffix == ".py" or "python" in p.read_text().partition("\n")[0])
+    """Los de Python y los de Bash y ZSH, con la ruta desde el repo: es la que se apunta en el .po."""
+    todos = [*(REPO / "home/bin/.local/bin").iterdir(), *(REPO / "lib").glob("*.py"), REPO / "home/zsh/.config/zsh/dogos.zsh"]
+    python = [p for p in todos if p.suffix == ".py" or "python" in p.read_text().partition("\n")[0]]
+    return [sorted(str(p.relative_to(REPO)) for p in cuales) for cuales in (python, set(todos) - set(python))]
 
 
 def mal_escritas(programa):
@@ -47,14 +49,19 @@ def mal_escritas(programa):
 
 
 def preparar():
-    fuentes = programas()
-    if malas := [m for p in fuentes for m in mal_escritas(p)]:
+    python, bash = programas()
+    if malas := [m for p in python for m in mal_escritas(p)]:
         sys.exit("\n".join(malas))
     bien = True
     with tempfile.TemporaryDirectory() as tmp:
         frases = Path(tmp) / "dogos.pot"  # todas las frases, sin traducir
-        subprocess.run(["xgettext", "--language=Python", "--from-code=UTF-8", "--keyword", "--keyword=tr", "--keyword=trn:1,2",
-                        "--add-comments=Al traducir", "--add-location=file", "--no-wrap", "-o", frases, *fuentes], cwd=REPO, check=True)
+        # El catálogo no es un programa: se escribe como si lo fuera, en una carpeta que se mira antes que el repo
+        falso = Path(tmp) / "ajustes/catalogo.toml"
+        falso.parent.mkdir()
+        falso.write_text("".join(f"tr({json.dumps(t, ensure_ascii=False)})\n" for t in catalogo.frases()))
+        comun = ["xgettext", "--from-code=UTF-8", "--add-comments=Al traducir", "--add-location=file", "--no-wrap", "-D", tmp, "-D", REPO, "-o", frases, "--keyword"]
+        subprocess.run([*comun, "--language=Python", "--keyword=tr", "--keyword=trn:1,2", *python, "ajustes/catalogo.toml"], check=True)
+        subprocess.run([*comun, "--language=Shell", "--keyword=frase", "--join-existing", *bash], check=True)
         # Sin fecha: si no, cada .po cambiaría en Git aunque no hubiera nada nuevo
         frases.write_text("".join(x for x in frases.read_text().splitlines(True) if not x.startswith('"POT-Creation-Date')).replace("CHARSET", "UTF-8"))
         for po in sorted(idioma.PO.glob("*.po")):
@@ -69,9 +76,11 @@ def cambiar(cual):
         return False
     idioma.ELEGIDO.parent.mkdir(parents=True, exist_ok=True)
     idioma.ELEGIDO.write_text(cual + "\n")
-    # Los paneles lo leen al abrirse. La barra y las ventanas siguen en marcha todo el día: hay que reiniciarlas
-    subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
-    subprocess.run(["systemctl", "--user", "try-restart", "dogos-ventanas"], check=False)
+    # Los textos de la barra, el bloqueo, los avisos y el saludo de la terminal
+    subprocess.run([str(REPO / "home/bin/.local/bin/dogos-tema"), "colores"], check=False)
+    # Los paneles lo leen al abrirse. Lo que sigue en marcha todo el día hay que recargarlo
+    for orden in (["reload", "waybar"], ["try-reload-or-restart", "mako"], ["try-restart", "dogos-ventanas"]):
+        subprocess.run(["systemctl", "--user", *orden], check=False)
     return True
 
 

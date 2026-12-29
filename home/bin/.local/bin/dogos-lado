@@ -10,6 +10,9 @@ from pathlib import Path
 
 import gi
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+from idioma import tr  # noqa: E402
+
 # Sin fijar las dos, Python puede mezclar GTK 3 con la parte de GTK 4.
 gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
@@ -63,7 +66,7 @@ for borde, margen in ((GtkLayerShell.Edge.LEFT, x), (GtkLayerShell.Edge.TOP, y))
     GtkLayerShell.set_anchor(ventana, borde, True)
     GtkLayerShell.set_margin(ventana, borde, margen)
 
-etiqueta = Gtk.Label(label=f"{flecha}  La próxima ventana se abre aquí")
+etiqueta = Gtk.Label(label=f"{flecha}  {tr('La próxima ventana se abre aquí')}")
 etiqueta.set_line_wrap(True)
 etiqueta.set_halign(Gtk.Align.CENTER)
 etiqueta.set_valign(Gtk.Align.CENTER)

@@ -30,6 +30,7 @@ grupo = "Aspecto"
 titulo = "Letra"
 poner = "dogos-tema letra"
 inicial = "noto"
+traducir = false
 opciones = { noto = "Noto Sans", adwaita = "Adwaita Sans", jetbrains = "JetBrains Mono" }
 familias = { noto = ["Noto Sans", 16], adwaita = ["Adwaita Sans", 15], jetbrains = ["JetBrainsMono Nerd Font", 15] }
 
@@ -46,7 +47,7 @@ grupo = "Barra"
 titulo = "Tipo de barra"
 poner = "dogos-tema barra"
 inicial = "calle"
-opciones = { calle = "Calle", islas = "Islas", minima = "Mínima" }
+opciones = { calle = "Calle", islas = "Islas", minima = "Minimalista" }
 
 [wifi]
 grupo = "Barra"
@@ -117,6 +118,7 @@ opciones = { conector = "Conector" }
 grupo = "Sesión"
 titulo = "Idioma"
 poner = "dogos-idioma"
+traducir = false
 opciones = { es = "Español", en = "English", it = "Italiano" }
 
 [entrada]

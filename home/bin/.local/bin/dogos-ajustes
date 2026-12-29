@@ -16,7 +16,9 @@ from pathlib import Path
 AQUI = Path(__file__).resolve()  # el repo, siguiendo el enlace de Stow
 REPO = AQUI.parents[4]
 sys.path.insert(0, str(REPO / "ajustes"))
+sys.path.insert(0, str(REPO / "lib"))
 import catalogo  # noqa: E402
+from idioma import tr  # noqa: E402
 
 
 def orden(texto, *mas):
@@ -69,7 +71,7 @@ def menu():
         # Con una sola opción no hay nada que elegir
         ajustes = [a for a in leer().values() if "elegir" in a or len(a["opciones"]) > 1]
         lineas = [(f"{a['titulo']}: {a['texto']}", None) for a in ajustes]
-        cual = preguntar("Ajustes", lineas, min(cual, len(lineas) - 1), max(len(t) for t, _ in lineas) + 2)
+        cual = preguntar(tr("Ajustes"), lineas, min(cual, len(lineas) - 1), max(len(t) for t, _ in lineas) + 2)
         if cual is None:
             return
         elegido = ajustes[cual]
@@ -80,7 +82,7 @@ def menu():
         lineas = [(f"{'●' if o == elegido['valor'] else '○'} {t}", muestra(elegido, o)) for o, t in elegido["opciones"].items()]
         n = preguntar(elegido["titulo"], lineas, opciones.index(elegido["valor"]) if elegido["valor"] in opciones else 0, 36)
         if n is not None and opciones[n] != elegido["valor"] and poner(elegido, opciones[n]):
-            subprocess.run(["notify-send", "-a", "dogos-ajustes", "Ajustes", f"No se pudo cambiar: {elegido['titulo']}"])
+            subprocess.run(["notify-send", "-a", "dogos-ajustes", tr("Ajustes"), tr("No se pudo cambiar: {ajuste}").format(ajuste=elegido["titulo"])])
 
 
 def main():

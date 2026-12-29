@@ -3,7 +3,8 @@
 // "setsid -f" separa de la barra lo que se abre con un clic. Sin él, al cambiar de tema la barra
 // se recarga y cierra todo lo que abrió: el menú a medias, el control de volumen...
 {
-  "include": ["~/.local/state/dogos/barra/tipo.jsonc", "~/.local/state/dogos/barra/bateria.jsonc"],   // si los dos dicen algo, gana el primero
+  "include": ["~/.local/state/dogos/barra/tipo.jsonc", "~/.local/state/dogos/barra/bateria.jsonc",
+              "~/.local/state/dogos/barra/textos.jsonc"],   // si dos dicen algo, gana el primero. Los textos, en lib/textos.py
   "layer": "top",        // por encima de las ventanas normales
   "position": "top",
   "spacing": 0,          // la separación se controla en style.css
@@ -11,7 +12,6 @@
 
   "custom/menu": {
     "format": " ",
-    "tooltip-format": "<b>Aplicaciones</b>\n<span alpha='70%'>Clic derecho: ajustes</span>",
     // -wm uwsm: abre cada app como unidad de systemd. -nofs: sin búsqueda de archivos.
     "on-click": "setsid -f nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7",
     "on-click-right": "setsid -f $HOME/.local/bin/dogos-ajustes"
@@ -45,13 +45,11 @@
   "clock": {
     "format": "{:%H:%M}",
     "align": 0,
-    "locale": "es_ES.UTF-8",
     "tooltip-format": "<tt>{calendar}</tt>",   // calendario al pasar el ratón
     "calendar": { "first-day-of-week": 1, "format": { "today": "<b><u>{}</u></b>" } }
   },
   "clock#fecha": {
-    "format": "{:L%a %d/%m/%y}",   // la L traduce: dom 27/12/26
-    "locale": "es_ES.UTF-8",    // debe existir (locale-gen); si no, el reloj desaparece
+    "format": "{:L%a %d/%m/%y}",   // la L traduce, según "locale" (textos.jsonc): dom 27/12/26
     "align": 0,
     "tooltip-format": "<tt>{calendar}</tt>",
     "calendar": { "first-day-of-week": 1, "format": { "today": "<b><u>{}</u></b>" } }
@@ -109,17 +107,13 @@
     "format": " ",
     "states": { "n3": 60, "n2": 35, "n1": 0 },
     "on-click": "setsid -f $HOME/.local/bin/dogos-wifi",
-    "on-click-right": "setsid -f uwsm app -- nm-connection-editor",   // ajustes avanzados
-    "tooltip-format-wifi": "<b>{essid}</b>\nSeñal {signalStrength}% · {ipaddr}",
-    "tooltip-format-ethernet": "<b>Cable</b>\n{ifname} · {ipaddr}",
-    "tooltip-format-disconnected": "Sin red"
+    "on-click-right": "setsid -f uwsm app -- nm-connection-editor"   // ajustes avanzados
   },
 
   "pulseaudio": {
     "format": "{volume}",   // el número lo coloca el icono elegido, o lo esconde (sonido.css)
     "format-muted": " ",   // con el texto vacío, Waybar quitaría el icono
     "states": { "n0": 0, "n1": 10, "n2": 20, "n3": 30, "n4": 40, "n5": 50, "n6": 60, "n7": 70, "n8": 80, "n9": 90, "n10": 150 },
-    "tooltip-format": "<b>Volumen {volume}%</b>\n{desc}",
     "on-click": "setsid -f uwsm app -- pavucontrol",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
   },
@@ -136,14 +130,6 @@
 
   // El dibujo va de fondo. El número y su sitio los pone el icono elegido: bateria.jsonc y bateria.css
   "battery": {
-    "states": { "n9": 100, "n8": 90, "n7": 80, "n6": 70, "n5": 60, "n4": 50, "n3": 40, "n2": 30, "warning": 20, "critical": 8 },
-    "events": {   // al bajar de nivel sin cargador
-      "on-discharging-warning":  "notify-send -a dogos-bateria -h string:x-canonical-private-synchronous:bateria 'Batería al 20%' 'Ve buscando el cargador.'",
-      "on-discharging-critical": "notify-send -a dogos-bateria -h string:x-canonical-private-synchronous:bateria -u critical 'Batería al 8%' 'Conecta el cargador ya: se apagará pronto.'"
-    },
-    // {timeTo} saldría en inglés
-    "tooltip-format": "<b>Batería {capacity}%</b>\nEnchufada",
-    "tooltip-format-discharging": "<b>Batería {capacity}%</b>\nQuedan {time}\nGasta {power:.0f} W",
-    "tooltip-format-charging": "<b>Batería {capacity}%</b>\nLlena en {time}\nCarga a {power:.0f} W"
+    "states": { "n9": 100, "n8": 90, "n7": 80, "n6": 70, "n5": 60, "n4": 50, "n3": 40, "n2": 30, "warning": 20, "critical": 8 }   // qué avisa en cada uno, en textos.jsonc
   }
 }

@@ -30,6 +30,15 @@ tr("Pausar todo")
 tr("Ir a {programa}").format(programa=nombre)   # nunca tr(f"Ir a {nombre}"): esa frase no estaría en la lista
 trn("{n} cosa", "{n} cosas", n).format(n=n)
 ```
+En Bash y ZSH, `lib/idioma.sh` hace lo mismo con `frase`:
+```bash
+. "$(dirname "$(readlink -f "$0")")/../../../../lib/idioma.sh"
+frase "En silencio"
+frase "Brillo {nivel}%" nivel 40      # los huecos van detrás: nombre y valor
+```
+Los nombres del menú de Ajustes se escriben en `ajustes/catalogo.toml`, y los textos de la barra, del bloqueo y del
+saludo de la terminal, en `lib/textos.py`: son programas ajenos, y `dogos-tema` les escribe el texto ya traducido.
+
 Una frase entera cada vez, no trozos que se pegan: en otro idioma el orden cambia. Un comentario que empiece por
 `# Al traducir:` justo encima llega al `.po`. Después, `dogos-idioma preparar` la añade a todos los idiomas, vacía.
 
@@ -37,10 +46,22 @@ Una frase entera cada vez, no trozos que se pegan: en otro idioma el orden cambi
 Copia `en.po` con el código del idioma nuevo (`fr.po`), cambia `Language:` y `Plural-Forms:` de la cabecera, traduce, y
 añádelo a `opciones` en `ajustes/catalogo.toml`. Las reglas del plural de cada idioma están en el manual de gettext.
 
+Para el menú del clima, copia también `ciudades.en.tsv` (`home/dogos/.config/dogos/`) con las ciudades en ese idioma.
+
+## Los días y los meses
+Los pone el sistema, y cada idioma hay que generarlo una vez. Si falta, salen en el idioma del sistema:
+```bash
+sudo sed -i 's/^#it_IT.UTF-8/it_IT.UTF-8/' /etc/locale.gen   # quita el # de su línea
+sudo locale-gen                                              # lo genera
+dogos-idioma it                                              # la barra y el bloqueo lo toman
+```
+
 ## Piezas
 | Archivo | Para qué |
 |---|---|
 | `lib/idioma.py` | sabe qué idioma toca y da `tr` y `trn` |
+| `lib/idioma.sh` | lo mismo para Bash y ZSH, con `frase` |
+| `lib/textos.py` | los textos de la barra, el bloqueo, los avisos y el saludo |
 | `dogos-idioma` | cambia de idioma y prepara las traducciones |
 | `~/.local/state/dogos/idioma` | el elegido. Si no existe, el del sistema |
 | `~/.local/state/dogos/idiomas/` | los `.mo`: las traducciones en el formato que leen los programas. Se hacen solos |

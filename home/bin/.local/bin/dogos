@@ -15,5 +15,8 @@ esac
 color() { sed -n "s/^ *$1 *'\(#[0-9a-f]*\)'.*/\1/p" "$estado/terminal.zsh" 2>/dev/null; }
 acento=$(color acento) || true; apagado=$(color apagado) || true
 
-exec fastfetch --logo "$carpeta/$perro-$estacion.txt" \
+# La misma configuración con las palabras en el idioma elegido; la escribe dogos-tema
+config=$estado/saludo.jsonc; [[ -f $config ]] || config=$carpeta/config.jsonc
+
+exec fastfetch --config "$config" --logo "$carpeta/$perro-$estacion.txt" \
     --color-title "${acento:-yellow}" --color-keys "${apagado:-blue}" "$@"

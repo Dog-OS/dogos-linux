@@ -38,9 +38,6 @@ default-timeout=0
 ignore-timeout=1
 layer=overlay
 
-[hidden]
-format=y %h más
-
 # ---- Volumen y brillo: abajo en el centro, breve y sin guardarse en el historial
 [app-name=dogos-nivel]
 anchor=bottom-center

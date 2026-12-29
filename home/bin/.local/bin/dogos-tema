@@ -13,7 +13,7 @@ Las claves y sus valores están en ajustes/catalogo.toml ("dogos-ajustes lista" 
   fondo     cargador es animado solo con el cargador puesto; con batería, fijo
   entrada   el inicio de sesión: una estación, o igual que el escritorio
 systemd usa además: "aplicar" (al entrar, a las 7 y a las 19), "colores" (antes de la barra)
-y "energia" (al enchufar o desenchufar el cargador).
+y "energia" (al enchufar o desenchufar el cargador). "colores" escribe también los textos, y lo usa dogos-idioma.
 """
 import hashlib
 import json
@@ -29,8 +29,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]  # siguiendo el enlace de Stow
 TEMA = REPO / "theme"
-sys.path.insert(0, str(REPO / "ajustes"))
+sys.path[:0] = [str(REPO / "ajustes"), str(REPO / "lib")]
 import catalogo  # noqa: E402
+import textos  # noqa: E402
 
 # Ruta fija: la incluyen fuzzel.ini, style.css, drawer.css, aspecto.lua, mako y las terminales
 ESTADO = Path.home() / ".local/state/dogos"
@@ -94,10 +95,12 @@ def generar(e, momento):
     archivos = [(destino + p.name, p) for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()]
     archivos += [(f"muestras/{p}/{o}.svg", base / "piezas" / p / o / f"{dibujo}.svg") for p, dibujo in PIEZAS.items() for o in OPCIONES[p]]
     letra, tamano = FAMILIAS[e["letra"]]
+    fijos = {"letra": letra, "tamano": str(tamano)} | textos.huecos()
 
     def valor(hueco):
-        return {"letra": letra, "tamano": str(tamano)}.get(hueco[1]) or color(hueco[1], paleta)
+        return fijos.get(hueco[1]) or color(hueco[1], paleta)
     hechas = {nombre: re.sub("@([a-z#][^@\\s;]*)@", valor, p.read_text()) for nombre, p in archivos}
+    hechas |= {"barra/textos.jsonc": textos.barra(), "saludo.jsonc": textos.saludo()}
     for nombre in [n for n in hechas if re.search("/(caseta-)?(toby|charlotte)", n)]:
         texto = hechas.pop(nombre)
         for sitio, quien in zip(("impar", "par"), VECINOS[tema]):

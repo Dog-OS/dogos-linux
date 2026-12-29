@@ -4,6 +4,7 @@
 #   dogos-nivel micro            enciende o apaga el micrófono
 #   dogos-nivel brillo  +|-
 set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../../../../lib/idioma.sh"   # frase: textos traducidos
 
 avisar() {  # dibujo, texto
     # El mismo "synchronous" hace que cada aviso sustituya al anterior en vez de apilarse
@@ -21,16 +22,16 @@ case "${1:-} ${2:-}" in
     "micro ")
         wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
         if [[ $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@) == *MUTED* ]]; then
-            avisar microfono-no "Micro apagado"
+            avisar microfono-no "$(frase "Micro apagado")"
         else
-            avisar microfono "Micro encendido"
+            avisar microfono "$(frase "Micro encendido")"
         fi
         exit ;;
     "brillo +" | "brillo -")
         # -e4: pasos que el ojo nota iguales. -n2: nunca se apaga del todo
         nivel=$(brightnessctl -m -e4 -n2 set "5%$2" | cut -d, -f4)
         nivel=${nivel%\%}
-        avisar "brillo-$(barras "$nivel")" "Brillo $nivel%"
+        avisar "brillo-$(barras "$nivel")" "$(frase "Brillo {nivel}%" nivel "$nivel")"
         exit ;;
     *) sed -n '2,5s/^# \{0,1\}//p' "$0" >&2; exit 1 ;;
 esac
@@ -38,7 +39,7 @@ esac
 estado=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)   # "Volume: 0.85 [MUTED]"
 nivel=$(awk '{ print int($2 * 100 + 0.5) }' <<< "$estado")
 if [[ $estado == *MUTED* ]]; then
-    avisar volumen-no "En silencio"
+    avisar volumen-no "$(frase "En silencio")"
 else
-    avisar "volumen-$(barras $(( nivel > 100 ? 100 : nivel )))" "Volumen $nivel%"
+    avisar "volumen-$(barras $(( nivel > 100 ? 100 : nivel )))" "$(frase "Volumen {nivel}%" nivel "$nivel")"
 fi

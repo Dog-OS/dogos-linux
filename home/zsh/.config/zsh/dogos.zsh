@@ -63,6 +63,7 @@ dogos_colores() {
 
 # ---- Aviso de tarea larga: notificación y tejado rojo, solo si no estás mirando la ventana
 : ${DOGOS_LARGA:=30}   # segundos
+dogos_frases=${${(%):-%x}:A:h:h:h:h:h}/lib/idioma.sh   # %x es este archivo y :A sigue el enlace de Stow hasta el repo
 dogos_empieza() { dogos_orden=$1 dogos_inicio=$EPOCHSECONDS }
 dogos_termina() {
     local fallo=$?   # lo primero: cualquier otra orden lo borraría
@@ -70,14 +71,15 @@ dogos_termina() {
     local -i s=$(( EPOCHSECONDS - dogos_inicio ))
     unset dogos_inicio
     (( s >= DOGOS_LARGA )) || return
-    local orden=${dogos_orden//[[:cntrl:]]/ } titulo=Terminó tiempo="$s s" ventana
-    (( fallo )) && titulo=Falló
+    source $dogos_frases   # aquí y no al abrir la terminal: casi nunca hace falta
+    local orden=${dogos_orden//[[:cntrl:]]/ } titulo=$(frase "Terminó") tiempo="$s s" ventana
+    (( fallo )) && titulo=$(frase "Falló")
     (( s >= 60 )) && tiempo="$(( s / 60 )) min $(( s % 60 )) s"
     # OSC 99, el protocolo de avisos de foot y kitty. "o" calla si estás mirando la ventana y
     # "t" lleva el proceso de la terminal: así dogos-avisos sabe cuál abrir al hacer clic
     ventana=$(print -rn -- dogos.$PPID | base64 -w0)
     printf '\e]99;i=dogos%s:d=0:o=unfocused:t=%s;%s: %s\e\\' $$ $ventana $titulo "${orden[1,60]}"
-    printf '\e]99;i=dogos%s:p=body;Tardó %s\e\\\a' $$ "$tiempo"
+    printf '\e]99;i=dogos%s:p=body;%s\e\\\a' $$ "$(frase "Tardó {tiempo}" tiempo "$tiempo")"
 }
 
 # ---- Carpeta actual, para que Ctrl+Shift+N abra otra terminal en el mismo sitio

@@ -4,6 +4,7 @@
 #   dogos-teclado          menú para elegirlo
 #   dogos-teclado barra    imprime el JSON que lee Waybar
 set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../../../../lib/idioma.sh"   # frase: textos traducidos
 
 [[ ${1:-} == barra ]] || { pkill -x fuzzel && exit 0; }   # si ya hay un menú abierto, lo cierra
 
@@ -24,7 +25,7 @@ nombre() {   # cada idioma, escrito en su propia lengua
         *)  echo "$1" ;;
     esac
 }
-[[ $teclado == at-translated-set-2-keyboard ]] && cual="Teclado del portátil" || cual="Teclado externo"
+[[ $teclado == at-translated-set-2-keyboard ]] && cual=$(frase "Teclado del portátil") || cual=$(frase "Teclado externo")
 IFS=, read -ra lista <<< "$layouts"
 
 if [[ ${1:-} == barra ]]; then

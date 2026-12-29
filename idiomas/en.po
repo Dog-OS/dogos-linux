@@ -8,6 +8,46 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: home/bin/.local/bin/dogos-ajustes
+msgid "Ajustes"
+msgstr "Settings"
+
+#: home/bin/.local/bin/dogos-ajustes
+#, python-brace-format
+msgid "No se pudo cambiar: {ajuste}"
+msgstr "Couldn’t change: {ajuste}"
+
+#: home/bin/.local/bin/dogos-avisos
+#, python-brace-format
+msgid "{n} aviso"
+msgid_plural "{n} avisos"
+msgstr[0] "{n} alert"
+msgstr[1] "{n} alerts"
+
+#: home/bin/.local/bin/dogos-avisos
+msgid "Sin avisos"
+msgstr "No alerts"
+
+#: home/bin/.local/bin/dogos-avisos
+msgid "No molestar"
+msgstr "Do not disturb"
+
+#: home/bin/.local/bin/dogos-avisos
+msgid "Borrar todos"
+msgstr "Clear all"
+
+#: home/bin/.local/bin/dogos-avisos
+msgid "Aviso"
+msgstr "Alert"
+
+#: home/bin/.local/bin/dogos-avisos
+msgid "Todo tranquilo"
+msgstr "All quiet"
+
+#: home/bin/.local/bin/dogos-lado
+msgid "La próxima ventana se abre aquí"
+msgstr "The next window opens here"
+
 #: home/bin/.local/bin/dogos-musica
 #, python-brace-format
 msgid "{n} cosa"
@@ -75,7 +115,7 @@ msgstr "Play"
 msgid "{programa} · en pausa"
 msgstr "{programa} · paused"
 
-#: home/bin/.local/bin/dogos-musica
+#: home/bin/.local/bin/dogos-musica home/bin/.local/bin/dogos-nivel
 msgid "En silencio"
 msgstr "Muted"
 
@@ -180,7 +220,7 @@ msgstr "local time {hora}"
 msgid "n/d"
 msgstr "n/a"
 
-#: home/bin/.local/bin/dogos-weather
+#: home/bin/.local/bin/dogos-weather ajustes/catalogo.toml
 msgid "Clima"
 msgstr "Weather"
 
@@ -452,7 +492,7 @@ msgstr "It uses an old security system that is easy to break. Set it up in anoth
 msgid "Preparar"
 msgstr "Set up"
 
-#: home/bin/.local/bin/dogos-wifi
+#: home/bin/.local/bin/dogos-wifi lib/textos.py
 msgid "Cable"
 msgstr "Cable"
 
@@ -745,6 +785,138 @@ msgstr "Brazilian Portuguese"
 msgid "Ventana"
 msgstr "Window"
 
+#. Al traducir: el día en el bloqueo, «martes 29 de diciembre». %A es el día, %-d el número y %B el mes
+#: lib/textos.py
+msgid "%A %-d de %B"
+msgstr "%A %-d %B"
+
+#: lib/textos.py
+msgid "Un momento…"
+msgstr "One moment…"
+
+#. Al traducir: la contraseña del bloqueo no es correcta
+#: lib/textos.py
+msgid "Esa no es"
+msgstr "Not that one"
+
+#. Al traducir: avisos que no caben en pantalla
+#: lib/textos.py
+#, python-brace-format
+msgid "y {n} más"
+msgstr "and {n} more"
+
+#: lib/textos.py
+#, python-brace-format
+msgid "Batería {capacity}%"
+msgstr "Battery {capacity}%"
+
+#: lib/textos.py
+msgid "Aplicaciones"
+msgstr "Apps"
+
+#: lib/textos.py
+msgid "Clic derecho: ajustes"
+msgstr "Right click: settings"
+
+#: lib/textos.py
+#, python-brace-format
+msgid "Señal {signalStrength}%"
+msgstr "Signal {signalStrength}%"
+
+#: lib/textos.py
+msgid "Sin red"
+msgstr "No network"
+
+#: lib/textos.py
+#, python-brace-format
+msgid "Volumen {volume}%"
+msgstr "Volume {volume}%"
+
+#: lib/textos.py
+msgid "Enchufada"
+msgstr "Plugged in"
+
+#: lib/textos.py
+#, python-brace-format
+msgid "Quedan {time}"
+msgstr "{time} left"
+
+#: lib/textos.py
+#, python-brace-format
+msgid "Gasta {power:.0f} W"
+msgstr "Using {power:.0f} W"
+
+#: lib/textos.py
+#, python-brace-format
+msgid "Llena en {time}"
+msgstr "Full in {time}"
+
+#: lib/textos.py
+#, python-brace-format
+msgid "Carga a {power:.0f} W"
+msgstr "Charging at {power:.0f} W"
+
+#: lib/textos.py
+msgid "Batería al 20%"
+msgstr "Battery at 20%"
+
+#: lib/textos.py
+msgid "Ve buscando el cargador."
+msgstr "Time to look for the charger."
+
+#: lib/textos.py
+msgid "Batería al 8%"
+msgstr "Battery at 8%"
+
+#: lib/textos.py
+msgid "Conecta el cargador ya: se apagará pronto."
+msgstr "Plug in the charger now: it will turn off soon."
+
+#. Al traducir: datos del equipo en la terminal. Una palabra corta cada uno, de 12 letras como mucho
+#: lib/textos.py
+msgid "sistema"
+msgstr "system"
+
+#: lib/textos.py
+msgid "núcleo"
+msgstr "kernel"
+
+#: lib/textos.py
+msgid "escritorio"
+msgstr "desktop"
+
+#: lib/textos.py
+msgid "paquetes"
+msgstr "packages"
+
+#: lib/textos.py
+msgid "memoria"
+msgstr "memory"
+
+#: lib/textos.py
+msgid "disco"
+msgstr "disk"
+
+#: lib/textos.py
+msgid "batería"
+msgstr "battery"
+
+#: lib/textos.py
+msgid "encendido"
+msgstr "uptime"
+
+#. Al traducir: «zero en DogOS»
+#: lib/textos.py
+#, python-brace-format
+msgid "{nombre} en DogOS"
+msgstr "{nombre} on DogOS"
+
+#. Al traducir: cuánto se usa de cuánto hay, «3 GiB de 8 GiB»
+#: lib/textos.py
+#, python-brace-format
+msgid "{usado} de {total}"
+msgstr "{usado} of {total}"
+
 #: lib/ventanas.py
 msgid "Enter"
 msgstr "Enter"
@@ -794,3 +966,267 @@ msgstr "{n} of {total}"
 #: lib/wifi.py
 msgid "Red sin nombre"
 msgstr "Unnamed network"
+
+#: ajustes/catalogo.toml
+msgid "Aspecto"
+msgstr "Appearance"
+
+#: ajustes/catalogo.toml
+msgid "Perros"
+msgstr "Dogs"
+
+#: ajustes/catalogo.toml
+msgid "Toby"
+msgstr "Toby"
+
+#: ajustes/catalogo.toml
+msgid "Charlotte"
+msgstr "Charlotte"
+
+#: ajustes/catalogo.toml
+msgid "Los dos"
+msgstr "Both"
+
+#: ajustes/catalogo.toml
+msgid "Solo paisaje"
+msgstr "Landscape only"
+
+#: ajustes/catalogo.toml
+msgid "Estación"
+msgstr "Season"
+
+#: ajustes/catalogo.toml
+msgid "Primavera"
+msgstr "Spring"
+
+#: ajustes/catalogo.toml
+msgid "Verano"
+msgstr "Summer"
+
+#: ajustes/catalogo.toml
+msgid "Otoño"
+msgstr "Autumn"
+
+#: ajustes/catalogo.toml
+msgid "Invierno"
+msgstr "Winter"
+
+#: ajustes/catalogo.toml
+msgid "Día o noche"
+msgstr "Day or night"
+
+#: ajustes/catalogo.toml
+msgid "Según la hora"
+msgstr "By the time of day"
+
+#: ajustes/catalogo.toml
+msgid "Siempre de día"
+msgstr "Always day"
+
+#: ajustes/catalogo.toml
+msgid "Siempre de noche"
+msgstr "Always night"
+
+#: ajustes/catalogo.toml
+msgid "Letra"
+msgstr "Font"
+
+#: ajustes/catalogo.toml
+msgid "Fondo"
+msgstr "Wallpaper"
+
+#: ajustes/catalogo.toml
+msgid "Fijo"
+msgstr "Still"
+
+#: ajustes/catalogo.toml
+msgid "Animado solo con cargador"
+msgstr "Animated only when plugged in"
+
+#: ajustes/catalogo.toml
+msgid "Animado siempre"
+msgstr "Always animated"
+
+#: ajustes/catalogo.toml
+msgid "Barra"
+msgstr "Bar"
+
+#: ajustes/catalogo.toml
+msgid "Tipo de barra"
+msgstr "Bar style"
+
+#: ajustes/catalogo.toml
+msgid "Calle"
+msgstr "Street"
+
+#: ajustes/catalogo.toml
+msgid "Islas"
+msgstr "Islands"
+
+#: ajustes/catalogo.toml
+msgid "Minimalista"
+msgstr "Minimal"
+
+#: ajustes/catalogo.toml
+msgid "Icono del wifi"
+msgstr "Wi-Fi icon"
+
+#: ajustes/catalogo.toml
+msgid "Ondas azules"
+msgstr "Blue waves"
+
+#: ajustes/catalogo.toml
+msgid "Ondas claras"
+msgstr "Light waves"
+
+#: ajustes/catalogo.toml
+msgid "Ondas de colores"
+msgstr "Coloured waves"
+
+#: ajustes/catalogo.toml
+msgid "Icono del sonido"
+msgstr "Sound icon"
+
+#: ajustes/catalogo.toml
+msgid "Picó"
+msgstr "Picó"
+
+#: ajustes/catalogo.toml
+msgid "Picó con barra"
+msgstr "Picó with a bar"
+
+#: ajustes/catalogo.toml
+msgid "Triángulo"
+msgstr "Triangle"
+
+#: ajustes/catalogo.toml
+msgid "Altavoz"
+msgstr "Speaker"
+
+#: ajustes/catalogo.toml
+msgid "Icono de la batería"
+msgstr "Battery icon"
+
+#: ajustes/catalogo.toml
+msgid "Chuleta"
+msgstr "Pork chop"
+
+#: ajustes/catalogo.toml
+msgid "Tazón de croquetas"
+msgstr "Kibble bowl"
+
+#: ajustes/catalogo.toml
+msgid "Pila"
+msgstr "Battery cell"
+
+#: ajustes/catalogo.toml
+msgid "Icono de los avisos"
+msgstr "Alerts icon"
+
+#: ajustes/catalogo.toml
+msgid "Campana"
+msgstr "Bell"
+
+#: ajustes/catalogo.toml
+msgid "Iconos del clima"
+msgstr "Weather icons"
+
+#: ajustes/catalogo.toml
+msgid "Sol y nubes"
+msgstr "Sun and clouds"
+
+#: ajustes/catalogo.toml
+msgid "Icono de la música"
+msgstr "Music icon"
+
+#: ajustes/catalogo.toml
+msgid "Nota"
+msgstr "Note"
+
+#: ajustes/catalogo.toml
+msgid "Icono del menú"
+msgstr "Menu icon"
+
+#: ajustes/catalogo.toml
+msgid "Huella"
+msgstr "Paw print"
+
+#: ajustes/catalogo.toml
+msgid "Icono de la red por cable"
+msgstr "Wired network icon"
+
+#: ajustes/catalogo.toml
+msgid "Conector"
+msgstr "Plug"
+
+#: ajustes/catalogo.toml
+msgid "Sesión"
+msgstr "Session"
+
+#: ajustes/catalogo.toml
+msgid "Idioma"
+msgstr "Language"
+
+#: ajustes/catalogo.toml
+msgid "Inicio de sesión"
+msgstr "Login screen"
+
+#: ajustes/catalogo.toml
+msgid "Igual que el escritorio"
+msgstr "Same as the desktop"
+
+#: ajustes/catalogo.toml
+msgid "Bloqueo con cargador"
+msgstr "Lock when plugged in"
+
+#: ajustes/catalogo.toml
+msgid "1 hora"
+msgstr "1 hour"
+
+#: ajustes/catalogo.toml
+msgid "Nunca"
+msgstr "Never"
+
+#: ajustes/catalogo.toml
+msgid "Bloqueo con batería"
+msgstr "Lock on battery"
+
+#: ajustes/catalogo.toml
+msgid "Ciudad"
+msgstr "City"
+
+#: home/bin/.local/bin/dogos-nivel
+msgid "Micro apagado"
+msgstr "Mic off"
+
+#: home/bin/.local/bin/dogos-nivel
+msgid "Micro encendido"
+msgstr "Mic on"
+
+#: home/bin/.local/bin/dogos-nivel
+msgid "Brillo {nivel}%"
+msgstr "Brightness {nivel}%"
+
+#: home/bin/.local/bin/dogos-nivel
+msgid "Volumen {nivel}%"
+msgstr "Volume {nivel}%"
+
+#: home/bin/.local/bin/dogos-teclado
+msgid "Teclado del portátil"
+msgstr "Laptop keyboard"
+
+#: home/bin/.local/bin/dogos-teclado
+msgid "Teclado externo"
+msgstr "External keyboard"
+
+#: home/zsh/.config/zsh/dogos.zsh
+msgid "Terminó"
+msgstr "Finished"
+
+#: home/zsh/.config/zsh/dogos.zsh
+msgid "Falló"
+msgstr "Failed"
+
+#: home/zsh/.config/zsh/dogos.zsh
+msgid "Tardó {tiempo}"
+msgstr "Took {tiempo}"

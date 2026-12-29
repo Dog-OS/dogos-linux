@@ -19,6 +19,7 @@ catalogo.toml          qué se puede cambiar
 | `muestra` | imagen de cada opción; `{}` es el valor |
 | `pieza` | es un icono de la barra; dice cuál de sus archivos sirve de muestra |
 | `elegir` | en vez de `poner` y `opciones`: una orden con su propio menú |
+| `traducir` | con `false`, sus opciones son nombres propios y se quedan igual en todos los idiomas |
 | `familias` | solo en `letra`: cómo se llama cada una para el sistema (`fc-list : family`) y su tamaño en la barra |
 | `necesita` | solo aparece si existe esa carpeta |
 
@@ -26,7 +27,7 @@ Con una sola opción no sale en el menú: no hay nada que elegir.
 
 ## Añadir una opción de icono
 Crea una carpeta con los dibujos: `theme/plantillas/piezas/bateria/pila/`. Ya aparece. Para darle un nombre bonito,
-añádelo a `opciones` en el catálogo. Tamaños y archivos: `theme/barra/MEDIDAS.md`.
+añádelo a `opciones` en el catálogo y ejecuta `dogos-idioma preparar`, para traducirlo. Tamaños y archivos: `theme/barra/MEDIDAS.md`.
 
 ## Añadir una letra
 Instala la fuente y apúntala en `opciones` y `familias` del ajuste `letra`. En la barra, «mié 28/12/26» tiene que caber en
@@ -40,7 +41,7 @@ En `idiomas/LEEME.md`. Después se apunta en `opciones` del ajuste `idioma`, con
 ## Añadir un ajuste nuevo
 1. El programa que lo aplica acepta el valor como última palabra.
 2. Ese programa responde a `ver` con un JSON de `{"clave": "valor"}`.
-3. Se apunta en el catálogo.
+3. Se apunta en el catálogo, en español, y `dogos-idioma preparar` añade sus nombres a `idiomas/*.po` para traducirlos.
 
 ## Para programas
 `dogos-ajustes json` da todo lo anterior con el valor actual y la ruta de cada muestra. `dogos-ajustes CLAVE VALOR`

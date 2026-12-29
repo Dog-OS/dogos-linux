@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
 from dibujo import hoja, icono  # noqa: E402
+from idioma import tr, trn  # noqa: E402
 from panel import Panel, unico  # noqa: E402
 
 NOTAS = Path(os.environ["XDG_RUNTIME_DIR"]) / "dogos-avisos.json"
@@ -116,10 +117,10 @@ def panel():
         antes[0] = (lista, mudo)
         todo = Gtk.Box(name="panel", orientation=Gtk.Orientation.VERTICAL, spacing=12)
         arriba = Gtk.Box(spacing=8)
-        arriba.pack_start(texto("1 aviso" if len(lista) == 1 else f"{len(lista)} avisos" if lista else "Sin avisos", "titulo", hexpand=True), True, True, 0)
-        arriba.pack_end(boton("No molestar", "activo" if mudo else "normal", silencio), False, False, 0)
+        arriba.pack_start(texto(trn("{n} aviso", "{n} avisos", len(lista)).format(n=len(lista)) if lista else tr("Sin avisos"), "titulo", hexpand=True), True, True, 0)
+        arriba.pack_end(boton(tr("No molestar"), "activo" if mudo else "normal", silencio), False, False, 0)
         if lista:
-            arriba.pack_end(boton("Borrar todos", "normal", lambda: borrar([a["id"] for a in lista])), False, False, 0)
+            arriba.pack_end(boton(tr("Borrar todos"), "normal", lambda: borrar([a["id"] for a in lista])), False, False, 0)
         todo.pack_start(arriba, False, False, 0)
         if lista:
             fichas = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -127,7 +128,7 @@ def panel():
                 ficha = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
                 ficha.get_style_context().add_class("ficha")
                 linea = Gtk.Box(spacing=8)
-                linea.pack_start(texto(a["summary"] or a["app_name"] or "Aviso", a["urgency"], hexpand=True), True, True, 0)
+                linea.pack_start(texto(a["summary"] or a["app_name"] or tr("Aviso"), a["urgency"], hexpand=True), True, True, 0)
                 quitar = boton("×", "quitar", lambda n=a["id"]: borrar([n]))
                 quitar.set_valign(Gtk.Align.START)  # arriba aunque el título ocupe dos líneas
                 linea.pack_end(quitar, False, False, 0)
@@ -143,7 +144,7 @@ def panel():
             todo.pack_start(rollo, True, True, 0)
         else:
             todo.pack_start(Gtk.Box(name="perro", halign=Gtk.Align.CENTER), False, False, 0)
-            calma = texto("Todo tranquilo", "cuerpo")
+            calma = texto(tr("Todo tranquilo"), "cuerpo")
             calma.set_property("xalign", 0.5)
             todo.pack_start(calma, False, False, 0)
         p.cambiar(todo)
