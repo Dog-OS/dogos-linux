@@ -17,6 +17,8 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
+from idioma import tr
+
 MPRIS = "org.mpris.MediaPlayer2"
 OBJETO = "/org/mpris/MediaPlayer2"
 # En memoria: qué se paró con "todo", qué se silenció y la fila elegida. Son títulos de lo que oyes: no van al disco
@@ -25,6 +27,7 @@ APUNTES = Path(os.environ["XDG_RUNTIME_DIR"]) / "dogos-musica.json"
 # programa, y sin esto Firefox se abriría mudo mañana (ver repasar)
 CALLADOS = Path.home() / ".local/state/dogos/callados.json"
 SIN_NOMBRE = {"", "playback", "audiostream", "audio stream", "audio-src", "playback stream", "pulse", "alsa playback"}
+DESCONOCIDO = "Un programa"  # el que no dice su nombre. Se guarda así en los apuntes: solo se traduce al enseñarlo
 
 
 @dataclass
@@ -149,7 +152,7 @@ def sonidos():
         p = s.get("properties", {})
         if str(p.get("media.role", "")).lower() in ("event", "notification", "a11y", "accessibility"):
             continue
-        lista.append({"id": str(s["index"]), "programa": p.get("application.name") or p.get("node.name") or "Un programa", "nombre": p.get("media.name") or "",
+        lista.append({"id": str(s["index"]), "programa": p.get("application.name") or p.get("node.name") or DESCONOCIDO, "nombre": p.get("media.name") or "",
                       "pid": int(p.get("application.process.id") or 0), "binario": p.get("application.process.binary") or "",
                       "suena": not s.get("corked"), "mudo": bool(s.get("mute"))})
     return lista
@@ -200,8 +203,9 @@ def juntar(repro, sonidos, micros=(), silenciados=(), duenos=None):
             continue
         dueno = next((c for c in repro if del_mismo(c, s)), None)
         anonimo = llano(s["nombre"]) in SIN_NOMBRE | {llano(s["programa"])}
-        todo.append(Cosa(s["id"], dueno.programa if dueno else s["programa"].removeprefix("Mozilla "),
-                         ("Otra pestaña" if dueno else s["programa"]) if anonimo else s["nombre"],
+        programa = tr("Un programa") if s["programa"] == DESCONOCIDO else s["programa"]
+        todo.append(Cosa(s["id"], dueno.programa if dueno else programa.removeprefix("Mozilla "),
+                         (tr("Otra pestaña") if dueno else programa) if anonimo else s["nombre"],
                          estado="mudo" if mudo else "suena", mando=False, pid=s["pid"], clase=dueno.clase if dueno else s["binario"] or s["programa"]))
     for c in todo:
         c.micro = any(m["pid"] == c.pid or llano(m["programa"]) == llano(c.programa) for m in micros)

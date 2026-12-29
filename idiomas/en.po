@@ -1,0 +1,138 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: DogOS Linux\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "{n} cosa"
+msgid_plural "{n} cosas"
+msgstr[0] "{n} item"
+msgstr[1] "{n} items"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Clic derecho: pausar todo"
+msgstr "Right click: pause all"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Clic derecho: pausar"
+msgstr "Right click: pause"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Clic derecho: seguir"
+msgstr "Right click: resume"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Todo en pausa: {cosas}"
+msgstr "All paused: {cosas}"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "En pausa"
+msgstr "Paused"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "La misma tecla las devuelve"
+msgstr "Press the same key to resume"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Sigue sonando"
+msgstr "Playing again"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "No suena nada"
+msgstr "Nothing is playing"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "No se puede pasar de canción"
+msgstr "Can’t change track"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Siguiente en {programa}"
+msgstr "Next on {programa}"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Anterior en {programa}"
+msgstr "Previous on {programa}"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Silenciar"
+msgstr "Mute"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Reproducir"
+msgstr "Play"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "{programa} · en pausa"
+msgstr "{programa} · paused"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "En silencio"
+msgstr "Muted"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "{programa} no deja pausarla"
+msgstr "{programa} can’t pause this"
+
+#: home/bin/.local/bin/dogos-musica lib/musica.py
+msgid "Un programa"
+msgstr "An app"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Ir a {programa}"
+msgstr "Go to {programa}"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Ir a la ventana"
+msgstr "Go to window"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "{programa} · en silencio"
+msgstr "{programa} · muted"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Lo que pongas en cualquier programa saldrá aquí"
+msgstr "Anything you play in any app shows up here"
+
+#. Al traducir: va al lado de "Pausar todo" o "Reproducir todo"; en total, unas 35 letras
+#: home/bin/.local/bin/dogos-musica
+msgid "Todo en pausa"
+msgstr "All paused"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Suena {n} cosa"
+msgid_plural "Suenan {n} cosas"
+msgstr[0] "{n} item playing"
+msgstr[1] "{n} items playing"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Suena {n} de {total}"
+msgid_plural "Suenan {n} de {total}"
+msgstr[0] "{n} of {total} playing"
+msgstr[1] "{n} of {total} playing"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Pausar todo"
+msgstr "Pause all"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Reproducir todo"
+msgstr "Play all"
+
+#: lib/musica.py
+msgid "Otra pestaña"
+msgstr "Another tab"

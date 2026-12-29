@@ -1,0 +1,85 @@
+#!/usr/bin/python3 -I
+"""El idioma de DogOS.
+
+Uso: dogos-idioma it         lo cambia (es, en, it)
+     dogos-idioma ver        el que hay ahora, en JSON
+     dogos-idioma preparar   después de corregir un .po, o de escribir una frase nueva en un programa:
+                             añade a cada .po lo que falte, lo revisa y lo deja listo para usarse
+
+Las traducciones se corrigen en idiomas/en.po e idiomas/it.po. Cómo, en idiomas/LEEME.md.
+"""
+import ast
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[4]  # siguiendo el enlace de Stow
+sys.path.insert(0, str(REPO / "lib"))
+import idioma  # noqa: E402
+
+
+def compilar(cual):
+    """De .po a .mo. Si el .po tiene un error, msgfmt dice en qué línea y se conserva el .mo de antes."""
+    destino = idioma.HECHOS / cual / "LC_MESSAGES/dogos.mo"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    nuevo = destino.with_suffix(".nuevo")
+    bien = subprocess.run(["msgfmt", "--check-format", "--check-domain", "--statistics", "-o", nuevo, idioma.PO / f"{cual}.po"]).returncode == 0
+    if bien:
+        nuevo.replace(destino)
+    else:
+        nuevo.unlink(missing_ok=True)
+    return bien
+
+
+def programas():
+    """Los escritos en Python, con la ruta desde el repo: es la que se apunta en el .po."""
+    todos = [*(REPO / "home/bin/.local/bin").iterdir(), *(REPO / "lib").glob("*.py")]
+    return sorted(str(p.relative_to(REPO)) for p in todos if p.suffix == ".py" or "python" in p.read_text().partition("\n")[0])
+
+
+def mal_escritas(programa):
+    """tr(f"Ir a {x}"): el hueco se rellenaría antes de traducir, así que nunca se encontraría la frase."""
+    for n in ast.walk(ast.parse((REPO / programa).read_text())):
+        if isinstance(n, ast.Call) and getattr(n.func, "id", "") in ("tr", "trn") and any(isinstance(a, ast.JoinedStr) for a in n.args):
+            yield f"{programa}:{n.lineno}: hay un f\"...\" dentro de {n.func.id}(). Usa .format() por fuera"
+
+
+def preparar():
+    fuentes = programas()
+    if malas := [m for p in fuentes for m in mal_escritas(p)]:
+        sys.exit("\n".join(malas))
+    bien = True
+    with tempfile.TemporaryDirectory() as tmp:
+        frases = Path(tmp) / "dogos.pot"  # todas las frases, sin traducir
+        subprocess.run(["xgettext", "--language=Python", "--from-code=UTF-8", "--keyword", "--keyword=tr", "--keyword=trn:1,2",
+                        "--add-comments=Al traducir", "--add-location=file", "--no-wrap", "-o", frases, *fuentes], cwd=REPO, check=True)
+        # Sin fecha: si no, cada .po cambiaría en Git aunque no hubiera nada nuevo
+        frases.write_text("".join(x for x in frases.read_text().splitlines(True) if not x.startswith('"POT-Creation-Date')).replace("CHARSET", "UTF-8"))
+        for po in sorted(idioma.PO.glob("*.po")):
+            print(f"{po.stem}: ", end="", flush=True)
+            junta = ["msgmerge", "--quiet", "--update", "--backup=none", "--no-fuzzy-matching", "--no-wrap", "--add-location=file", po, frases]
+            bien = subprocess.run(junta).returncode == 0 and compilar(po.stem) and bien
+    return bien
+
+
+def cambiar(cual):
+    if cual != "es" and not compilar(cual):
+        return False
+    idioma.ELEGIDO.parent.mkdir(parents=True, exist_ok=True)
+    idioma.ELEGIDO.write_text(cual + "\n")
+    # La nota de la barra sigue en marcha todo el día: hay que volver a abrirla. Los paneles lo leen al abrirse
+    subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
+    return True
+
+
+match sys.argv[1:]:
+    case ["ver"]:
+        print(json.dumps({"idioma": idioma.elegido()}))
+    case ["preparar"]:
+        sys.exit(not preparar())
+    case [cual] if cual in idioma.disponibles():
+        sys.exit(not cambiar(cual))
+    case _:
+        sys.exit(__doc__.strip())

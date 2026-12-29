@@ -1,0 +1,138 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: DogOS Linux\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "{n} cosa"
+msgid_plural "{n} cosas"
+msgstr[0] "{n} elemento"
+msgstr[1] "{n} elementi"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Clic derecho: pausar todo"
+msgstr "Clic destro: pausa tutto"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Clic derecho: pausar"
+msgstr "Clic destro: pausa"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Clic derecho: seguir"
+msgstr "Clic destro: riprendi"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Todo en pausa: {cosas}"
+msgstr "Tutto in pausa: {cosas}"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "En pausa"
+msgstr "In pausa"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "La misma tecla las devuelve"
+msgstr "Premi di nuovo il tasto per riprendere"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Sigue sonando"
+msgstr "Riproduzione ripresa"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "No suena nada"
+msgstr "Nessun audio in riproduzione"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "No se puede pasar de canción"
+msgstr "Impossibile cambiare brano"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Siguiente en {programa}"
+msgstr "Successivo su {programa}"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Anterior en {programa}"
+msgstr "Precedente su {programa}"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Silenciar"
+msgstr "Silenzia"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Reproducir"
+msgstr "Riproduci"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "{programa} · en pausa"
+msgstr "{programa} · in pausa"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "En silencio"
+msgstr "Silenziato"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "{programa} no deja pausarla"
+msgstr "{programa} · senza pausa"
+
+#: home/bin/.local/bin/dogos-musica lib/musica.py
+msgid "Un programa"
+msgstr "Un programma"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Ir a {programa}"
+msgstr "Vai a {programa}"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Ir a la ventana"
+msgstr "Vai alla finestra"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "{programa} · en silencio"
+msgstr "{programa} · silenziato"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Lo que pongas en cualquier programa saldrá aquí"
+msgstr "Qui compare l’audio di qualsiasi programma"
+
+#. Al traducir: va al lado de "Pausar todo" o "Reproducir todo"; en total, unas 35 letras
+#: home/bin/.local/bin/dogos-musica
+msgid "Todo en pausa"
+msgstr "Tutto in pausa"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Suena {n} cosa"
+msgid_plural "Suenan {n} cosas"
+msgstr[0] "{n} audio attivo"
+msgstr[1] "{n} audio attivi"
+
+#: home/bin/.local/bin/dogos-musica
+#, python-brace-format
+msgid "Suena {n} de {total}"
+msgid_plural "Suenan {n} de {total}"
+msgstr[0] "{n} di {total} attivo"
+msgstr[1] "{n} di {total} attivi"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Pausar todo"
+msgstr "Pausa tutto"
+
+#: home/bin/.local/bin/dogos-musica
+msgid "Reproducir todo"
+msgstr "Riproduci tutto"
+
+#: lib/musica.py
+msgid "Otra pestaña"
+msgstr "Un’altra scheda"

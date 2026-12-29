@@ -113,6 +113,12 @@ pieza = "cable"
 opciones = { conector = "Conector" }
 
 # ---- Sesión
+[idioma]
+grupo = "Sesión"
+titulo = "Idioma"
+poner = "dogos-idioma"
+opciones = { es = "Español", en = "English", it = "Italiano" }
+
 [entrada]
 grupo = "Sesión"
 titulo = "Inicio de sesión"

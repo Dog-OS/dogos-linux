@@ -34,6 +34,9 @@ Instala la fuente y apúntala en `opciones` y `familias` del ajuste `letra`. En 
 paneles, las ventanas y los programas. No cambia dos cosas: los dibujos de píxeles (el número de las casetas, la hora
 del bloqueo y la temperatura grande usan Jersey 10) y las terminales, que necesitan una letra de ancho fijo.
 
+## Añadir un idioma
+En `idiomas/LEEME.md`. Después se apunta en `opciones` del ajuste `idioma`, con su nombre en su propio idioma.
+
 ## Añadir un ajuste nuevo
 1. El programa que lo aplica acepta el valor como última palabra.
 2. Ese programa responde a `ver` con un JSON de `{"clave": "valor"}`.
