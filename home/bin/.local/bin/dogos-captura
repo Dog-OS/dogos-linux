@@ -22,7 +22,7 @@ from panel import COMUN, TECLAS, Panel, poner_estilo, unico  # noqa: E402
 
 YO = str(Path(__file__).resolve())
 LIMITE = 600  # segundos: para que un olvido no llene el disco
-ESPERA = 8    # lo que tarda la tarjeta en irse sola
+ESPERA = 10   # lo que tarda la tarjeta en irse sola
 
 FICHA = COMUN + """
 #tarjeta { background: @fondo; border: 4px solid @acento; border-radius: 8px; padding: 8px; }
@@ -71,12 +71,22 @@ def ventanita(nombre, bordes, margen=0):
     return Gdk, Gtk, Capa, v
 
 
-def ficha(archivo):
-    """La tarjeta de abajo a la derecha: ya está copiada, ¿la guardo?"""
-    anterior = Path(os.environ["XDG_RUNTIME_DIR"]) / "dogos-ficha.pid"
-    if anterior.exists():  # una captura nueva sustituye a la tarjeta de la anterior
-        unico("dogos-ficha")
+def quitar_ficha():
+    """Quita la tarjeta de la captura anterior, si sigue ahí: si no, saldría en la foto nueva."""
+    habia = False
+    for _ in range(40):  # tarda un instante en irse
+        if unico("dogos-ficha"):
+            break
+        habia = True
         time.sleep(0.05)
+    unico.turno.close()  # se devuelve el turno: aquí solo se comprobaba
+    if habia:
+        time.sleep(0.15)  # y otro en borrarse de la pantalla
+
+
+def ficha(archivo, ya=False):
+    """La tarjeta de abajo a la derecha: ya está copiada, ¿la guardo? Con "ya", la guarda sin preguntar y dice dónde."""
+    quitar_ficha()
     unico("dogos-ficha")
     Gdk, Gtk, _, v = ventanita("dogos-ficha", ("BOTTOM", "RIGHT"), 16)
     from gi.repository import GdkPixbuf, GLib, Pango
@@ -139,19 +149,27 @@ def ficha(archivo):
         b.connect("clicked", lambda *_: accion())
         return b
 
-    def fin(texto):
-        dice.set_text(texto)
-        for b in botones:
-            b.hide()
-        ahora["quedan"] = 3
+    def en_la_carpeta():
+        """Abre el gestor de archivos con la captura señalada. Lo entienden Dolphin, Nautilus y otros."""
+        hecho = subprocess.run(["gdbus", "call", "--session", "--timeout", "5", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1",
+                                "--method", "org.freedesktop.FileManager1.ShowItems", str([ahora["sitio"].as_uri()]), ""], capture_output=True)
+        if hecho.returncode:
+            subprocess.Popen(["xdg-open", str(ahora["sitio"].parent)], start_new_session=True)
+        Gtk.main_quit()
 
     def guardar():
         try:
             sitio = captura.guardar(ahora["archivo"])
         except OSError:
-            return fin(tr("No se ha podido guardar"))
-        # Al traducir: {sitio} es una carpeta, como «Imágenes/Capturas»
-        fin(tr("Guardado en {sitio}").format(sitio=f"{sitio.parent.parent.name}/{sitio.parent.name}" if sitio.parent.parent != Path.home() else sitio.parent.name))
+            return dice.set_text(tr("No se ha podido guardar"))
+        ahora.update(sitio=sitio, quedan=ESPERA)
+        carpeta = str(sitio.parent).replace(str(Path.home()), "~", 1)
+        # Al traducir: {sitio} es una carpeta, como «~/Imágenes/Capturas». Va en dos líneas
+        dice.set_text(tr("Guardado en\n{sitio}").format(sitio=carpeta))
+        dice.get_style_context().add_class("chico")
+        botones[0].hide()
+        botones[1].hide()
+        botones[2].show()
 
     def gif():
         ahora["ocupado"] = True
@@ -171,7 +189,11 @@ def ficha(archivo):
         threading.Thread(target=lambda: GLib.idle_add(listo, captura.a_gif(archivo)), daemon=True).start()
 
     # Al traducir: el botón guarda la captura; ya está copiada
-    botones = [boton("guardar", tr("Guardar"), guardar, "si"), boton(None, "GIF", gif) if video else boton("lapiz", None, abrir), boton("cerrar", None, Gtk.main_quit)]
+    botones = [boton("guardar", tr("Guardar"), guardar, "si"), boton(None, "GIF", gif) if video else boton("lapiz", None, abrir),
+               # Al traducir: abre la carpeta donde está la captura. Hasta 8 letras
+               boton(None, tr("Ver"), en_la_carpeta, "si"), boton("cerrar", None, Gtk.main_quit)]
+    botones[2].get_child().show_all()
+    botones[2].set_no_show_all(True)
     dice.set_text(tr("Copiado"))
     for b in reversed(botones):
         linea.pack_end(b, False, False, 0)
@@ -190,6 +212,8 @@ def ficha(archivo):
         return True
     GLib.timeout_add_seconds(1, pasa)
     v.show_all()
+    if ya:
+        guardar()
     Gtk.main()
 
 
@@ -251,16 +275,19 @@ match sys.argv[1:]:
     case []:
         captura.parar() if captura.grabando() else menu()
     case ["zona"]:
+        quitar_ficha()
         if zona := captura.elegir_zona():
             ficha(captura.foto(zona))
     case ["pantalla"]:
+        quitar_ficha()
         ficha(captura.foto())
     case ["grabar"]:
+        quitar_ficha()
         grabar()
     case ["parar"]:
         captura.parar()
-    case ["ficha", archivo]:
-        ficha(Path(archivo))
+    case ["ficha", archivo, *ya]:
+        ficha(Path(archivo), bool(ya))
     case ["dibujar", archivo] if Path(archivo).is_file():
         from dibujar_captura import abrir
         abrir(Path(archivo).resolve())

@@ -61,11 +61,15 @@ msgstr "Video o GIF"
 msgid "No se ha podido guardar"
 msgstr "Impossibile salvare"
 
-#. Al traducir: {sitio} es una carpeta, como «Imágenes/Capturas»
+#. Al traducir: {sitio} es una carpeta, como «~/Imágenes/Capturas». Va en dos líneas
 #: home/bin/.local/bin/dogos-captura
 #, python-brace-format
-msgid "Guardado en {sitio}"
-msgstr "Salvato in {sitio}"
+msgid ""
+"Guardado en\n"
+"{sitio}"
+msgstr ""
+"Salvato in\n"
+"{sitio}"
 
 #: home/bin/.local/bin/dogos-captura
 msgid "Preparando el GIF…"
@@ -79,6 +83,11 @@ msgstr "Non è riuscito"
 #: home/bin/.local/bin/dogos-captura lib/dibujar_captura.py
 msgid "Guardar"
 msgstr "Salva"
+
+#. Al traducir: abre la carpeta donde está la captura. Hasta 8 letras
+#: home/bin/.local/bin/dogos-captura
+msgid "Ver"
+msgstr "Mostra"
 
 #: home/bin/.local/bin/dogos-captura
 msgid "Copiado"
@@ -906,10 +915,6 @@ msgid "Escribe y pulsa Intro"
 msgstr "Scrivi e premi Invio"
 
 #: lib/dibujar_captura.py
-msgid "No se ha podido guardar, pero está copiada"
-msgstr "Impossibile salvare, ma è copiata"
-
-#: lib/dibujar_captura.py
 msgid "¿Salir sin copiar el dibujo?"
 msgstr "Uscire senza copiare il disegno?"
 
@@ -1427,3 +1432,10 @@ msgstr "Non riuscito"
 #: home/zsh/.config/zsh/dogos.zsh
 msgid "Tardó {tiempo}"
 msgstr "Durata: {tiempo}"
+
+#, python-brace-format
+#~ msgid "Guardado en {sitio}"
+#~ msgstr "Salvato in {sitio}"
+
+#~ msgid "No se ha podido guardar, pero está copiada"
+#~ msgstr "Impossibile salvare, ma è copiata"

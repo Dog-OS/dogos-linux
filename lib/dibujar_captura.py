@@ -1,9 +1,12 @@
 """El editor de las capturas: flechas, trazos, marcos, textos, cuadros que tapan y pegatinas. Lo abre dogos-captura.
 
 Todo se guarda como una lista de piezas, en píxeles de la imagen, y se dibuja encima cada vez: por eso se puede deshacer, y la
-imagen sale a su tamaño aunque en pantalla se vea reducida. La rueda cambia el tamaño de la pieza que hay bajo el ratón.
+imagen sale a su tamaño aunque en pantalla se vea reducida. Un texto o una pegatina se elige con un clic: sus esquinas, la
+rueda o dos dedos en el panel táctil le cambian el tamaño, y Supr lo quita.
 """
 import math
+import subprocess
+import sys
 from pathlib import Path
 
 import cairo
@@ -12,6 +15,7 @@ from idioma import tr
 from panel import COMUN, poner_estilo
 
 COLORES = ("#ff4d4d", "#ffd23f", "#3ecf6a", "#3aa0ff", "#ffffff", "#15181f")
+MANOS = {"letra": "text", "pegatina": "copy"}  # el cursor de cada herramienta; las demás, una cruz
 EMOJIS = ("👍", "👏", "😂", "😍", "😮", "🤔", "🎉", "🔥", "👀", "✅", "❌")
 # Las de DogOS y las tuyas: cualquier PNG, SVG o WebP que dejes en esa carpeta
 PEGATINAS = (Path(__file__).resolve().parents[1] / "theme/pegatinas", Path.home() / ".config/dogos/pegatinas")
@@ -53,7 +57,7 @@ def abrir(archivo):
     z = min(1 / escala, zona.width * 0.9 / ANCHO, (zona.height - 240) / ALTO)
     grosor = max(5, round(min(ANCHO, ALTO) / 160))
 
-    piezas, ahora = [], {"modo": "flecha", "color": COLORES[0], "haciendo": None, "mueve": None, "pegatina": None, "texto": None}
+    piezas, ahora = [], {"modo": "flecha", "color": COLORES[0], "haciendo": None, "mueve": None, "estira": None, "elegida": None, "pegatina": None, "texto": None}
     dibujos = {}
 
     # ---- Dibujar
@@ -172,6 +176,25 @@ def abrir(archivo):
         for p in sorted(piezas + ([ahora["haciendo"]] if ahora["haciendo"] else []), key=lambda p: p["t"] != "pixelar"):
             pintar_pieza(cr, p)
 
+    def esquinas(p):
+        x, y, w, h = p["caja"]
+        return ((x, y), (x + w, y), (x + w, y + h), (x, y + h))
+
+    def pintar_marco(cr, p):
+        """La pieza elegida: un hilo alrededor y cuatro esquinas de las que tirar. Solo en pantalla, no en la captura."""
+        x, y, w, h = p["caja"]
+        uno = 1 / z
+        for tono, ancho in ((rgb("#15181f"), 4 * uno), (rgb("#ffffff"), 2 * uno)):
+            cr.set_source_rgba(*tono)
+            cr.set_line_width(ancho)
+            cr.rectangle(x, y, w, h)
+            cr.stroke()
+        for a, b in esquinas(p):
+            for tono, lado in ((rgb("#15181f"), 16 * uno), (rgb("#ffffff"), 12 * uno)):
+                cr.set_source_rgba(*tono)
+                cr.rectangle(a - lado / 2, b - lado / 2, lado, lado)
+                cr.fill()
+
     # ---- La ventana
     v = Gtk.Window(title=tr("Dibujar en la captura"))
     v.set_resizable(False)
@@ -187,7 +210,7 @@ def abrir(archivo):
     todo.add(fila_pegatinas)
     lienzo = Gtk.DrawingArea()
     lienzo.set_size_request(round(ANCHO * z), round(ALTO * z))
-    lienzo.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.SCROLL_MASK)
+    lienzo.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.SMOOTH_SCROLL_MASK)
     hoja = Gtk.Fixed(halign=Gtk.Align.CENTER, margin_bottom=8)
     hoja.put(lienzo, 0, 0)
     todo.add(hoja)
@@ -213,15 +236,19 @@ def abrir(archivo):
 
     modos, tintas = {}, []
 
+    def cursor(cual):
+        if lienzo.get_window() and ahora.get("cursor") != cual:
+            ahora["cursor"] = cual
+            lienzo.get_window().set_cursor(Gdk.Cursor.new_from_name(v.get_display(), cual))
+
     def elegir(modo):
         acabar_texto()
-        ahora["modo"] = modo
+        ahora.update(modo=modo, elegida=None)
+        lienzo.queue_draw()
         for m, b in modos.items():
             marcar(b, m == modo)
         fila_pegatinas.set_visible(modo == "pegatina")
-        mano = {"letra": "text", "pegatina": "default"}.get(modo, "crosshair")
-        if lienzo.get_window():
-            lienzo.get_window().set_cursor(Gdk.Cursor.new_from_name(v.get_display(), mano))
+        cursor(MANOS.get(modo, "crosshair"))
 
     for modo, ayuda in (("flecha", tr("Flecha")), ("lapiz", tr("Lápiz")), ("marco", tr("Marco")), ("letra", tr("Texto")), ("pixelar", tr("Tapar")), ("pegatina", tr("Pegatinas"))):
         modos[modo] = boton(modo, ayuda, lambda m=modo: elegir(m))
@@ -281,7 +308,12 @@ def abrir(archivo):
     coger(lista[0] if lista else EMOJIS[0], fila_pegatinas.get_children()[0].get_child())
 
     # ---- El ratón y el teclado
-    lienzo.connect("draw", lambda _, cr: (cr.scale(z, z), pintar_todo(cr)) and False)
+    def pintar(_, cr):
+        cr.scale(z, z)
+        pintar_todo(cr)
+        if ahora["elegida"]:
+            pintar_marco(cr, ahora["elegida"])
+    lienzo.connect("draw", pintar)
 
     def debajo(x, y):
         """El texto o la pegatina que hay en ese punto: se arrastra en vez de poner otra."""
@@ -290,6 +322,26 @@ def abrir(archivo):
                 return p
         return None
 
+    def esquina_en(x, y):
+        """La esquina de la pieza elegida que hay ahí: 0 a 3, o nada. El hueco para acertar es mayor que el dibujo."""
+        if (p := ahora["elegida"]) and "caja" in p:
+            for i, (a, b) in enumerate(esquinas(p)):
+                if max(abs(x - a), abs(y - b)) <= 14 / z:
+                    return i
+        return None
+
+    def medir(alto):
+        return max(16, min(ALTO, alto))
+
+    def crecer(p, veces):
+        """Desde su centro, para que no se escape de donde está."""
+        nuevo = medir(p["alto"] * veces)
+        if p["t"] == "letra":  # el texto se guarda por su esquina, no por su centro
+            k = 1 - nuevo / p["alto"]
+            p["x"], p["y"] = p["x"] + p["caja"][2] * k / 2, p["y"] + p["caja"][3] * k / 2
+        p["alto"] = nuevo
+        lienzo.queue_draw()
+
     def pulsa(_, e):
         if e.button != 1 or e.type != Gdk.EventType.BUTTON_PRESS:
             return
@@ -297,13 +349,19 @@ def abrir(archivo):
         x, y, modo = e.x / z, e.y / z, ahora["modo"]
         if ahora["texto"]:
             return acabar_texto()
-        if modo in ("letra", "pegatina") and (p := debajo(x, y)):
-            ahora["mueve"] = (p, p["x"] - x, p["y"] - y)
+        if (i := esquina_en(x, y)) is not None:
+            p = ahora["elegida"]
+            fija = esquinas(p)[(i + 2) % 4]  # la de enfrente no se mueve
+            ahora["estira"] = (p, fija, max(1, math.dist(fija, esquinas(p)[i])), p["alto"], p["x"], p["y"])
+        elif modo in ("letra", "pegatina") and (p := debajo(x, y)):
+            ahora.update(mueve=(p, p["x"] - x, p["y"] - y), elegida=p)
+        elif modo == "letra" and ahora["elegida"]:
+            ahora["elegida"] = None  # un clic fuera la suelta; otro ya escribe
         elif modo == "letra":
             escribir(x, y)
         elif modo == "pegatina":
             piezas.append({"t": "pegatina", "que": ahora["pegatina"], "x": x, "y": y, "alto": max(48, min(ANCHO, ALTO) / 6)})
-            ahora["mueve"] = (piezas[-1], 0, 0)
+            ahora.update(mueve=(piezas[-1], 0, 0), elegida=piezas[-1])
         elif modo == "lapiz":
             ahora["haciendo"] = {"t": "lapiz", "puntos": [(x, y)], "color": ahora["color"]}
         else:
@@ -317,10 +375,18 @@ def abrir(archivo):
                 h["puntos"].append((x, y))
             else:
                 h["b"] = (x, y)
+        elif ahora["estira"]:
+            p, fija, largo, alto, px, py = ahora["estira"]
+            p["alto"] = medir(alto * math.dist(fija, (x, y)) / largo)
+            k = p["alto"] / alto
+            p["x"], p["y"] = fija[0] + (px - fija[0]) * k, fija[1] + (py - fija[1]) * k
         elif ahora["mueve"]:
             p, dx, dy = ahora["mueve"]
             p["x"], p["y"] = x + dx, y + dy
         else:
+            i = esquina_en(x, y)
+            encima = ahora["modo"] in ("letra", "pegatina") and debajo(x, y)
+            cursor("nwse-resize" if i in (0, 2) else "nesw-resize" if i is not None else "grab" if encima else MANOS.get(ahora["modo"], "crosshair"))
             return
         lienzo.queue_draw()
 
@@ -328,14 +394,15 @@ def abrir(archivo):
         h = ahora["haciendo"]
         if h and (h["t"] == "lapiz" or math.dist(h["a"], h["b"]) > 6):  # un clic sin arrastrar no deja nada
             piezas.append(h)
-        ahora["haciendo"] = ahora["mueve"] = None
+        ahora["haciendo"] = ahora["mueve"] = ahora["estira"] = None
         lienzo.queue_draw()
 
     def rueda(_, e):
-        if p := debajo(e.x / z, e.y / z):
-            _, _, dy = e.get_scroll_deltas() if e.direction == Gdk.ScrollDirection.SMOOTH else (0, 0, -1 if e.direction == Gdk.ScrollDirection.UP else 1)
-            p["alto"] = max(16, min(ALTO, p["alto"] * (1 - 0.1 * max(-1, min(1, dy)))))
-            lienzo.queue_draw()
+        """La rueda da pasos enteros; el panel táctil, muchos trocitos. Hacia arriba, crece."""
+        if p := debajo(e.x / z, e.y / z) or ahora["elegida"]:
+            ahora["elegida"] = p
+            _, _, dy = e.get_scroll_deltas() if e.direction == Gdk.ScrollDirection.SMOOTH else (0, 0, {Gdk.ScrollDirection.UP: -1, Gdk.ScrollDirection.DOWN: 1}.get(e.direction, 0))
+            crecer(p, 1 - 0.1 * max(-2, min(2, dy)))
 
     def escribir(x, y):
         campo = Gtk.Entry(placeholder_text=tr("Escribe y pulsa Intro"), width_chars=22)
@@ -354,12 +421,14 @@ def abrir(archivo):
         campo.destroy()
         if vale and t["texto"]:
             piezas.append(t)
+            ahora["elegida"] = t  # sale con sus esquinas: así se ve que se puede agrandar
         lienzo.queue_draw()
 
     def deshacer():
         acabar_texto(False)
         if piezas:
             piezas.pop()
+        ahora["elegida"] = None
         lienzo.queue_draw()
 
     def terminar(guardada):
@@ -369,11 +438,8 @@ def abrir(archivo):
         nuevo = captura.nueva("png")
         final.write_to_png(str(nuevo))
         captura.copiar(nuevo)
-        if guardada:
-            try:
-                captura.guardar(nuevo)
-            except OSError:
-                return avisar(tr("No se ha podido guardar, pero está copiada"))
+        # La misma tarjeta de siempre: dice dónde se guardó o, si solo se copió, pregunta
+        subprocess.Popen([str(Path(sys.argv[0]).resolve()), "ficha", str(nuevo), *(["ya"] if guardada else [])], start_new_session=True)
         v.destroy()
 
     def al_cerrar(*_):
@@ -391,7 +457,17 @@ def abrir(archivo):
             elif not al_cerrar():
                 v.destroy()
             return True
-        if ahora["texto"] or not control:
+        if ahora["texto"]:
+            return False
+        if letra in ("Delete", "BackSpace") and ahora["elegida"]:
+            piezas.remove(ahora["elegida"])
+            ahora["elegida"] = None
+            lienzo.queue_draw()
+            return True
+        if letra in ("plus", "KP_Add", "minus", "KP_Subtract") and ahora["elegida"]:
+            crecer(ahora["elegida"], 1.1 if letra in ("plus", "KP_Add") else 1 / 1.1)
+            return True
+        if not control:
             return False
         accion = {"z": deshacer, "c": lambda: terminar(False), "s": lambda: terminar(True)}.get(letra)
         return bool(accion and (accion(), True))
