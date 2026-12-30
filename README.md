@@ -6,7 +6,7 @@
 
 DogOS convierte una instalación de Arch Linux en un escritorio completo: barra, menús, paneles, avisos, bloqueo, inicio de sesión, menú de arranque y una app de ajustes. Todo comparte los mismos dibujos y los mismos colores, y busca hacerte más fácil el día a día con un estilo poco común y sin perder lo práctico.
 
-> **Estado:** camino de la versión 1.0.0. El escritorio está terminado y se usa a diario. **Falta el instalador automático**, así que hoy se instala [a mano](#instalación).
+> **Estado:** en pruebas para la versión 1.0.0. El escritorio se usa a diario, y el instalador se ha probado en una máquina virtual con Arch recién instalado.
 
 ## Contenido
 
@@ -77,64 +77,44 @@ Se abre con `Super A`. Está escrita en Rust con GTK 4 y reúne los 46 ajustes d
 ## Requisitos
 
 **Para el escritorio**
-- Arch Linux, con una cuenta que pueda usar `sudo`.
-- Una tarjeta gráfica que funcione con Hyprland. DogOS se desarrolla y se prueba en un portátil con **gráfica Intel y 8 GB de memoria**; con AMD o NVIDIA no se ha probado.
+- Arch Linux de 64 bits, con una cuenta que pueda usar `sudo` y 6 GB libres.
+- Una tarjeta gráfica que funcione con Hyprland. DogOS se desarrolla y se prueba en un portátil con **gráfica Intel y 8 GB de memoria**; con AMD no se ha probado, y con NVIDIA el instalador avisa y no pone su controlador.
 - Los dibujos están pensados para una pantalla de 1920x1080. En otras se amplían o se recortan.
 
 **Para el menú de arranque y el logo**, que son opcionales:
 - Arranque UEFI con GRUB.
-- Los núcleos `linux-zen` y `linux-lts` como imágenes unificadas (UKI), en `/boot/EFI/Linux`.
+- Los paquetes de `packages/arranque.txt`, y los núcleos `linux-zen` y `linux-lts` como imágenes unificadas (UKI), en `/boot/EFI/Linux`.
 
 ## Instalación
 
-> ⚠️ **Todavía no hay instalador, y estos pasos no se han probado en un equipo recién instalado.** Haz antes una copia de tu configuración. Si no tienes soltura con Arch, espera a la versión 1.0.0.
-
-**1. Descarga DogOS.** Déjalo en un sitio fijo: el escritorio se enlaza a esta carpeta y la usa siempre.
+Sobre un Arch Linux ya instalado, desde tu cuenta y sin `sudo` delante:
 
 ```bash
 sudo pacman -Syu --needed git
-git clone https://github.com/Dog-OS/dogos-linux.git ~/GitHub/dogos-linux
-cd ~/GitHub/dogos-linux
+git clone https://github.com/Dog-OS/dogos-linux.git ~/dogos-linux
+cd ~/dogos-linux
+./instalar.sh --ensayo    # enseña lo que haría, sin cambiar nada
+./instalar.sh
 ```
 
-**2. Instala los paquetes.** Mira antes `packages/base.txt`. La lista incluye paquetes para Intel (`intel-ucode`, `intel-media-driver`, `libva-intel-driver`, `vulkan-intel`, `libvpl`, `vpl-gpu-rt`): si tu equipo es otro, cámbialos por los suyos.
+Deja la carpeta en un sitio fijo: el escritorio se enlaza a ella y la usa siempre. Al acabar, reinicia y entra en la sesión **Hyprland (uwsm)**.
 
-```bash
-sudo pacman -S --needed - < packages/base.txt
-```
+**Qué hace el instalador**
+1. Mira tu equipo y te pregunta el idioma, el teclado y qué perro te acompaña.
+2. Enseña el plan y pide permiso.
+3. Actualiza Arch e instala lo que falte de `packages/`, según tu tarjeta gráfica y si es un portátil.
+4. Aparta tus archivos que coincidan con los de DogOS en `~/.local/share/dogos/copias`, y enlaza los suyos con [GNU Stow](https://www.gnu.org/software/stow/).
+5. Prepara los colores y los idiomas, y compila la app de Ajustes. Tarda unos minutos.
+6. Activa los servicios y pone el inicio de sesión. Si ya usas otro, como GDM, pregunta antes.
+7. Comprueba que todo ha quedado en su sitio.
 
-**3. Enlaza la configuración.** Lo hace [GNU Stow](https://www.gnu.org/software/stow/), que no pisa nada: si ya tienes un archivo con el mismo nombre, avisa y se para. Aparta ese archivo y repite.
+La ciudad del tiempo sale de tu zona horaria. Si la barra dice «n/d», haz clic ahí y elige una.
 
-```bash
-mkdir -p ~/.config/systemd/user ~/.local/{bin,share/icons,share/fonts,share/applications,state}
-stow -n -v -d home -t ~ $(ls home)    # ensayo: solo dice lo que haría
-stow -d home -t ~ $(ls home)
-fc-cache -f
-```
+**No toca el arranque del equipo.** Si algo falla a medias, arréglalo y repite: sigue donde estaba.
 
-**4. Prepara los idiomas, los colores y la app.** La primera compilación tarda unos minutos.
+**Sin preguntas:** `DOGOS_IDIOMA=es DOGOS_TECLADO=es DOGOS_PERRO=dos ./instalar.sh --si`
 
-```bash
-~/.local/bin/dogos-idioma preparar
-~/.local/bin/dogos-tema colores
-apps/ajustes/instalar.sh
-```
-
-**5. Activa los servicios.**
-
-```bash
-systemctl --user daemon-reload
-systemctl --user enable waybar mako hypridle hyprpolkitagent \
-  dogos-fondo dogos-tema.service dogos-tema.timer dogos-toby dogos-ventanas dogos-encendido
-sudo systemctl enable NetworkManager bluetooth sddm
-chsh -s /usr/bin/zsh    # opcional: ZSH, sin marcos añadidos
-```
-
-**6. Pon el inicio de sesión** y reinicia. Elige la sesión **Hyprland (uwsm)**.
-
-```bash
-sudo system/sddm/instalar.sh
-```
+**Para ponerlo al día:** `git pull` y `./instalar.sh` otra vez. Tus ajustes se conservan.
 
 ![El inicio de sesión, con los perros dormidos](docs/img/entrada.png)
 
@@ -156,13 +136,10 @@ sudo system/logo/instalar.sh probar    # y luego fijar
 ```bash
 sudo system/logo/instalar.sh quitar    # solo si los instalaste
 sudo system/grub/instalar.sh quitar
-sudo system/sddm/instalar.sh quitar
-apps/ajustes/instalar.sh quitar
-systemctl --user disable dogos-fondo dogos-tema.service dogos-tema.timer dogos-toby dogos-ventanas dogos-encendido
-stow -D -d home -t ~ $(ls home)
+./instalar.sh --quitar
 ```
 
-Los paquetes y lo que elegiste (`~/.local/state/dogos`) se quedan.
+Devuelve los archivos que tenías antes. Los paquetes, ZSH y lo que elegiste (`~/.local/state/dogos`) se quedan. Firefox conserva los últimos colores: se quitan borrando la carpeta `chrome` y el archivo `user.js` de su perfil, si no tenías unos tuyos.
 
 ## Cómo está hecho
 
@@ -225,8 +202,9 @@ De fábrica, la ciudad sale de la zona horaria del equipo.
 ## Lo que falta
 
 **Para la 1.0.0**
-- [ ] Instalador, con ensayo previo, copia de lo que hubiera y paquetes según el equipo.
-- [ ] Prueba completa en un Arch recién instalado.
+- [x] Instalador, con ensayo previo, copia de lo que hubiera y paquetes según el equipo.
+- [x] Prueba en una máquina virtual con Arch recién instalado.
+- [ ] Prueba en otro equipo de verdad.
 - [ ] Una semana de uso con esa instalación.
 
 **Más adelante**

@@ -1,0 +1,7 @@
+efibootmgr
+grub
+linux-lts
+linux-zen
+mkinitcpio
+os-prober
+plymouth

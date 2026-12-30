@@ -53,6 +53,13 @@ ln -sfn "$datos/cursors" "$raiz$cursor/cursors"
 # lea después de 00-keyboard.conf, el del sistema, que no se toca
 idiomas=$(sed -n 's/^local del_portatil *= *"\([a-z,]*\)".*/\1/p' "$aqui/../../home/hypr/.config/hypr/modulos/entrada.lua")
 [[ $idiomas =~ ^[a-z]+(,[a-z]+)*$ ]] || { echo "No encuentro los idiomas en entrada.lua; el teclado se queda como estaba." >&2; idiomas=; }
+# El elegido en Ajustes para el portátil va el primero: es con el que se escribe la contraseña
+casa=$(getent passwd "$persona" | cut -d: -f6)
+primero=$(sed -n 's/.*"teclado_portatil": *"\([a-z]*\)".*/\1/p' "$casa/.local/state/dogos/equipo.json" 2>/dev/null || true)
+if [[ $idiomas && $primero ]]; then
+    resto=,$idiomas,; resto=${resto/,$primero,/,}; resto=${resto#,}
+    idiomas=$primero${resto:+,${resto%,}}
+fi
 if [[ -n $idiomas ]]; then
     install -d "$raiz${teclado%/*}"
     cat > "$raiz$teclado" <<FIN
@@ -91,5 +98,6 @@ DisplayCommand=$tema/teclado.sh
 FIN
 chmod 644 "$raiz$ajuste" "$raiz$cursor/index.theme"
 
+[[ -z ${DOGOS_SEGUIDO:-} ]] || exit 0    # ese paso lo da el instalador general
 echo "Instalado. Falta un paso, sin sudo, para que tome tu estación y tu cursor:"
 echo "    dogos-tema entrada igual"

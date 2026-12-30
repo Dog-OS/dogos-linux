@@ -1,0 +1,6 @@
+intel-media-driver
+libva-intel-driver
+libvpl
+thermald
+vpl-gpu-rt
+vulkan-intel

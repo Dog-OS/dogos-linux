@@ -273,7 +273,7 @@ msgstr "Games"
 msgid "Otros"
 msgstr "Other"
 
-#: home/bin/.local/bin/dogos-programas ajustes/apartados.py
+#: home/bin/.local/bin/dogos-programas ajustes/apartados.py instalar.sh
 msgid "Sistema"
 msgstr "System"
 
@@ -1472,11 +1472,11 @@ msgstr "Toby"
 msgid "Charlotte"
 msgstr "Charlotte"
 
-#: ajustes/catalogo.toml
+#: ajustes/catalogo.toml instalar.sh
 msgid "Los dos"
 msgstr "Both"
 
-#: ajustes/catalogo.toml
+#: ajustes/catalogo.toml instalar.sh
 msgid "Solo paisaje"
 msgstr "Landscape only"
 
@@ -1896,7 +1896,7 @@ msgstr "Session"
 msgid "Idioma"
 msgstr "Language"
 
-#: ajustes/catalogo.toml
+#: ajustes/catalogo.toml instalar.sh
 msgid "Inicio de sesión"
 msgstr "Login screen"
 
@@ -2328,6 +2328,206 @@ msgstr "Failed"
 #: home/zsh/.config/zsh/dogos.zsh
 msgid "Tardó {tiempo}"
 msgstr "Took {tiempo}"
+
+#: instalar.sh
+msgid "S/n"
+msgstr "Y/n"
+
+#: instalar.sh
+msgid "s/N"
+msgstr "y/N"
+
+#: instalar.sh
+msgid "Ensayo: no se cambia nada"
+msgstr "Dry run: nothing is changed"
+
+#: instalar.sh
+msgid "Quitar DogOS"
+msgstr "Remove DogOS"
+
+#: instalar.sh
+msgid "Los paquetes y lo que elegiste en Ajustes se quedan"
+msgstr "The packages and what you chose in Settings stay"
+
+#: instalar.sh
+msgid "¿Sigo?"
+msgstr "Continue?"
+
+#: instalar.sh
+msgid "Devuelvo tus archivos de {carpeta}"
+msgstr "Putting back your files from {carpeta}"
+
+#: instalar.sh
+msgid "¿Quito también el inicio de sesión de DogOS? Pide tu contraseña"
+msgstr "Remove the DogOS login screen too? It asks for your password"
+
+#: instalar.sh
+msgid "Antes entrabas con {gestor}. Para volver: {orden}"
+msgstr "You used to log in with {gestor}. To go back: {orden}"
+
+#: instalar.sh
+msgid "Listo. Cierra la sesión para terminar"
+msgstr "Done. Log out to finish"
+
+#: instalar.sh
+msgid "Miro tu equipo"
+msgstr "Checking your computer"
+
+#: instalar.sh
+msgid "DogOS se instala sobre Arch Linux de 64 bits"
+msgstr "DogOS is installed on top of 64-bit Arch Linux"
+
+#: instalar.sh
+msgid "Falta sudo, y tu cuenta tiene que poder usarlo"
+msgstr "sudo is missing, and your account must be able to use it"
+
+#: instalar.sh
+msgid "Mueve la carpeta de DogOS a un sitio fijo y sin espacios, por ejemplo {ruta}: el escritorio la usa siempre"
+msgstr "Move the DogOS folder to a permanent place without spaces, such as {ruta}: the desktop always uses it"
+
+#: instalar.sh
+msgid "La carpeta de DogOS tiene que estar dentro de tu carpeta personal"
+msgstr "The DogOS folder has to be inside your home folder"
+
+#: instalar.sh
+msgid "Hacen falta 6 GB libres"
+msgstr "6 GB of free space are needed"
+
+#: instalar.sh
+msgid "Tienes PulseAudio, y DogOS usa PipeWire. Cámbialo antes: {orden}"
+msgstr "You have PulseAudio, and DogOS uses PipeWire. Switch first: {orden}"
+
+#: instalar.sh
+msgid "Tienes una tarjeta NVIDIA. DogOS no se ha probado con ellas y no instala su controlador: mira antes {ruta}"
+msgstr "You have an NVIDIA card. DogOS hasn’t been tested with them and doesn’t install their driver: read {ruta} first"
+
+#: instalar.sh
+msgid "Ya tienes un gestor de energía: se queda"
+msgstr "You already have a power manager: it stays"
+
+#: instalar.sh
+msgid "Paquetes que faltan: {n}"
+msgstr "Missing packages: {n}"
+
+#: instalar.sh
+msgid "Archivos tuyos que aparto a una copia: {n}"
+msgstr "Files of yours to be moved to a backup: {n}"
+
+#: instalar.sh
+msgid "¿Qué teclado tienes? Con Alt+Shift se cambia entre los tres"
+msgstr "Which keyboard do you have? Alt+Shift switches between all three"
+
+#: instalar.sh
+msgid "¿Quién te acompaña?"
+msgstr "Who keeps you company?"
+
+#: instalar.sh
+msgid "Ahora entras con {gestor}. ¿Lo cambio por el inicio de sesión de DogOS?"
+msgstr "You log in with {gestor} now. Replace it with the DogOS login screen?"
+
+#: instalar.sh
+msgid "Tu red no usa NetworkManager, y el panel del wifi lo necesita"
+msgstr "Your network doesn’t use NetworkManager, and the Wi-Fi panel needs it"
+
+#: instalar.sh
+msgid "¿Lo activo en el próximo arranque, en lugar de lo que usas ahora? Tendrás que volver a poner la clave del wifi"
+msgstr "Turn it on at the next boot, instead of what you use now? You’ll have to enter the Wi-Fi password again"
+
+#: instalar.sh
+msgid "¿Uso ZSH en la terminal? Es la que lleva los colores y el saludo de DogOS"
+msgstr "Use ZSH in the terminal? It’s the one with the DogOS colours and greeting"
+
+#: instalar.sh
+msgid "Esto es lo que voy a hacer"
+msgstr "This is what I’m going to do"
+
+#: instalar.sh
+msgid "Actualizar Arch e instalar {n} paquetes"
+msgstr "Update Arch and install {n} packages"
+
+#: instalar.sh
+msgid "Enlazar la configuración de DogOS en tu carpeta personal"
+msgstr "Link the DogOS configuration into your home folder"
+
+#: instalar.sh
+msgid "Preparar los colores, los idiomas y la app de Ajustes"
+msgstr "Set up the colours, the languages and the Settings app"
+
+#: instalar.sh
+msgid "Activar los servicios"
+msgstr "Turn on the services"
+
+#: instalar.sh
+msgid "Activar los servicios y el inicio de sesión de DogOS"
+msgstr "Turn on the services and the DogOS login screen"
+
+#: instalar.sh
+msgid "No toco el arranque del equipo. Te pedirá tu contraseña para lo que es del sistema"
+msgstr "I don’t touch how the computer boots. You’ll be asked for your password for system changes"
+
+#: instalar.sh
+msgid "Paquetes"
+msgstr "Packages"
+
+#: instalar.sh
+msgid "Configuración"
+msgstr "Configuration"
+
+#: instalar.sh
+msgid "Tus archivos están en {carpeta}"
+msgstr "Your files are in {carpeta}"
+
+#: instalar.sh
+msgid "Colores, idiomas y app de Ajustes"
+msgstr "Colours, languages and Settings app"
+
+#: instalar.sh
+msgid "La app de Ajustes no se ha podido compilar. El resto sigue; repítelo luego con {orden}"
+msgstr "The Settings app couldn’t be built. The rest goes on; try again later with {orden}"
+
+#: instalar.sh
+msgid "Compruebo"
+msgstr "Checking"
+
+#: instalar.sh
+msgid "Configuración enlazada"
+msgstr "Configuration linked"
+
+#: instalar.sh
+msgid "Colores y letras"
+msgstr "Colours and fonts"
+
+#: instalar.sh
+msgid "Servicios"
+msgstr "Services"
+
+#: instalar.sh
+msgid "Configuración de Hyprland sin errores"
+msgstr "Hyprland configuration without errors"
+
+#: instalar.sh
+msgid "App de Ajustes"
+msgstr "Settings app"
+
+#: instalar.sh
+msgid "Hay algo por arreglar. Puedes repetir la instalación"
+msgstr "Something needs fixing. You can run the installer again"
+
+#: instalar.sh
+msgid "Listo"
+msgstr "Done"
+
+#: instalar.sh
+msgid "Reinicia y entra en la sesión Hyprland (uwsm). Con Super+A abres los Ajustes"
+msgstr "Restart and log in to the Hyprland (uwsm) session. Super+A opens Settings"
+
+#: instalar.sh
+msgid "Al entrar, elige la sesión Hyprland (uwsm). Con Super+A abres los Ajustes"
+msgstr "When you log in, choose the Hyprland (uwsm) session. Super+A opens Settings"
+
+#: instalar.sh
+msgid "El menú de arranque y el logo son aparte: mira el README"
+msgstr "The boot menu and logo are separate: see the README"
 
 #~ msgid "Día o noche"
 #~ msgstr "Day or night"
