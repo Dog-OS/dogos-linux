@@ -4,11 +4,11 @@
 const { P, W, H, LUZ, hex, rampa, nocturno, cielos, loma, terreno, astro, estrellas, cumulo, escala, mov, sombra, resplandor } = require("./comun");
 const o = require("./objetos"), jardin = require("./flores");
 
-module.exports = function primavera(n, { toby, charlotte } = {}) {
+module.exports = function primavera(n, { toby, charlotte, despejado } = {}) {
   const t1 = (v) => (n ? nocturno(v, 1.14, 0.5) : v), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.08, 0.5)) : l), VX = 170, HOR = 116, m = escala(HOR, 1.5);
   const cielo = n ? hex("#5a5f88 #454f78 #334065 #263253 #1c2545 #151b36") : hex("#f8e6dc #efe3dd #d8dfe4 #b9d5e4 #9bc8e2 #83badc");
   cielos(b, cielo, 122); if (n) estrellas(b, 11, 130, 80);
-  astro(b, 62, 42, 10, n ? [243, 240, 230] : [255, 248, 224], n ? [128, 142, 190] : [255, 244, 220], n);
+  astro(b, ...(despejado ? [262, 30] : [62, 42]), 10, n ? [243, 240, 230] : [255, 248, 224], n ? [128, 142, 190] : [255, 244, 220], n);
   const nube = n ? hex("#39446a #455178 #536089 #66739b") : hex("#d3cfdc #e6e1e6 #f4eeec #fffaf4");
   [[206, 50, 78, 3], [16, 86, 46, 7], [132, 78, 42, 15]].forEach(([x, y, a, s]) => cumulo(b, x, y, a, nube, s));
   const aire = cielo[1], leja = (l, k) => l.map((v) => P.mix(v, aire, k)), r = P.rng(4);
@@ -34,8 +34,9 @@ module.exports = function primavera(n, { toby, charlotte } = {}) {
   const f = jardin(b, c, n), ESPECIES = ["tulipan", "margarita", "amapola", "aciano", "diente", "lavanda"], PESO = [0.13, 0.03, 0.02, 0.0, 0.03, 0.03];
   const girasoles = [[8, 206, 1], [30, 200, 2], [52, 205, 3], [18, 190, 4], [42, 186, 5], [68, 191, 6], [4, 178, 7], [60, 174, 8], [84, 178, 9], [28, 172, 10], [100, 170, 11]].map(([x, y, s]) => ({ y, dib: () => f.girasol(x, y, m(y), s * 17, 0.82) }));
   const objetos = [...girasoles,
-    { y: 187, dib: () => { sombra(b, 252, 188, 11, 2, verde[0], 0.45); o.farolPiedra(b, 246, 188, t1, n); } },
-    { y: 186.5, dib: () => f.jazmin(304, 189, 54, 20, 5, LUZ) }, { y: 188.5, dib: () => f.jazmin(262, 190, 14, 7, 8, LUZ) },
+    { y: 187, dib: () => { if (despejado) return; sombra(b, 252, 188, 11, 2, verde[0], 0.45); // despejado: para el menú de arranque, sin farol y con el sol fuera del panel
+      o.farolPiedra(b, 246, 188, t1, n); } },
+    { y: 186.5, dib: () => despejado || f.jazmin(304, 189, 54, 20, 5, LUZ) }, { y: 188.5, dib: () => f.jazmin(262, 190, 14, 7, 8, LUZ) },
     { y: 185, dib: () => { sombra(b, 366, 189, 44, 4, verde[0], 0.45); P.branchTree(b, { x: 358, base: 188, trunk: 54, width: 7, depth: 5, spread: 0.66, up: 0.1, decay: 0.72, lean: -0.1, clumpR: [8, 13], tipClumps: 4, cols: sakura, bark: corteza, seed: 6, light: LUZ, cell: 2.5, gain: 1.22 }); } },
     { y: 192, dib: () => f.jazmin(378, 196, 28, 15, 12, LUZ) }].sort((p, q) => p.y - q.y);
   for (let y = 131, fila = 0; y < H + 20; y += Math.max(0.9, (y - HOR) * 0.05), fila++) {
@@ -46,6 +47,8 @@ module.exports = function primavera(n, { toby, charlotte } = {}) {
       const X = (x - VX) / (y - HOR), d = 60 / (y - HOR), hierba = claro(x, Math.min(y, 214));
       let mejor = -1, tipo; ESPECIES.forEach((e, k) => { const v = P.fbm(X * 2.6 + k * 17, d * 2.1 + k * 5, 2, 30 + k) + PESO[k]; if (v > mejor) { mejor = v; tipo = e; } });
       if (h1 > P.clamp((mejor - 0.585) * 6.5, 0.05, 0.74) * (1 - hierba)) { if (px > 14 && h3 < 0.75) { const l = Math.round(px * (0.05 + h2 * 0.09) * (1 - hierba * 0.6)); for (let j = 0; j < l; j++) b.pset(x + Math.round((h3 - 0.4) * j * 0.5), py - j, verde[P.clamp(1 + Math.round(j / l * 2 + h2), 1, 4)]); } continue; }
+      // Para el menú de arranque: detrás de los perros, hierba corta y solo lavanda, para que no les salgan flores de la cabeza
+      if (despejado && x > 262 && x < 354 && py > 152 && py < 206) { if (py > 178 || h2 < 0.55) { if (px > 14) for (let j = 0; j < px * 0.09; j++) b.pset(x, py - j, verde[1 + (j > 2)]); continue; } tipo = "lavanda"; }
       if (tipo === "diente" && h2 < 0.4) tipo = "vilano"; if (h3 > 0.95) tipo = "margarita";
       const tono = Math.floor(P.fbm(X * 4 + 70, d * 3.4, 2, 77) * 23), s = f.planta(tipo, x, py, px, h2 * 5 % 1, h3, haze, aire, tono); if (s) s.pinta();
     }
@@ -59,7 +62,7 @@ module.exports = function primavera(n, { toby, charlotte } = {}) {
     if (toby) [[178, 211, "margarita"], [185, 213, "margarita"], [243, 211, "margarita"], [250, 209, "diente"]].forEach(([i, j, tipo], k) => f.planta(tipo, i, j, 26, 0.3 + k * 0.1, 0.4, 0, aire, k)?.pinta());
     else { sombra(b, 337, 202, 4, 1.4, noche, 0.45); o.pelota(b, 334, 198, t1); [[268, 203], [326, 204], [330, 193], [312, 207], [278, 193]].forEach(([i, j]) => { b.pset(i, j, sakura[4]); b.pset(i + 1, j, sakura[3]); }); if (n) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 348, 206, true, t1); } }
   }
-  if (n) resplandor(b, 232, 162, 52, [255, 196, 116], 0.9);
+  if (n && !despejado) resplandor(b, 232, 162, 52, [255, 196, 116], 0.9);
   if (toby) { // unos 52 px por metro: manta de 1,6 m
     o.tela(b, [[272, 191], [346, 189], [358, 207], [260, 209]], o.cuadros, t1, { s: 5 });
     sombra(b, 346, 199, 9, 2, n ? [14, 20, 40] : [90, 40, 60], 0.4); o.cesta(b, 322, 187, t1);

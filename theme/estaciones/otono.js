@@ -3,7 +3,8 @@
 const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, oleaje, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
-module.exports = function otono(n, { toby, charlotte } = {}) {
+// despejado: para el menú de arranque, sin el abedul que caería entre las cabezas de los perros
+module.exports = function otono(n, { toby, charlotte, despejado } = {}) {
   const t1 = (v) => (n ? nocturno(v, 1.14, 0.46) : v), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.1, 0.4)) : l), agua = 142;
   const cielo = n ? hex("#5d5470 #4b4767 #393b5b #2a2f4d #1f2440 #171a30") : hex("#f8e3bd #f0dfc6 #dcdccd #c2d1d1 #a6c4d0 #8fb5c9");
   cielos(b, cielo, 116); if (n) estrellas(b, 31, 130, 76);
@@ -50,7 +51,7 @@ module.exports = function otono(n, { toby, charlotte } = {}) {
   astro(b, 176, 44, 10, n ? [246, 234, 212] : [255, 246, 218], n ? [150, 136, 168] : [255, 240, 204], n);
   const orilla0 = copia(b);
   terreno(b, (x) => frente(x) + (P.fbm(x * 0.5, 4, 2, 41) - 0.5) * 3, prado, { s: 99, sx: 0.028, sy: 0.1, relieve: 4 });
-  arbol("abedul", 318, frente(318) + 6, 62, 0.05, 23); arbol("arce", 240, frente(240) + 3, 26, 0.06, 51); arbol("tilo", 334, frente(334) + 2, 17, 0.08, 77, { depth: 2 });
+  despejado || arbol("abedul", 318, frente(318) + 6, 62, 0.05, 23); arbol("arce", 240, frente(240) + 3, 26, 0.06, 51); arbol("tilo", 334, frente(334) + 2, 17, 0.08, 77, { depth: 2 });
   P.grass(b, { x0: 0, x1: W, count: 1100, ground: (x) => frente(x) + 3 + P.hash(Math.round(x * 7), 5) ** 0.8 * 58, hmin: 2, hmax: 6, cols: prado.slice(1), seed: 15 });
   P.grass(b, { x0: 0, x1: W, count: 620, ground: (x) => frente(x) + 1 + P.hash(Math.round(x * 11), 9) * 2, hmin: 1, hmax: 4, cols: prado.slice(1, 5), seed: 35 });
   P.grass(b, { x0: 96, x1: 236, count: 60, ground: (x) => frente(x) + 2, hmin: 7, hmax: 15, cols: c(hex("#4b4226 #7a6a36 #a8934f #d0bb79")), seed: 25, density: (x) => (P.fbm(x * 0.06, 2, 2, 9) - 0.42) * 6 }); // juncos

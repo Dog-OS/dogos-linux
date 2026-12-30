@@ -1,0 +1,51 @@
+# DogOS Linux · menú de arranque (1920x1080)
+# Nombres dibujados: cada icono es una fila con su logo y su nombre, y la letra «Vacia» esconde el texto de GRUB.
+# Toda entrada necesita --class arch, windows, nucleo, bios, zen, lts o prueba. Si falta alguna, montar con --texto.
+title-text: ""
+desktop-image: "fondo.png"
+desktop-image-scale-method: "stretch"
+desktop-color: "#141a26"
+terminal-font: "Adwaita Mono Regular 18"
+terminal-box: "consola_*.png"
+terminal-border: "0"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+
++ boot_menu {
+  left = 140
+  top = 368
+  width = 560
+  height = 328
+  item_font = "DogOS Vacia Regular 1"
+  item_color = "#f1ede4"
+  selected_item_color = "#f1ede4"
+  icon_width = 518
+  icon_height = 48
+  item_icon_space = 0
+  item_height = 48
+  item_padding = 0
+  item_spacing = 36
+  item_pixmap_style = "fila_*.png"
+  selected_item_pixmap_style = "elegida_*.png"
+  scrollbar = true
+  scrollbar_width = 6
+  scrollbar_slice = "center"
+  scrollbar_left_pad = 8
+  scrollbar_right_pad = 0
+  scrollbar_frame = "carril_*.png"
+  scrollbar_thumb = "pulgar_*.png"
+  scrollbar_thumb_overlay = true
+}
+
++ progress_bar {
+  id = "__timeout__"
+  left = 164
+  top = 726
+  width = 512
+  height = 28
+  bar_style = "espera_*.png"
+  highlight_style = "avance_*.png"
+  highlight_overlay = true
+}

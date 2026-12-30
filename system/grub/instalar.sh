@@ -5,6 +5,9 @@
 #   sudo system/grub/instalar.sh fijar     lo deja como menú principal y guarda el de siempre en grub.cfg.antes
 #   sudo system/grub/instalar.sh quitar    vuelve al menú de siempre y borra todo lo de DogOS
 #
+# Detrás de probar o fijar se puede decir la estación: primavera, verano, otono, invierno, o auto para que cambie
+# sola con la fecha. Si no se dice, se queda la que hubiera; la primera vez, auto.
+#
 # Nunca toca el programa de GRUB (BOOTX64.EFI). Si el menú fijado fallara: tecla c y configfile /grub/antes.cfg
 # Con RAIZ=/carpeta trabaja ahí, para probarlo sin tocar /boot.
 set -euo pipefail
@@ -12,11 +15,14 @@ set -euo pipefail
 grub=${RAIZ:-}/boot/grub
 programa=${RAIZ:-}/boot/EFI/BOOT/BOOTX64.EFI
 tema=$grub/themes/dogos
-estacion=verano
+estaciones=(primavera verano otono invierno)
 aqui=$(dirname "$(readlink -f "$0")")
 no() { echo "$1 No he cambiado nada." >&2; exit 1; }
 
-[[ ${1:-} =~ ^(probar|fijar|quitar)$ ]] || { sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 1; }
+[[ ${1:-} =~ ^(probar|fijar|quitar)$ ]] || { sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 1; }
+estacion=${2:-$(sed -n 's/^set estacion=//p' "$tema/estacion.cfg" 2>/dev/null || true)}
+estacion=${estacion:-auto}
+[[ " auto ${estaciones[*]} " == *" $estacion "* ]] || no "No conozco la estación $estacion. Vale auto, ${estaciones[*]}."
 [[ -n ${RAIZ:-} || $EUID -eq 0 ]] || no "Hace falta sudo: sudo $0 $1."
 [[ -s $grub/grub.cfg ]] || no "No encuentro $grub/grub.cfg."
 # custom.cfg podría ser de otra persona: solo se toca si es el nuestro
@@ -26,17 +32,22 @@ fijado() { grep -q "^# DogOS" "$grub/grub.cfg"; }     # ¿el menú principal ya 
 igual() { cmp "$1" "$2" || { echo "¡$2 no se ha copiado bien! No reinicies y avisa." >&2; exit 1; }; }
 
 comprobar() {
-    for m in regexp chain all_video gfxterm gfxterm_background gfxmenu png search_fs_file efifwsetup; do
+    for m in regexp chain all_video gfxterm gfxterm_background gfxmenu png search_fs_file efifwsetup datehook test; do
         [[ -s $grub/x86_64-efi/$m.mod ]] || no "A GRUB le falta el módulo $m."
     done
     for f in dogos.cfg custom.cfg antes.cfg; do grub-script-check "$aqui/$f" || no "$f tiene un error."; done
-    [[ -s $aqui/temas/$estacion/theme.txt ]] || no "Falta el tema: node system/grub/montar.js $estacion."
+    for e in "${estaciones[@]}"; do
+        [[ -s $aqui/temas/$e/theme.txt ]] || no "Falta el tema: node system/grub/montar.js $e."
+    done
 }
-copiar_tema() {     # se monta al lado y se cambia de una vez
-    mkdir -p "$grub/themes"
+copiar_tema() {     # las cuatro estaciones; se montan al lado y se cambian de una vez
     rm -rf "$tema.nuevo"
-    cp -r "$aqui/temas/$estacion" "$tema.nuevo"
-    diff -r "$aqui/temas/$estacion" "$tema.nuevo"
+    mkdir -p "$tema.nuevo"
+    for e in "${estaciones[@]}"; do
+        cp -r "$aqui/temas/$e" "$tema.nuevo/$e"
+        diff -r "$aqui/temas/$e" "$tema.nuevo/$e"
+    done
+    echo "set estacion=$estacion" > "$tema.nuevo/estacion.cfg"
     rm -rf "$tema"
     mv "$tema.nuevo" "$tema"
     cp "$aqui/dogos.cfg" "$grub/dogos.cfg"
@@ -72,7 +83,7 @@ fijar)
     sync
     mv "$grub/grub.cfg.nuevo" "$grub/grub.cfg"      # de una vez: nunca queda un menú a medias
     rm -f "$grub/custom.cfg"                        # ya no hace falta la línea de prueba
-    echo "Listo. Al encender saldrá el menú de DogOS. El de siempre está en grub.cfg.antes."
+    echo "Listo. Al encender saldrá el menú de DogOS (estación: $estacion). El de siempre está en grub.cfg.antes."
     ;;
 quitar)
     if fijado; then

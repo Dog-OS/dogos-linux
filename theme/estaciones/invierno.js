@@ -2,12 +2,12 @@
 const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, pinoNevado, mov, copia, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
-function invierno(n, { toby, charlotte } = {}) {
+function invierno(n, { toby, charlotte, despejado } = {}) {
   const b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.28, 0.62)) : l);
   const cielo = n ? hex("#4c668c #3a5279 #2b4066 #1f3054 #172443 #111a34") : hex("#e9e4de #d3dfe6 #b9d0e1 #9ebfd9 #86adce #749dc3");
   cielos(b, cielo, 128);
   if (n) estrellas(b, 5, 150, 100);
-  astro(b, 92, 46, 10, n ? [238, 243, 250] : [255, 249, 228], n ? [120, 150, 196] : [255, 246, 222], n);
+  astro(b, ...(despejado ? [212, 40] : [92, 46]), 10, n ? [238, 243, 250] : [255, 249, 228], n ? [120, 150, 196] : [255, 246, 222], n);
   const aire = cielo[1], nieve = c(hex("#8499bd #a2b6d3 #bfd0e4 #d8e4f0 #edf3f8 #fcfdfd")), roca = c(hex("#4e6080 #62769a #7a8fb0 #93a7c3"));
   const leja = (l, k) => l.map((v) => P.mix(v, aire, k));
   monte(b, cordillera(136, 84, 104, 47), 170, leja(roca, 0.34), { nieve: leja(nieve, 0.24), cota: 92, s: 3 });
@@ -46,7 +46,7 @@ function invierno(n, { toby, charlotte } = {}) {
     if (n) { const fx = casas.at(-1).x - 9; resplandor(b, fx, hy - 4, 50); o.farolillo(b, fx, hy + 2, true, t1); for (const q of casas) resplandor(b, q.medio + 1, hy - 8, 30, [255, 186, 110], 0.7);
       const lumbre = (v) => P.mix(t1(v), [v[0] * 0.92 + 14, v[1] * 0.7 + 8, v[2] * 0.48 + 6], 0.55 * mov.luz); for (const q of casas) q.perro(lumbre); } // otra vez, encima de la luz: así no se les borra la cara
   }
-  [[12, 222, 126, 1], [54, 226, 76, 2], [368, 224, 142, 3], [329, 227, 74, 4]].forEach(([x, base, h, s]) =>
+  [[12, 222, 126, 1], [54, 226, 76, 2], despejado ? [386, 222, 128, 3] : [368, 224, 142, 3], [329, 227, 74, 4]].slice(0, despejado ? 3 : 4).forEach(([x, base, h, s]) => // despejado: para el menú de arranque, sin el pino de delante y con el sol fuera del panel
     pinoNevado(b, { x, base, h, rx: h * 0.3, cols: pino, bark: corteza, width: 3, seed: s * 31, light: LUZ, gain: 1.2 }, [nieve[2], nieve[5]]));
   if (mov.activo) {
     // Tres profundidades. La lejana queda detrás de los pinos y de la caseta. Cada copo baja un
