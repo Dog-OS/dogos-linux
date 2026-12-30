@@ -62,6 +62,7 @@ python-gobject
 qt5-wayland
 qt6-wayland
 qt6ct
+rust
 sddm
 slurp
 smartmontools

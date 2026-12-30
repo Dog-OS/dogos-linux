@@ -48,3 +48,12 @@ En `idiomas/NUEVO_IDIOMA.md`.
 ## Para programas
 `dogos-ajustes json` da todo lo anterior con el valor actual y la ruta de cada muestra. `dogos-ajustes CLAVE VALOR`
 lo cambia y devuelve 0 si fue bien.
+
+## La app
+
+La ventana de `SUPER+A` está en `apps/ajustes` (Rust, GTK 4). Se instala con `apps/ajustes/instalar.sh`; si no está, sale el menú.
+
+- `apartados.toml` reparte los ajustes en apartados, y tiene las acciones, las órdenes con contraseña y la lista de atajos.
+- `apartados.py` lo junta con el catálogo y lo entrega traducido: `dogos-ajustes app`.
+- Un ajuste nuevo se escribe en `catalogo.toml` y su clave se añade a un apartado. No hay que tocar Rust.
+- Después de escribir textos nuevos: `dogos-idioma preparar`.

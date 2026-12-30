@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Ajustes de DogOS
+Name[en]=DogOS Settings
+Name[it]=Impostazioni di DogOS
+Comment=Paisaje, perros, barra, ventanas, teclado y todo lo demás
+Comment[en]=Landscape, dogs, bar, windows, keyboard and everything else
+Comment[it]=Paesaggio, cani, barra, finestre, tastiera e tutto il resto
+Exec=sh -c "exec \\$HOME/.local/bin/dogos-ajustes"
+Icon=preferences-desktop
+Categories=Settings;
+StartupWMClass=org.dogos.Ajustes

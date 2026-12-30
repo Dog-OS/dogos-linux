@@ -6,6 +6,7 @@
 [tema]
 grupo = "Aspecto"
 titulo = "Perros"
+muestra = "theme/fondos/invierno-dia-{}.png"
 poner = "dogos-tema tema"
 inicial = "toby"
 opciones = { toby = "Toby", charlotte = "Charlotte", dos = "Los dos", paisaje = "Solo paisaje" }

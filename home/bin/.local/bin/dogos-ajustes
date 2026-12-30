@@ -1,14 +1,19 @@
 #!/usr/bin/python3 -I
 """Todos los ajustes de DogOS, en un sitio.
 
-Uso: dogos-ajustes                menú (SUPER+A, o clic derecho en la huella de la barra)
+Uso: dogos-ajustes                la app (SUPER+A, o clic derecho en la huella de la barra). Sin ella, el menú
+     dogos-ajustes menu           el menú de siempre
      dogos-ajustes lista          qué se puede cambiar y cómo está ahora
      dogos-ajustes json           lo mismo, para la app
      dogos-ajustes CLAVE VALOR    cambia uno, por ejemplo: dogos-ajustes wifi claro
+     dogos-ajustes app            todo lo que enseña la app, en JSON
+     dogos-ajustes abrir CLAVE    abre un panel de los de ajustes/apartados.toml
+     dogos-ajustes fabrica        vuelve a los valores de fábrica
 
 Aquí no se aplica nada: cada ajuste dice en ajustes/catalogo.toml qué orden lo hace.
 """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -17,8 +22,12 @@ AQUI = Path(__file__).resolve()  # el repo, siguiendo el enlace de Stow
 REPO = AQUI.parents[4]
 sys.path.insert(0, str(REPO / "ajustes"))
 sys.path.insert(0, str(REPO / "lib"))
+import apartados  # noqa: E402
 import catalogo  # noqa: E402
 from idioma import tr  # noqa: E402
+
+
+APP = Path.home() / ".local/lib/dogos/ajustes"  # la compila apps/ajustes/instalar.sh
 
 
 def orden(texto, *mas):
@@ -49,7 +58,7 @@ def leer():
 
 def muestra(ajuste, opcion):
     """La imagen que acompaña a una opción, o None."""
-    ruta = REPO / ajuste["muestra"].format(opcion) if "muestra" in ajuste else None  # una ruta absoluta se queda como está
+    ruta = REPO / ajuste["muestra"].format(opcion).replace("-paisaje.", ".") if "muestra" in ajuste else None  # una ruta absoluta se queda como está
     return str(ruta) if ruta and ruta.exists() else None
 
 
@@ -88,10 +97,27 @@ def menu():
             subprocess.run(["notify-send", "-a", "dogos-ajustes", tr("Ajustes"), tr("No se pudo cambiar: {ajuste}").format(ajuste=elegido["titulo"])])
 
 
+def fabrica():
+    """Solo cambia lo que no esté ya de fábrica. Los que no tienen "inicial" (idioma, ciudad) se quedan como están."""
+    fallos = [k for k, a in leer().items() if "inicial" in a and a["valor"] != a["inicial"] and poner(a, a["inicial"])]
+    return f"No se pudo: {', '.join(fallos)}" if fallos else None
+
+
 def main():
     pedido = sys.argv[1:]
-    if not pedido:
+    if not pedido and os.access(APP, os.X_OK):
+        os.execv(APP, [str(APP)])
+    if pedido in ([], ["menu"]):
         return menu()
+    if pedido == ["app"]:
+        print(json.dumps(apartados.todo(leer(), muestra), ensure_ascii=False))
+        return None
+    if pedido == ["fabrica"]:
+        return fabrica()
+    if len(pedido) == 2 and pedido[0] == "abrir" and (que := apartados.abrir(pedido[1])):
+        propio = AQUI.parent / que[0]
+        subprocess.Popen([str(propio) if propio.exists() else que[0], *que[1:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return None
     if pedido == ["lista"]:
         for clave, a in leer().items():
             print(f"{clave:<17} {a['texto'] or a['valor']:<26} {' '.join(a.get('opciones', {}))}".rstrip())

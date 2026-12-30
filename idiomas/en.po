@@ -8,7 +8,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: home/bin/.local/bin/dogos-ajustes
+#: home/bin/.local/bin/dogos-ajustes ajustes/catalogo.toml
 msgid "Ajustes"
 msgstr "Settings"
 
@@ -85,7 +85,7 @@ msgid "Guardar"
 msgstr "Save"
 
 #. Al traducir: abre la carpeta donde está la captura. Hasta 8 letras
-#: home/bin/.local/bin/dogos-captura
+#: home/bin/.local/bin/dogos-captura ajustes/apartados.py
 msgid "Ver"
 msgstr "Show"
 
@@ -273,12 +273,12 @@ msgstr "Games"
 msgid "Otros"
 msgstr "Other"
 
-#: home/bin/.local/bin/dogos-programas
+#: home/bin/.local/bin/dogos-programas ajustes/apartados.py
 msgid "Sistema"
 msgstr "System"
 
 #. Al traducir: palabras con las que alguien buscaría los ajustes, separadas por espacios
-#: home/bin/.local/bin/dogos-programas
+#: home/bin/.local/bin/dogos-programas ajustes/apartados.py
 msgid "Ajustes de DogOS"
 msgstr "DogOS settings"
 
@@ -306,7 +306,7 @@ msgid "Ningún programa coincide con «{texto}»"
 msgstr "No apps match “{texto}”"
 
 #. Al traducir: debajo de cada icono, una o dos palabras; hasta 13 letras
-#: home/bin/.local/bin/dogos-sesion
+#: home/bin/.local/bin/dogos-sesion ajustes/catalogo.toml
 msgid "Bloquear"
 msgstr "Lock"
 
@@ -562,7 +562,7 @@ msgstr "The network isn’t responding"
 msgid "Redes"
 msgstr "Networks"
 
-#: home/bin/.local/bin/dogos-wifi
+#: home/bin/.local/bin/dogos-wifi ajustes/catalogo.toml
 msgid "Wifi"
 msgstr "Wi-Fi"
 
@@ -692,7 +692,7 @@ msgstr "If you disconnect, it won’t come back until you pick it. If you forget
 msgid "Si te desconectas, no vuelve sola hasta que la elijas. Si la olvidas, tendrás que escribir otra vez su contraseña."
 msgstr "If you disconnect, it won’t come back until you pick it. If you forget it, you’ll have to type its password again."
 
-#: home/bin/.local/bin/dogos-wifi
+#: home/bin/.local/bin/dogos-wifi ajustes/catalogo.toml
 msgid "Cerrar"
 msgstr "Close"
 
@@ -759,7 +759,7 @@ msgstr "Internet works"
 msgid "Pero sin internet"
 msgstr "But no internet"
 
-#: lib/captura.py
+#: lib/captura.py ajustes/apartados.py ajustes/catalogo.toml
 msgid "Capturas"
 msgstr "Screenshots"
 
@@ -902,7 +902,7 @@ msgstr "Feels like"
 msgid "Humedad"
 msgstr "Humidity"
 
-#: lib/clima_dibujo.py
+#: lib/clima_dibujo.py ajustes/catalogo.toml
 msgid "Ahora"
 msgstr "Now"
 
@@ -955,7 +955,7 @@ msgstr "Hide"
 msgid "Pegatinas"
 msgstr "Stickers"
 
-#: lib/dibujar_captura.py
+#: lib/dibujar_captura.py ajustes/apartados.py
 msgid "Deshacer"
 msgstr "Undo"
 
@@ -1179,7 +1179,7 @@ msgstr "closes"
 msgid "No hay ventanas abiertas"
 msgstr "No open windows"
 
-#: lib/ventanas.py
+#: lib/ventanas.py ajustes/catalogo.toml
 msgid "Escritorio oculto"
 msgstr "Hidden workspace"
 
@@ -1204,6 +1204,125 @@ msgstr "{n} of {total}"
 #: lib/wifi.py
 msgid "Red sin nombre"
 msgstr "Unnamed network"
+
+#: ajustes/apartados.py
+msgid "Buscar"
+msgstr "Search"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "Nada con «{que}». Prueba con otra palabra"
+msgstr "Nothing for “{que}”. Try another word"
+
+#: ajustes/apartados.py
+msgid "Abrir"
+msgstr "Open"
+
+#: ajustes/apartados.py
+msgid "Cambiar"
+msgstr "Change"
+
+#: ajustes/apartados.py ajustes/catalogo.toml
+msgid "Sí"
+msgstr "Yes"
+
+#: ajustes/apartados.py ajustes/catalogo.toml
+msgid "No"
+msgstr "No"
+
+#: ajustes/apartados.py
+msgid "Todo se aplica al momento"
+msgstr "Changes apply straight away"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "{ajuste}: {valor}"
+msgstr "{ajuste}: {valor}"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "Un momento: {ajuste}. Si hay que dibujar el paisaje animado, tarda unos 20 segundos"
+msgstr "One moment: {ajuste}. If the animated landscape has to be drawn, it takes about 20 seconds"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "No se ha podido cambiar: {ajuste}. Sigue como estaba"
+msgstr "Couldn’t change: {ajuste}. It’s still as it was"
+
+#: ajustes/apartados.py
+msgid "Ver el motivo"
+msgstr "See why"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "¿Se ve bien? Vuelve al de antes en {n} s"
+msgstr "Does it look right? Going back in {n} s"
+
+#: ajustes/apartados.py
+msgid "Dejarlo así"
+msgstr "Keep it"
+
+#: ajustes/apartados.py
+msgid "Volver"
+msgstr "Go back"
+
+#: ajustes/apartados.py
+msgid "¿Volver a fábrica?"
+msgstr "Reset everything?"
+
+#: ajustes/apartados.py
+msgid "Copiar la orden"
+msgstr "Copy the command"
+
+#: ajustes/apartados.py
+msgid "Copiada"
+msgstr "Copied"
+
+#: ajustes/apartados.py
+msgid "Pégala en la terminal con Ctrl+Shift+V, pulsa Intro y escribe tu contraseña"
+msgstr "Paste it in the terminal with Ctrl+Shift+V, press Enter and type your password"
+
+#: ajustes/apartados.py
+msgid "Abrir la terminal"
+msgstr "Open the terminal"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "Se carga hasta el {hasta} %"
+msgstr "Charges up to {hasta}%"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "No vuelve a cargar hasta bajar del {desde} %. Así dura más años"
+msgstr "It won’t charge again until it drops below {desde}%. That way it lasts for more years"
+
+#: ajustes/apartados.py
+msgid "Versión"
+msgstr "Version"
+
+#: ajustes/apartados.py ajustes/catalogo.toml
+msgid "Equipo"
+msgstr "Computer"
+
+#: ajustes/apartados.py
+msgid "Los perros"
+msgstr "The dogs"
+
+#: ajustes/apartados.py
+msgid "Toby, schnauzer, y Charlotte"
+msgstr "Toby, a schnauzer, and Charlotte"
+
+#: ajustes/apartados.py
+msgid "Licencia"
+msgstr "Licence"
+
+#: ajustes/apartados.py
+msgid "MIT. Los créditos, en assets/CREDITS.md"
+msgstr "MIT. Credits are in assets/CREDITS.md"
+
+#: ajustes/apartados.py
+msgid "Imágenes y vídeos"
+msgstr "Pictures and videos"
 
 #: ajustes/catalogo.toml
 msgid "Aspecto"
@@ -1308,14 +1427,6 @@ msgstr "The dog in the bar wakes up"
 #: ajustes/catalogo.toml
 msgid "De vez en cuando, con el escritorio vacío y el fondo animado"
 msgstr "Now and then, with an empty workspace and an animated background"
-
-#: ajustes/catalogo.toml
-msgid "Sí"
-msgstr "Yes"
-
-#: ajustes/catalogo.toml
-msgid "No"
-msgstr "No"
 
 #: ajustes/catalogo.toml
 msgid "Barra"
@@ -1628,6 +1739,350 @@ msgstr "Lock on battery"
 #: ajustes/catalogo.toml
 msgid "Ciudad"
 msgstr "City"
+
+#: ajustes/catalogo.toml
+msgid "Paisaje y perros"
+msgstr "Landscape and dogs"
+
+#: ajustes/catalogo.toml
+msgid "Quién te acompaña"
+msgstr "Who keeps you company"
+
+#: ajustes/catalogo.toml
+msgid "Barra y menú"
+msgstr "Bar and menu"
+
+#: ajustes/catalogo.toml
+msgid "Letra y tamaños"
+msgstr "Font and sizes"
+
+#: ajustes/catalogo.toml
+msgid "Letra del escritorio"
+msgstr "Desktop font"
+
+#: ajustes/catalogo.toml
+msgid "Tamaños"
+msgstr "Sizes"
+
+#: ajustes/catalogo.toml
+msgid "Forma"
+msgstr "Shape"
+
+#: ajustes/catalogo.toml
+msgid "Comportamiento"
+msgstr "Behaviour"
+
+#: ajustes/catalogo.toml
+msgid "Uso diario"
+msgstr "Everyday"
+
+#: ajustes/catalogo.toml
+msgid "ratón touchpad idioma tecla"
+msgstr "mouse touchpad language key"
+
+#: ajustes/catalogo.toml
+msgid "Idioma del teclado"
+msgstr "Keyboard language"
+
+#: ajustes/catalogo.toml
+msgid "Trackpad"
+msgstr "Trackpad"
+
+#: ajustes/catalogo.toml
+msgid "Puntero"
+msgstr "Pointer"
+
+#: ajustes/catalogo.toml
+msgid "Tres dedos"
+msgstr "Three fingers"
+
+#: ajustes/catalogo.toml
+msgid "notificaciones"
+msgstr "alerts"
+
+#: ajustes/catalogo.toml
+msgid "Wifi y sonido"
+msgstr "Wi-Fi and sound"
+
+#: ajustes/catalogo.toml
+msgid "pantallazo vídeo grabar foto"
+msgstr "screen shot video record picture"
+
+#: ajustes/catalogo.toml
+msgid "Hacer una ahora"
+msgstr "Take one now"
+
+#: ajustes/catalogo.toml
+msgid "Dónde se guardan"
+msgstr "Where they are saved"
+
+#: ajustes/catalogo.toml
+msgid "Bloqueo y batería"
+msgstr "Lock and battery"
+
+#: ajustes/catalogo.toml
+msgid "apagar energía suspender"
+msgstr "shut down power sleep"
+
+#: ajustes/catalogo.toml
+msgid "Bloqueo automático"
+msgstr "Automatic lock"
+
+#: ajustes/catalogo.toml
+msgid "Batería"
+msgstr "Battery"
+
+#: ajustes/catalogo.toml
+msgid "Clima e idioma"
+msgstr "Weather and language"
+
+#: ajustes/catalogo.toml
+msgid "Idioma de DogOS"
+msgstr "DogOS language"
+
+#: ajustes/catalogo.toml
+msgid "Arranque"
+msgstr "Startup"
+
+#: ajustes/catalogo.toml
+msgid "grub contraseña login"
+msgstr "grub password login boot"
+
+#: ajustes/catalogo.toml
+msgid "1. Menú de arranque"
+msgstr "1. Boot menu"
+
+#: ajustes/catalogo.toml
+msgid "2. Logo animado"
+msgstr "2. Animated logo"
+
+#: ajustes/catalogo.toml
+msgid "3. Inicio de sesión"
+msgstr "3. Login screen"
+
+#: ajustes/catalogo.toml
+msgid "Ayuda"
+msgstr "Help"
+
+#: ajustes/catalogo.toml
+msgid "Atajos"
+msgstr "Shortcuts"
+
+#: ajustes/catalogo.toml
+msgid "Acerca de"
+msgstr "About"
+
+#: ajustes/catalogo.toml
+msgid "Empezar de cero"
+msgstr "Start afresh"
+
+#: ajustes/catalogo.toml
+msgid "Avisos sin revisar"
+msgstr "Unread notifications"
+
+#: ajustes/catalogo.toml
+msgid "Conectarte a una red, olvidarla o apagarlo"
+msgstr "Join a network, forget it or turn Wi-Fi off"
+
+#: ajustes/catalogo.toml
+msgid "Volumen, altavoces y micrófono"
+msgstr "Volume, speakers and microphone"
+
+#: ajustes/catalogo.toml
+msgid "Por dónde suena y cuánto"
+msgstr "Where it plays and how loud"
+
+#: ajustes/catalogo.toml
+msgid "Música"
+msgstr "Music"
+
+#: ajustes/catalogo.toml
+msgid "Qué suena, pausa y siguiente"
+msgstr "What’s playing, pause and next"
+
+#: ajustes/catalogo.toml
+msgid "Zona o ventana"
+msgstr "Area or window"
+
+#: ajustes/catalogo.toml
+msgid "Capturar"
+msgstr "Capture"
+
+#: ajustes/catalogo.toml
+msgid "Pantalla completa"
+msgstr "Full screen"
+
+#: ajustes/catalogo.toml
+msgid "Grabar un vídeo sin sonido"
+msgstr "Record a video without sound"
+
+#: ajustes/catalogo.toml
+msgid "Super+Shift+S lo para"
+msgstr "Super+Shift+S stops it"
+
+#: ajustes/catalogo.toml
+msgid "Grabar"
+msgstr "Record"
+
+#: ajustes/catalogo.toml
+msgid "Imágenes"
+msgstr "Pictures"
+
+#: ajustes/catalogo.toml
+msgid "Vídeos"
+msgstr "Videos"
+
+#: ajustes/catalogo.toml
+msgid "Bloquear la pantalla"
+msgstr "Lock the screen"
+
+#: ajustes/catalogo.toml
+msgid "Apagar, reiniciar, suspender o cerrar sesión"
+msgstr "Shut down, restart, sleep or log out"
+
+#: ajustes/catalogo.toml
+msgid "Pronóstico"
+msgstr "Forecast"
+
+#: ajustes/catalogo.toml
+msgid "Hoy, mañana y los próximos días"
+msgstr "Today, tomorrow and the next few days"
+
+#: ajustes/catalogo.toml
+msgid "Volver a los valores de fábrica"
+msgstr "Back to factory settings"
+
+#: ajustes/catalogo.toml
+msgid "Cambia los ajustes de esta app. No toca tus archivos, el idioma, la ciudad ni el arranque"
+msgstr "Changes the settings in this app. It doesn’t touch your files, language, city or startup"
+
+#: ajustes/catalogo.toml
+msgid "No puedo ver cuál está puesto: hace falta contraseña. Elige uno y saldrá su orden"
+msgstr "I can’t see which one is set: that needs a password. Pick one to get its command"
+
+#: ajustes/catalogo.toml
+msgid "Según la fecha"
+msgstr "By date"
+
+#: ajustes/catalogo.toml
+msgid "Probar crea una entrada aparte en «Elegir núcleo»; después se deja puesto o se quita"
+msgstr "Try adds a separate entry under “Elegir núcleo”; afterwards, keep it or remove it"
+
+#: ajustes/catalogo.toml
+msgid "Probar"
+msgstr "Try"
+
+#: ajustes/catalogo.toml
+msgid "Dejar puesto"
+msgstr "Keep it on"
+
+#: ajustes/catalogo.toml
+msgid "Quitar"
+msgstr "Remove"
+
+#: ajustes/catalogo.toml
+msgid "Programas"
+msgstr "Programs"
+
+#: ajustes/catalogo.toml
+msgid "Terminal"
+msgstr "Terminal"
+
+#: ajustes/catalogo.toml
+msgid "Archivos"
+msgstr "Files"
+
+#: ajustes/catalogo.toml
+msgid "Buscar un programa"
+msgstr "Find a program"
+
+#: ajustes/catalogo.toml
+msgid "Ventanas abiertas"
+msgstr "Open windows"
+
+#: ajustes/catalogo.toml
+msgid "Soltarla o devolverla al mosaico"
+msgstr "Float it or put it back in the tiles"
+
+#: ajustes/catalogo.toml
+msgid "Más grande"
+msgstr "Bigger"
+
+#: ajustes/catalogo.toml
+msgid "Más pequeña"
+msgstr "Smaller"
+
+#: ajustes/catalogo.toml
+msgid "Girar la división"
+msgstr "Turn the split"
+
+#: ajustes/catalogo.toml
+msgid "En qué lado se abre la siguiente"
+msgstr "Which side the next one opens on"
+
+#: ajustes/catalogo.toml
+msgid "Moverse"
+msgstr "Moving around"
+
+#: ajustes/catalogo.toml
+msgid "Ir a otra ventana"
+msgstr "Go to another window"
+
+#: ajustes/catalogo.toml
+msgid "Mover la ventana"
+msgstr "Move the window"
+
+#: ajustes/catalogo.toml
+msgid "Ir a un escritorio"
+msgstr "Go to a workspace"
+
+#: ajustes/catalogo.toml
+msgid "Llevar la ventana a un escritorio"
+msgstr "Send the window to a workspace"
+
+#: ajustes/catalogo.toml
+msgid "Esconder la ventana"
+msgstr "Hide the window"
+
+#: ajustes/catalogo.toml
+msgid "Grupos"
+msgstr "Groups"
+
+#: ajustes/catalogo.toml
+msgid "Crear o deshacer un grupo"
+msgstr "Make or undo a group"
+
+#: ajustes/catalogo.toml
+msgid "Títulos en fila o en columna"
+msgstr "Titles in a row or a column"
+
+#: ajustes/catalogo.toml
+msgid "Mover el grupo entero"
+msgstr "Move the whole group"
+
+#: ajustes/catalogo.toml
+msgid "Capturas y sesión"
+msgstr "Screenshots and session"
+
+#: ajustes/catalogo.toml
+msgid "Capturar una zona o ventana"
+msgstr "Capture an area or window"
+
+#: ajustes/catalogo.toml
+msgid "Menú de capturas, y parar de grabar"
+msgstr "Capture menu, and stop recording"
+
+#: ajustes/catalogo.toml
+msgid "Capturar la pantalla"
+msgstr "Capture the screen"
+
+#: ajustes/catalogo.toml
+msgid "Apagar o cerrar sesión"
+msgstr "Shut down or log out"
+
+#: ajustes/catalogo.toml
+msgid "Cambiar de escritorio"
+msgstr "Switch workspace"
 
 #: system/sddm/dogos/Main.qml
 msgid "Demasiados fallos: espera 10 min"

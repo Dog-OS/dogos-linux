@@ -23,6 +23,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]  # siguiendo el enlace de Stow
 sys.path[:0] = [str(REPO / "ajustes"), str(REPO / "lib")]
+import apartados  # noqa: E402
 import catalogo  # noqa: E402
 import idioma  # noqa: E402
 
@@ -63,9 +64,9 @@ def recoger(tmp):
     # El catálogo no es un programa: se escribe como si lo fuera, en una carpeta que se mira antes que el repo
     falso = Path(tmp) / "ajustes/catalogo.toml"
     falso.parent.mkdir()
-    falso.write_text("".join(f"tr({json.dumps(t, ensure_ascii=False)})\n" for t in catalogo.frases()))
+    falso.write_text("".join(f"tr({json.dumps(t, ensure_ascii=False)})\n" for t in dict.fromkeys((*catalogo.frases(), *apartados.frases()))))
     comun = ["xgettext", "--from-code=UTF-8", "--add-comments=Al traducir", "--add-location=file", "--no-wrap", "-D", tmp, "-D", REPO, "-o", frases, "--keyword"]
-    subprocess.run([*comun, "--language=Python", "--keyword=tr", "--keyword=trn:1,2", *python, "ajustes/catalogo.toml"], check=True)
+    subprocess.run([*comun, "--language=Python", "--keyword=tr", "--keyword=trn:1,2", *python, "ajustes/apartados.py", "ajustes/catalogo.toml"], check=True)
     subprocess.run([*comun, "--language=JavaScript", "--keyword=tr", "--join-existing", "system/sddm/dogos/Main.qml"], check=True)
     subprocess.run([*comun, "--language=Shell", "--keyword=frase", "--join-existing", *bash], check=True)
     # Sin fecha: si no, cada .po cambiaría en Git aunque no hubiera nada nuevo

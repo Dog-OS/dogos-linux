@@ -7,3 +7,5 @@ home/hypr/.config/hypr/local.lua
 home/zsh/.config/zsh/local.zsh
 # Copias que hace Python
 __pycache__/
+# Lo que compila Rust
+target/

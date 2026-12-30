@@ -1,0 +1,240 @@
+# Cómo se reparten los ajustes en la app «DogOS Ajustes». Qué valores tiene cada uno está en catalogo.toml.
+# En "filas" va la clave de un ajuste, o la de una acción de las de abajo; "boton" cambia su «Abrir». "muestras" enseña un ajuste con sus dibujos.
+# "vista" es algo que solo dibuja la app. "busca" son otras palabras con las que se encuentra.
+
+[[apartado]]
+clave = "paisaje"
+tema = "Aspecto"
+titulo = "Paisaje y perros"
+icono = "impar"
+bloques = [
+    { vista = "paisaje" },
+    { titulo = "Quién te acompaña", muestras = "tema" },
+    { titulo = "Estación", muestras = "estacion" },
+    { filas = ["momento", "fondo"] },
+]
+
+[[apartado]]
+clave = "barra"
+tema = "Aspecto"
+titulo = "Barra y menú"
+icono = "huella"
+bloques = [
+    { titulo = "Tipo de barra", vista = "barras" },
+    { titulo = "Icono del wifi", muestras = "wifi" },
+    { titulo = "Icono del sonido", muestras = "sonido" },
+    { titulo = "Icono de la batería", muestras = "bateria" },
+    { muestras = "campana" }, { muestras = "clima" }, { muestras = "musica" }, { muestras = "menu" }, { muestras = "cable" },
+    { filas = ["programas", "espabila"] },
+]
+
+[[apartado]]
+clave = "letra"
+tema = "Aspecto"
+titulo = "Letra y tamaños"
+icono = "signo-letra"
+bloques = [
+    { titulo = "Letra del escritorio", vista = "letras" },
+    { titulo = "Tamaños", filas = ["escala", "letra_terminal", "cursor"] },
+]
+
+[[apartado]]
+clave = "ventanas"
+tema = "Aspecto"
+titulo = "Ventanas"
+icono = "signo-marco"
+bloques = [
+    { vista = "ventanas" },
+    { titulo = "Forma", filas = ["separacion", "borde", "esquinas"] },
+    { titulo = "Comportamiento", filas = ["movimiento", "titulos", "dolphin"] },
+]
+
+[[apartado]]
+clave = "teclado"
+tema = "Uso diario"
+titulo = "Teclado y trackpad"
+icono = "teclado"
+busca = "ratón touchpad idioma tecla"
+bloques = [
+    { titulo = "Idioma del teclado", filas = ["teclado_portatil", "teclado_externo"] },
+    { titulo = "Trackpad", filas = ["desplazamiento", "tocar", "al_escribir"] },
+    { titulo = "Puntero", filas = ["velocidad", "stick"] },
+    { titulo = "Tres dedos", filas = ["gestos", "recorrido"] },
+]
+
+[[apartado]]
+clave = "avisos"
+tema = "Uso diario"
+titulo = "Avisos"
+icono = "campana-avisos"
+busca = "notificaciones"
+bloques = [{ filas = ["no_molestar", "avisos_duran", "avisos_cuantos"] }, { filas = ["ver_avisos"] }]
+
+[[apartado]]
+clave = "conexiones"
+tema = "Uso diario"
+titulo = "Wifi y sonido"
+icono = "wifi-3"
+bloques = [{ filas = ["ver_wifi", "ver_sonido", "ver_musica"] }]
+
+[[apartado]]
+clave = "capturas"
+tema = "Uso diario"
+titulo = "Capturas"
+icono = "signo-ojo"
+busca = "pantallazo vídeo grabar foto"
+bloques = [
+    { titulo = "Hacer una ahora", filas = ["captura_zona", "captura_pantalla", "captura_grabar"] },
+    { titulo = "Dónde se guardan", filas = ["carpeta_imagenes", "carpeta_videos"] },
+]
+
+[[apartado]]
+clave = "bloqueo"
+tema = "Equipo"
+titulo = "Bloqueo y batería"
+icono = "signo-candado"
+busca = "apagar energía suspender"
+bloques = [
+    { titulo = "Bloqueo automático", filas = ["bloqueo_cargador", "bloqueo_bateria"] },
+    { titulo = "Ahora", filas = ["bloquear", "sesion"] },
+    { titulo = "Batería", vista = "carga" },
+]
+
+[[apartado]]
+clave = "clima"
+tema = "Equipo"
+titulo = "Clima e idioma"
+icono = "cielo-sol-nube"
+bloques = [{ titulo = "Clima", filas = ["ciudad", "ver_clima"] }, { titulo = "Idioma de DogOS", filas = ["idioma"] }]
+
+[[apartado]]
+clave = "arranque"
+tema = "Equipo"
+titulo = "Arranque"
+icono = "signo-encender"
+busca = "grub contraseña login"
+bloques = [
+    { titulo = "1. Menú de arranque", orden = "grub" },
+    { titulo = "2. Logo animado", orden = "logo" },
+    { titulo = "3. Inicio de sesión", muestras = "entrada" },
+]
+
+[[apartado]]
+clave = "atajos"
+tema = "Ayuda"
+titulo = "Atajos"
+icono = "teclado-minima"
+bloques = [{ vista = "atajos" }]
+
+[[apartado]]
+clave = "acerca"
+tema = "Ayuda"
+titulo = "Acerca de"
+icono = "par"
+bloques = [{ vista = "acerca" }, { titulo = "Empezar de cero", filas = ["fabrica"] }]
+
+# ---- Lo que solo abre algo que ya existe
+[accion.ver_avisos]
+titulo = "Avisos sin revisar"
+teclas = "Super N"
+orden = ["dogos-avisos", "panel"]
+
+[accion.ver_wifi]
+titulo = "Wifi"
+ayuda = "Conectarte a una red, olvidarla o apagarlo"
+icono = "wifi-3"
+orden = ["dogos-wifi"]
+
+[accion.ver_sonido]
+titulo = "Volumen, altavoces y micrófono"
+ayuda = "Por dónde suena y cuánto"
+icono = "volumen-7"
+orden = ["pavucontrol"]
+
+[accion.ver_musica]
+titulo = "Música"
+ayuda = "Qué suena, pausa y siguiente"
+icono = "musica"
+teclas = "Super M"
+orden = ["dogos-musica", "panel"]
+
+[accion.captura_zona]
+titulo = "Zona o ventana"
+teclas = "Super S"
+boton = "Capturar"
+orden = ["dogos-captura", "zona"]
+
+[accion.captura_pantalla]
+titulo = "Pantalla completa"
+teclas = "Impr"
+boton = "Capturar"
+orden = ["dogos-captura", "pantalla"]
+
+[accion.captura_grabar]
+titulo = "Grabar un vídeo sin sonido"
+ayuda = "Super+Shift+S lo para"
+boton = "Grabar"
+orden = ["dogos-captura", "grabar"]
+
+[accion.carpeta_imagenes]
+titulo = "Imágenes"
+carpeta = "PICTURES"
+
+[accion.carpeta_videos]
+titulo = "Vídeos"
+carpeta = "VIDEOS"
+
+[accion.bloquear]
+titulo = "Bloquear la pantalla"
+teclas = "Super L"
+boton = "Bloquear"
+orden = ["dogos-bloqueo"]
+
+[accion.sesion]
+titulo = "Apagar, reiniciar, suspender o cerrar sesión"
+teclas = "Super Shift E"
+orden = ["dogos-sesion"]
+
+[accion.ver_clima]
+titulo = "Pronóstico"
+ayuda = "Hoy, mañana y los próximos días"
+orden = ["dogos-weather", "panel"]
+
+[accion.fabrica]
+titulo = "Volver a los valores de fábrica"
+ayuda = "Cambia los ajustes de esta app. No toca tus archivos, el idioma, la ciudad ni el arranque"
+confirmar = true
+orden = ["dogos-ajustes", "fabrica"]
+
+# ---- Lo que pide contraseña: la app escribe la orden y la persona la ejecuta
+[orden.grub]
+ayuda = "No puedo ver cuál está puesto: hace falta contraseña. Elige uno y saldrá su orden"
+orden = "system/grub/instalar.sh fijar {}"
+muestra = "system/grub/temas/{}/fondo.png"
+opciones = { auto = "Según la fecha", primavera = "Primavera", verano = "Verano", otono = "Otoño", invierno = "Invierno" }
+
+[orden.logo]
+ayuda = "Probar crea una entrada aparte en «Elegir núcleo»; después se deja puesto o se quita"
+orden = "system/logo/instalar.sh {}"
+opciones = { probar = "Probar", fijar = "Dejar puesto", quitar = "Quitar" }
+
+# ---- Atajos y gestos. Si cambias modulos/atajos.lua, cámbialos aquí
+[atajos]
+"Programas" = [
+    ["Super Intro", "Terminal"], ["Super E", "Archivos"], ["Super D", "Buscar un programa"], ["Super A", "Ajustes"],
+    ["Super M", "Música"], ["Super N", "Avisos"], ["Super Shift N", "No molestar"], ["Super Espacio", "Idioma del teclado"],
+]
+"Ventanas" = [
+    ["Super Tab", "Ventanas abiertas"], ["Super Q", "Cerrar"], ["Super F", "Pantalla completa"], ["Super V", "Soltarla o devolverla al mosaico"],
+    ["Super +", "Más grande"], ["Super −", "Más pequeña"], ["Super J", "Girar la división"], ["Super Alt ←↑↓→", "En qué lado se abre la siguiente"],
+]
+"Moverse" = [
+    ["Super ←↑↓→", "Ir a otra ventana"], ["Super Shift ←↑↓→", "Mover la ventana"], ["Super 1…0", "Ir a un escritorio"],
+    ["Super Shift 1…0", "Llevar la ventana a un escritorio"], ["Super O", "Escritorio oculto"], ["Super Shift O", "Esconder la ventana"],
+]
+"Grupos" = [["Super G", "Crear o deshacer un grupo"], ["Super T", "Títulos en fila o en columna"], ["Super Ctrl ←↑↓→", "Mover el grupo entero"]]
+"Capturas y sesión" = [
+    ["Super S", "Capturar una zona o ventana"], ["Super Shift S", "Menú de capturas, y parar de grabar"], ["Impr", "Capturar la pantalla"],
+    ["Super L", "Bloquear la pantalla"], ["Super Shift E", "Apagar o cerrar sesión"],
+]
+"Tres dedos" = [["←→", "Cambiar de escritorio"], ["↑", "Ventanas abiertas"], ["↓", "Menú de programas"]]
