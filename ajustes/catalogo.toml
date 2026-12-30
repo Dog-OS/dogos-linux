@@ -46,7 +46,16 @@ grupo = "Aspecto"
 titulo = "Fondo"
 poner = "dogos-tema fondo"
 inicial = "fijo"
+ayuda = "Animado gasta un poco más: unos 20 minutos de batería"
 opciones = { fijo = "Fijo", cargador = "Animado solo con cargador", animado = "Animado siempre" }
+
+[espabila]
+grupo = "Aspecto"
+titulo = "El perro de la barra se despierta"
+ayuda = "De vez en cuando, con el escritorio vacío y el fondo animado"
+poner = "dogos-equipo espabila"
+inicial = "si"
+tipo = "interruptor"
 
 # ---- Barra. En las piezas, cada carpeta de theme/plantillas/piezas/<clave>/ es una opción
 [barra]
@@ -120,6 +129,179 @@ inicial = "conector"
 pieza = "cable"
 opciones = { conector = "Conector" }
 
+# ---- Ventanas y pantalla. Los "numero" salen en la app como un deslizador
+[escala]
+grupo = "Ventanas"
+titulo = "Tamaño de todo"
+ayuda = "Los dibujos de píxeles están hechos para 125 %"
+poner = "dogos-equipo escala"
+inicial = "1.25"
+opciones = { 1 = "100 %", "1.25" = "125 %", "1.5" = "150 %" }
+
+[separacion]
+grupo = "Ventanas"
+titulo = "Espacio entre ventanas"
+poner = "dogos-equipo separacion"
+inicial = "6"
+tipo = "numero"
+rango = [0, 20, 2]
+unidad = "px"
+
+[borde]
+grupo = "Ventanas"
+titulo = "Grosor del borde"
+poner = "dogos-equipo borde"
+inicial = "2"
+tipo = "numero"
+rango = [1, 5, 1]
+unidad = "px"
+
+[esquinas]
+grupo = "Ventanas"
+titulo = "Esquinas redondas"
+poner = "dogos-equipo esquinas"
+inicial = "si"
+tipo = "interruptor"
+
+[movimiento]
+grupo = "Ventanas"
+titulo = "Movimiento de las ventanas"
+poner = "dogos-equipo movimiento"
+inicial = "si"
+tipo = "interruptor"
+
+[titulos]
+grupo = "Ventanas"
+titulo = "Títulos de los grupos"
+ayuda = "SUPER+T los cambia por un rato"
+poner = "dogos-equipo titulos"
+inicial = "fila"
+opciones = { fila = "En fila", columna = "En columna" }
+
+[dolphin]
+grupo = "Ventanas"
+titulo = "Opacidad de los archivos"
+ayuda = "Por debajo de 90 % la letra ya no se lee bien"
+poner = "dogos-equipo dolphin"
+inicial = "92"
+tipo = "numero"
+rango = [90, 100, 2]
+unidad = "%"
+
+[cursor]
+grupo = "Ventanas"
+titulo = "Tamaño del cursor"
+ayuda = "Los programas abiertos lo cogen al volver a abrirlos"
+poner = "dogos-equipo cursor"
+inicial = "24"
+opciones = { 24 = "Normal", 36 = "Grande", 48 = "Muy grande" }
+
+[letra_terminal]
+grupo = "Ventanas"
+titulo = "Letra de las terminales"
+ayuda = "En foot se ve en la próxima ventana"
+poner = "dogos-equipo letra_terminal"
+inicial = "11"
+tipo = "numero"
+rango = [8, 18, 1]
+unidad = "pt"
+
+# ---- Teclado, trackpad y ratón
+[teclado_portatil]
+grupo = "Teclado y trackpad"
+titulo = "Teclado del portátil"
+ayuda = "Con cuál empieza. Alt+Shift cambia entre los tres"
+poner = "dogos-equipo teclado_portatil"
+inicial = "it"
+traducir = false
+opciones = { it = "Italiano", es = "Español", us = "English (US)" }
+
+[teclado_externo]
+grupo = "Teclado y trackpad"
+titulo = "Teclado externo"
+ayuda = "Con cuál empieza el que conectes"
+poner = "dogos-teclado externo"
+inicial = "us"
+traducir = false
+opciones = { us = "English (US)", es = "Español", it = "Italiano" }
+
+[desplazamiento]
+grupo = "Teclado y trackpad"
+titulo = "Desplazamiento natural"
+ayuda = "El contenido sigue a los dedos, como en el móvil"
+poner = "dogos-equipo desplazamiento"
+inicial = "si"
+tipo = "interruptor"
+
+[tocar]
+grupo = "Teclado y trackpad"
+titulo = "Tocar para hacer clic"
+poner = "dogos-equipo tocar"
+inicial = "si"
+tipo = "interruptor"
+
+[al_escribir]
+grupo = "Teclado y trackpad"
+titulo = "Apagar el trackpad al escribir"
+poner = "dogos-equipo al_escribir"
+inicial = "si"
+tipo = "interruptor"
+
+[velocidad]
+grupo = "Teclado y trackpad"
+titulo = "Velocidad del puntero"
+poner = "dogos-equipo velocidad"
+inicial = "0"
+tipo = "numero"
+rango = [-5, 5, 1]
+
+[stick]
+grupo = "Teclado y trackpad"
+titulo = "Stick"
+ayuda = "La palanquita entre las teclas"
+poner = "dogos-equipo stick"
+inicial = "si"
+tipo = "interruptor"
+
+[gestos]
+grupo = "Teclado y trackpad"
+titulo = "Gestos con tres dedos"
+ayuda = "A los lados, escritorios. Arriba, ventanas. Abajo, programas"
+poner = "dogos-equipo gestos"
+inicial = "si"
+tipo = "interruptor"
+
+[recorrido]
+grupo = "Teclado y trackpad"
+titulo = "Cuánto mover los dedos"
+poner = "dogos-equipo recorrido"
+inicial = "60"
+opciones = { 40 = "Poco", 60 = "Normal", 100 = "Mucho" }
+
+# ---- Avisos
+[no_molestar]
+grupo = "Avisos"
+titulo = "No molestar"
+ayuda = "Van a la campana sin salir en pantalla. Los graves salen siempre"
+poner = "dogos-avisos silencio"
+inicial = "no"
+tipo = "interruptor"
+
+[avisos_duran]
+grupo = "Avisos"
+titulo = "Cuánto duran los avisos"
+poner = "dogos-equipo avisos_duran"
+inicial = "6000"
+opciones = { 3000 = "3 s", 6000 = "6 s", 10000 = "10 s", 20000 = "20 s" }
+
+[avisos_cuantos]
+grupo = "Avisos"
+titulo = "Avisos a la vez"
+poner = "dogos-equipo avisos_cuantos"
+inicial = "4"
+tipo = "numero"
+rango = [1, 6, 1]
+
 # ---- Sesión
 [idioma]
 grupo = "Sesión"
@@ -127,13 +309,6 @@ titulo = "Idioma"
 poner = "dogos-idioma"
 traducir = false
 opciones = { es = "Español", en = "English", it = "Italiano" }
-
-[teclado_externo]
-grupo = "Sesión"
-titulo = "Teclado externo"
-poner = "dogos-teclado externo"
-traducir = false
-opciones = { us = "English (US)", es = "Español", it = "Italiano" }
 
 [entrada]
 grupo = "Sesión"
@@ -148,12 +323,14 @@ opciones = { igual = "Igual que el escritorio", primavera = "Primavera", verano 
 grupo = "Sesión"
 titulo = "Bloqueo con cargador"
 poner = "dogos-bloqueo tiempo cargador"
+inicial = "10"
 opciones = { 3 = "3 min", 5 = "5 min", 10 = "10 min", 15 = "15 min", 30 = "30 min", 60 = "1 hora", 0 = "Nunca" }
 
 [bloqueo_bateria]
 grupo = "Sesión"
 titulo = "Bloqueo con batería"
 poner = "dogos-bloqueo tiempo bateria"
+inicial = "10"
 opciones = { 2 = "2 min", 3 = "3 min", 5 = "5 min", 10 = "10 min", 15 = "15 min", 30 = "30 min", 0 = "Nunca" }
 
 # ---- Clima

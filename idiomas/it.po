@@ -28,7 +28,7 @@ msgstr[1] "{n} notifiche"
 msgid "Sin avisos"
 msgstr "Nessuna notifica"
 
-#: home/bin/.local/bin/dogos-avisos
+#: home/bin/.local/bin/dogos-avisos ajustes/catalogo.toml
 msgid "No molestar"
 msgstr "Non disturbare"
 
@@ -1286,6 +1286,10 @@ msgid "Fondo"
 msgstr "Sfondo"
 
 #: ajustes/catalogo.toml
+msgid "Animado gasta un poco más: unos 20 minutos de batería"
+msgstr "Animato consuma un po’ di più: circa 20 minuti di batteria"
+
+#: ajustes/catalogo.toml
 msgid "Fijo"
 msgstr "Fisso"
 
@@ -1296,6 +1300,22 @@ msgstr "Animato solo con caricabatterie"
 #: ajustes/catalogo.toml
 msgid "Animado siempre"
 msgstr "Sempre animato"
+
+#: ajustes/catalogo.toml
+msgid "El perro de la barra se despierta"
+msgstr "Il cane della barra si sveglia"
+
+#: ajustes/catalogo.toml
+msgid "De vez en cuando, con el escritorio vacío y el fondo animado"
+msgstr "Ogni tanto, con la scrivania vuota e lo sfondo animato"
+
+#: ajustes/catalogo.toml
+msgid "Sí"
+msgstr "Sì"
+
+#: ajustes/catalogo.toml
+msgid "No"
+msgstr "No"
 
 #: ajustes/catalogo.toml
 msgid "Barra"
@@ -1410,16 +1430,176 @@ msgid "Conector"
 msgstr "Connettore"
 
 #: ajustes/catalogo.toml
+msgid "Ventanas"
+msgstr "Finestre"
+
+#: ajustes/catalogo.toml
+msgid "Tamaño de todo"
+msgstr "Dimensione di tutto"
+
+#: ajustes/catalogo.toml
+msgid "Los dibujos de píxeles están hechos para 125 %"
+msgstr "I disegni in pixel sono fatti per il 125%"
+
+#: ajustes/catalogo.toml
+msgid "Espacio entre ventanas"
+msgstr "Spazio tra le finestre"
+
+#: ajustes/catalogo.toml
+msgid "Grosor del borde"
+msgstr "Spessore del bordo"
+
+#: ajustes/catalogo.toml
+msgid "Esquinas redondas"
+msgstr "Angoli arrotondati"
+
+#: ajustes/catalogo.toml
+msgid "Movimiento de las ventanas"
+msgstr "Movimento delle finestre"
+
+#: ajustes/catalogo.toml
+msgid "Títulos de los grupos"
+msgstr "Titoli dei gruppi"
+
+#: ajustes/catalogo.toml
+msgid "SUPER+T los cambia por un rato"
+msgstr "SUPER+T li cambia per un po’"
+
+#: ajustes/catalogo.toml
+msgid "En fila"
+msgstr "In fila"
+
+#: ajustes/catalogo.toml
+msgid "En columna"
+msgstr "In colonna"
+
+#: ajustes/catalogo.toml
+msgid "Opacidad de los archivos"
+msgstr "Opacità del gestore file"
+
+#: ajustes/catalogo.toml
+msgid "Por debajo de 90 % la letra ya no se lee bien"
+msgstr "Sotto il 90% il testo si legge male"
+
+#: ajustes/catalogo.toml
+msgid "Tamaño del cursor"
+msgstr "Dimensione del cursore"
+
+#: ajustes/catalogo.toml
+msgid "Los programas abiertos lo cogen al volver a abrirlos"
+msgstr "I programmi aperti lo prendono quando li riapri"
+
+#: ajustes/catalogo.toml
+msgid "Normal"
+msgstr "Normale"
+
+#: ajustes/catalogo.toml
+msgid "Grande"
+msgstr "Grande"
+
+#: ajustes/catalogo.toml
+msgid "Muy grande"
+msgstr "Molto grande"
+
+#: ajustes/catalogo.toml
+msgid "Letra de las terminales"
+msgstr "Carattere dei terminali"
+
+#: ajustes/catalogo.toml
+msgid "En foot se ve en la próxima ventana"
+msgstr "In foot si vede nella prossima finestra"
+
+#: ajustes/catalogo.toml
+msgid "Teclado y trackpad"
+msgstr "Tastiera e trackpad"
+
+#: ajustes/catalogo.toml home/bin/.local/bin/dogos-teclado
+msgid "Teclado del portátil"
+msgstr "Tastiera del portatile"
+
+#: ajustes/catalogo.toml
+msgid "Con cuál empieza. Alt+Shift cambia entre los tres"
+msgstr "Quella con cui parte. Alt+Shift passa dall’una all’altra"
+
+#: ajustes/catalogo.toml home/bin/.local/bin/dogos-teclado
+msgid "Teclado externo"
+msgstr "Tastiera esterna"
+
+#: ajustes/catalogo.toml
+msgid "Con cuál empieza el que conectes"
+msgstr "Quella con cui parte quando la colleghi"
+
+#: ajustes/catalogo.toml
+msgid "Desplazamiento natural"
+msgstr "Scorrimento naturale"
+
+#: ajustes/catalogo.toml
+msgid "El contenido sigue a los dedos, como en el móvil"
+msgstr "Il contenuto segue le dita, come sul telefono"
+
+#: ajustes/catalogo.toml
+msgid "Tocar para hacer clic"
+msgstr "Tocca per fare clic"
+
+#: ajustes/catalogo.toml
+msgid "Apagar el trackpad al escribir"
+msgstr "Disattiva il trackpad mentre scrivi"
+
+#: ajustes/catalogo.toml
+msgid "Velocidad del puntero"
+msgstr "Velocità del puntatore"
+
+#: ajustes/catalogo.toml
+msgid "Stick"
+msgstr "Stick"
+
+#: ajustes/catalogo.toml
+msgid "La palanquita entre las teclas"
+msgstr "La levetta tra i tasti"
+
+#: ajustes/catalogo.toml
+msgid "Gestos con tres dedos"
+msgstr "Gesti con tre dita"
+
+#: ajustes/catalogo.toml
+msgid "A los lados, escritorios. Arriba, ventanas. Abajo, programas"
+msgstr "Di lato, scrivanie. In alto, finestre. In basso, programmi"
+
+#: ajustes/catalogo.toml
+msgid "Cuánto mover los dedos"
+msgstr "Quanto muovere le dita"
+
+#: ajustes/catalogo.toml
+msgid "Poco"
+msgstr "Poco"
+
+#: ajustes/catalogo.toml
+msgid "Mucho"
+msgstr "Molto"
+
+#: ajustes/catalogo.toml
+msgid "Avisos"
+msgstr "Avvisi"
+
+#: ajustes/catalogo.toml
+msgid "Van a la campana sin salir en pantalla. Los graves salen siempre"
+msgstr "Vanno alla campanella senza comparire. Quelli gravi compaiono sempre"
+
+#: ajustes/catalogo.toml
+msgid "Cuánto duran los avisos"
+msgstr "Quanto durano gli avvisi"
+
+#: ajustes/catalogo.toml
+msgid "Avisos a la vez"
+msgstr "Avvisi alla volta"
+
+#: ajustes/catalogo.toml
 msgid "Sesión"
 msgstr "Sessione"
 
 #: ajustes/catalogo.toml
 msgid "Idioma"
 msgstr "Lingua"
-
-#: ajustes/catalogo.toml home/bin/.local/bin/dogos-teclado
-msgid "Teclado externo"
-msgstr "Tastiera esterna"
 
 #: ajustes/catalogo.toml
 msgid "Inicio de sesión"
@@ -1485,10 +1665,6 @@ msgstr "Luminosità {nivel}%"
 #: home/bin/.local/bin/dogos-nivel
 msgid "Volumen {nivel}%"
 msgstr "Volume {nivel}%"
-
-#: home/bin/.local/bin/dogos-teclado
-msgid "Teclado del portátil"
-msgstr "Tastiera del portatile"
 
 #: home/zsh/.config/zsh/dogos.zsh
 msgid "Terminó"

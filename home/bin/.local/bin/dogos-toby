@@ -23,6 +23,9 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+import equipo  # noqa: E402
+
 ESTADO = Path.home() / ".local/state/dogos"
 ESPERA = (40, 100)  # segundos entre gestos
 # Abre los ojos, mira a los lados, hace su gesto (Toby bosteza, Charlotte saca la lengua) y se duerme: dibujo y milisegundos
@@ -109,7 +112,7 @@ class Gesto:
 
 def intentar(al_acabar, obligado=False):
     try:
-        animado = (ESTADO / "movimiento").read_text() == "si\n"  # lo apunta dogos-tema, que sabe si hay cargador
+        animado = (ESTADO / "movimiento").read_text() == "si\n" and equipo.leer()["espabila"] == "si"  # lo primero lo apunta dogos-tema, que sabe si hay cargador
         sitio = donde() if animado or obligado else None
         if sitio:
             Gesto(*sitio, al_acabar)

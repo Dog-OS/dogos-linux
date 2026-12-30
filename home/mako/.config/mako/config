@@ -15,8 +15,6 @@ border-radius=6
 max-icon-size=48
 
 # ---- Cuánto duran, en milisegundos. Si la app pide otro tiempo, se respeta
-default-timeout=6000
-max-visible=4
 max-history=50
 
 # La campana de la barra las cuenta y las guarda hasta que las borres

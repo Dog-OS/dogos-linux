@@ -1,20 +1,25 @@
 -- Teclado, touchpad y gestos.
+local e = require("modulos.equipo")  -- lo elegido en Ajustes
 
 ---- Idiomas ----
 -- En cada lista, el primero es el que sale al conectar el teclado, y Alt+Shift pasa al siguiente.
 local del_portatil = "it,es,us"
 local de_fuera     = "us,es,it"
 
--- El elegido en SUPER+A > Teclado externo pasa a ser el primero de los de fuera. Lo apunta dogos-teclado
+-- Pone un idioma el primero de su lista y lo quita de donde estuviera
+local function primero(cual, lista)
+    if not cual:match("^%l+$") then return lista end
+    -- Con una coma a cada lado, "it" solo coincide con el idioma entero
+    local resto = ("," .. lista .. ","):gsub("," .. cual .. ",", ",")
+    return cual .. resto:sub(1, -2)
+end
+del_portatil = primero(e.teclado_portatil, del_portatil)
+
+-- El elegido en Ajustes para los de fuera lo apunta dogos-teclado
 local elegido = io.open(os.getenv("HOME") .. "/.local/state/dogos/teclado-externo", "r")
 if elegido then
-    local primero = elegido:read("l") or ""
+    de_fuera = primero(elegido:read("l") or "", de_fuera)
     elegido:close()
-    if primero:match("^%l+$") then
-        -- Se quita de donde estuviera. Con una coma a cada lado, "it" solo coincide con el idioma entero
-        local resto = ("," .. de_fuera .. ","):gsub("," .. primero .. ",", ",")
-        de_fuera = primero .. resto:sub(1, -2)
-    end
 end
 
 hl.config({
@@ -23,17 +28,19 @@ hl.config({
         kb_options = "grp:alt_shift_toggle",
 
         follow_mouse = 1,  -- el foco sigue al ratón
-        sensitivity  = 0,  -- velocidad del puntero, de -1.0 a 1.0
+        sensitivity  = e.velocidad / 5,  -- velocidad del puntero, de -1.0 a 1.0
 
         touchpad = {
-            natural_scroll       = true,  -- el contenido sigue a los dedos, como en el móvil. No afecta a los ratones
-            tap_to_click         = true,
-            disable_while_typing = true,
+            natural_scroll       = e.desplazamiento,  -- el contenido sigue a los dedos, como en el móvil. No afecta a los ratones
+            tap_to_click         = e.tocar,
+            disable_while_typing = e.al_escribir,
         },
     },
 })
 -- El teclado integrado se llama igual en casi todos los portátiles. Para otro nombre: hyprctl devices
 hl.device({ name = "at-translated-set-2-keyboard", kb_layout = del_portatil })
+-- El stick, la palanquita entre las teclas. dogos-equipo apunta cómo se llama en este equipo
+for _, nombre in ipairs(e.sticks) do hl.device({ name = nombre, enabled = e.stick }) end
 
 ---- Qué teclado se está usando ----
 -- Hyprland no avisa al pasar de un teclado a otro. Con cada pulsación se mira de cuál viene, nunca qué tecla es, y si
@@ -68,7 +75,7 @@ end)
 ---- Gestos con tres dedos ----
 -- En horizontal, cambiar de escritorio. Arriba, ventanas abiertas. Abajo, menú de programas.
 -- Lo abierto se cierra solo con el gesto contrario: repetir el mismo no hace nada.
-local recorrido = 60   -- cuánto hay que mover los dedos para que cuente; un roce se queda corto
+local recorrido = e.recorrido  -- cuánto hay que mover los dedos para que cuente; un roce se queda corto
 local descanso  = 500  -- milisegundos sin atender otro gesto, por si los dedos rebotan al levantarlos
 local ultimo_gesto = -descanso
 
@@ -90,6 +97,7 @@ local function al_pasar(sentido, orden)
     }
 end
 
+if not e.gestos then return end
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 -- Cada orden: si está abierto lo contrario, lo cierra; si ya está abierto lo suyo, nada; si no, lo abre
 hl.gesture({ fingers = 3, direction = "up", action = al_pasar(-1,

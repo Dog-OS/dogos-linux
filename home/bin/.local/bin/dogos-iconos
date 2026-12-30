@@ -19,7 +19,10 @@ from pathlib import Path
 
 DIBUJOS = Path.home() / ".local/state/dogos/iconos"
 TEMAS = Path.home() / ".local/share/icons"
-TAMANO = 24  # del cursor, en píxeles lógicos
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+import equipo  # noqa: E402
+
+TAMANO = equipo.leer()["cursor"]  # en píxeles lógicos
 # Cada dibujo sirve para varios nombres: los programas no los llaman igual
 CARPETAS = {
     "carpeta": "folder folder-open folder-new folder-drag-accept inode-directory stock_folder",
@@ -138,10 +141,10 @@ def main():
         ficha = Path.home() / carpeta / ".directory"
         if ficha.parent.is_dir() and not ficha.exists():
             ficha.write_text(f"[Desktop Entry]\nIcon={icono}\n")
-    for clave, valor in {"icon-theme": nombre, "cursor-theme": nombre, "cursor-size": str(TAMANO)}.items():
+    for clave, valor in {"icon-theme": nombre, "cursor-theme": nombre, "cursor-size": TAMANO}.items():
         subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", clave, valor], check=False)
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-        subprocess.run(["hyprctl", "setcursor", nombre, str(TAMANO)], stdout=subprocess.DEVNULL, check=False)
+        subprocess.run(["hyprctl", "setcursor", nombre, TAMANO], stdout=subprocess.DEVNULL, check=False)
 
 
 main()

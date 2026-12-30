@@ -1,0 +1,97 @@
+#!/usr/bin/python3 -I
+"""Ventanas, teclado, trackpad, avisos y terminales. Lo usan SUPER+A y la app de Ajustes.
+
+Uso: dogos-equipo CLAVE VALOR   cambia una cosa, por ejemplo: dogos-equipo stick no
+     dogos-equipo ver           todo lo que hay, en JSON
+     dogos-equipo fabrica       vuelve a los valores de fábrica
+
+Las claves y sus valores están en ajustes/catalogo.toml ("dogos-ajustes lista" los enseña).
+Lo que ponga ~/.config/hypr/local.lua, propio de cada equipo, manda sobre esto.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+AQUI = Path(__file__).resolve()
+sys.path.insert(0, str(AQUI.parents[4] / "lib"))
+import equipo  # noqa: E402
+
+ESTADO = equipo.ARCHIVO.parent
+# Qué hay que despertar con cada cosa. Lo que no está aquí es de Hyprland
+AVISOS, TERMINAL, SOLO_APUNTAR = {"avisos_duran", "avisos_cuantos"}, {"letra_terminal"}, {"espabila"}
+
+
+def callada(*orden):
+    return subprocess.run(orden, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+
+
+def sticks():
+    """Los sticks de este equipo, o ninguno. Hyprland los cuenta como ratones y solo se distinguen por el nombre."""
+    try:
+        ratones = json.loads(subprocess.run(["hyprctl", "devices", "-j"], capture_output=True, text=True).stdout)["mice"]
+    except (OSError, ValueError, KeyError):
+        return []
+    return [r["name"] for r in ratones if re.search("stick|trackpoint", r["name"], re.I)]
+
+
+def escribir(ruta, texto):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    nuevo = ruta.with_name(f"{ruta.name}.{os.getpid()}")  # nunca a medias: Hyprland podría leerlo justo entonces
+    nuevo.write_text(texto)
+    nuevo.replace(ruta)
+
+
+def en_lua(valor):
+    if isinstance(valor, list):
+        return "{ " + ", ".join(map(en_lua, valor)) + " }"
+    if valor in ("si", "no"):
+        return "true" if valor == "si" else "false"
+    return valor if re.fullmatch(r"-?\d+(\.\d+)?", valor) else json.dumps(valor)
+
+
+def guardar(e, nombres):
+    escribir(equipo.ARCHIVO, json.dumps(e, indent=2) + "\n")
+    lineas = [f"    {k} = {en_lua(v)}," for k, v in (e | {"sticks": nombres}).items()]
+    escribir(ESTADO / "equipo.lua", "-- Lo escribe dogos-equipo; lo lee modulos/equipo.lua\nreturn {\n" + "\n".join(lineas) + "\n}\n")
+
+
+def aplicar(cambiado, e):
+    """Despierta solo a quien le toca."""
+    if cambiado & (AVISOS | TERMINAL):
+        subprocess.run([AQUI.parent / "dogos-tema", "colores"], check=False)  # rellena mako.ini, foot.ini y kitty.conf
+        if cambiado & AVISOS:
+            callada("makoctl", "reload")
+        if cambiado & TERMINAL:
+            callada("pkill", "-USR1", "-x", "kitty")  # foot lo coge en la próxima ventana
+    if cambiado - AVISOS - TERMINAL - SOLO_APUNTAR:
+        # La pantalla solo se vuelve a configurar si cambia su escala: si no, parpadearía
+        callada("hyprctl", "reload", *([] if "escala" in cambiado else ["config-only"]))
+    if "cursor" in cambiado:
+        tema = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "cursor-theme"], capture_output=True, text=True).stdout.strip().strip("'")
+        callada("gsettings", "set", "org.gnome.desktop.interface", "cursor-size", e["cursor"])
+        callada("hyprctl", "setcursor", tema or "dogos", e["cursor"])
+
+
+def main():
+    pedido, ajustes = sys.argv[1:], equipo.mios()
+    e, nombres = equipo.leer(ajustes), sticks()
+    if pedido == ["ver"]:
+        # Sin stick no hay nada que apagar: sin valor, el ajuste no se enseña
+        print(json.dumps(e if nombres else e | {"stick": None}, ensure_ascii=False))
+        return None
+    if pedido == ["fabrica"]:
+        nuevo = {k: a["inicial"] for k, a in ajustes.items()}
+    elif len(pedido) == 2 and pedido[1] in ajustes.get(pedido[0], {}).get("opciones", {}):
+        nuevo = e | {pedido[0]: pedido[1]}
+    else:
+        return __doc__.strip()
+    cambiado = {k for k in nuevo if nuevo[k] != e[k]}
+    guardar(nuevo, nombres)
+    aplicar(cambiado, nuevo)
+    return None
+
+
+sys.exit(main())

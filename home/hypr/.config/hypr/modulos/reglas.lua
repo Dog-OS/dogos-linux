@@ -1,4 +1,5 @@
 -- Reglas de ventanas: qué hacer con cada una según su clase o título.
+local e = require("modulos.equipo")  -- lo elegido en Ajustes
 
 -- Ignora las peticiones de maximizar: el tamaño lo decide el mosaico.
 hl.window_rule({
@@ -32,9 +33,9 @@ hl.window_rule({
 })
 
 -- Dolphin deja ver un poco el paisaje. Es toda la ventana, letra y fotos incluidas: por debajo de 0.90 la letra
--- apagada ya no se lee bien sobre un paisaje claro. 1 lo apaga
+-- apagada ya no se lee bien sobre un paisaje claro. Se elige en Ajustes
 hl.window_rule({
     name  = "dolphin-transparente",
     match = { class = "^org\\.kde\\.dolphin$" },
-    opacity = "0.92",
+    opacity = tostring(e.dolphin / 100),
 })

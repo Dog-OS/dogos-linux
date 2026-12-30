@@ -5,13 +5,14 @@ if not hay then
     c = { letra = "Noto Sans", fondo = "1a1a1a", texto = "eeeeee", apagado = "777777", acento = "dddddd",
           grupo = "aaaaaa", grupo_medio = "666666", grupo_bajo = "444444" }
 end
+local e = require("modulos.equipo")  -- lo elegido en Ajustes
 local function color(papel) return "rgba(" .. c[papel] .. "ff)" end  -- formato RRGGBBAA
 
 hl.config({
     general = {
-        gaps_in     = 3,  -- espacio entre ventanas
-        gaps_out    = 6,  -- espacio con el borde de la pantalla
-        border_size = 2,
+        gaps_in     = e.separacion // 2,  -- cada ventana pone la mitad del espacio que las separa
+        gaps_out    = e.separacion,       -- espacio con el borde de la pantalla
+        border_size = e.borde,
         resize_on_border = true,        -- tirar de un borde o de una esquina cambia el tamaño
         extend_border_grab_area = 12,   -- cuánto sobresale el sitio donde agarrar: 2 píxeles de borde serían imposibles
         col = {
@@ -25,12 +26,12 @@ hl.config({
         -- Esquinas redondas. Cada programa cuenta el radio a su manera: para que en pantalla
         -- todas midan 10 píxeles, aquí va 8, en mako 6, en fuzzel 7 y en CSS 8. Si cambias
         -- uno, cambia todos.
-        rounding = 8,
+        rounding = e.esquinas and 8 or 0,
         shadow   = { enabled = false },
         blur     = { enabled = false },
     },
 
-    animations = { enabled = true },  -- false las apaga todas
+    animations = { enabled = e.movimiento },  -- false las apaga todas
 
     -- Al entrar y al salir hay un momento sin paisaje. Ahí se ve un color liso de la estación, no el
     -- dibujo ni la frase de Hyprland
@@ -53,6 +54,7 @@ hl.config({
             border_inactive = color("grupo_medio"),
         },
         groupbar = {
+            stacked          = e.titulos == "columna",  -- SUPER+T lo cambia por un rato
             font_family      = c.letra,
             font_size        = 13,
             height           = 24,

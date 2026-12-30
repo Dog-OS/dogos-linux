@@ -4,7 +4,8 @@
   dogos-avisos panel         abre la lista bajo la campana; otra vez, la cierra
   dogos-avisos abrir ID      abre lo que avisa (la app decide qué hace) y la quita
   dogos-avisos borrar [ID]   quita una, o todas
-  dogos-avisos silencio      activa o quita "no molestar" (las graves siguen saliendo)
+  dogos-avisos silencio [si|no]   activa o quita "no molestar" (las graves siguen saliendo); sin decir cuál, lo cambia
+  dogos-avisos ver           si está puesto, en JSON, para dogos-ajustes
   dogos-avisos barra         número y estado para Waybar
   dogos-avisos llega ID      lo llama mako con cada notificación
 
@@ -155,8 +156,8 @@ def panel():
     p.abrir()
 
 
-def silencio():
-    makoctl("mode", "-t", MODO)
+def silencio(cual=None):
+    makoctl("mode", {"si": "-a", "no": "-r"}.get(cual, "-t"), MODO)
     avisar_barra()
 
 
@@ -188,8 +189,10 @@ match sys.argv[1:]:
         panel()
     case ["barra"]:
         barra()
-    case ["silencio"]:
-        silencio()
+    case ["silencio"] | ["silencio", "si" | "no"]:
+        silencio(*sys.argv[2:])
+    case ["ver"]:
+        print(json.dumps({"no_molestar": "si" if callado() else "no"}))
     case ["borrar"]:
         borrar([a["id"] for a in pendientes()])
     case ["borrar", numero] if numero.isdigit():

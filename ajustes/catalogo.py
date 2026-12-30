@@ -12,14 +12,23 @@ from idioma import tr  # noqa: E402
 
 def en_bruto():
     with open(REPO / "ajustes/catalogo.toml", "rb") as f:
-        return tomllib.load(f)
+        catalogo = tomllib.load(f)
+    for ajuste in catalogo.values():
+        # Con las opciones escritas, el menú y los programas no distinguen un tipo de otro
+        if ajuste.get("tipo") == "interruptor":
+            ajuste["opciones"] = {"si": "Sí", "no": "No"}
+        elif ajuste.get("tipo") == "numero":
+            desde, hasta, paso = ajuste["rango"]
+            unidad = f" {ajuste['unidad']}" if "unidad" in ajuste else ""
+            ajuste["opciones"] = {str(n): f"{n}{unidad}" for n in range(desde, hasta + 1, paso)}
+    return catalogo
 
 
 def frases():
-    """Lo que hay que traducir, para dogos-idioma. "5 min" se escribe igual en todas partes."""
+    """Lo que hay que traducir, para dogos-idioma. "5 min", "6 px" o "125 %" se escriben igual en todas partes."""
     for ajuste in en_bruto().values():
         opciones = ajuste.get("opciones", {}).values() if ajuste.get("traducir", True) else ()
-        yield from (t for t in (ajuste["grupo"], ajuste["titulo"], *opciones) if not re.fullmatch(r"\d+ min", t))
+        yield from (t for t in (ajuste["grupo"], ajuste["titulo"], ajuste.get("ayuda"), *opciones) if t and not re.fullmatch(r"-?\d+( (min|s|px|pt|%))?", t))
 
 
 def leer():
@@ -32,6 +41,8 @@ def leer():
             ajuste["opciones"] = {n: nombres.get(n, n.capitalize()) for n in orden}
             ajuste["muestra"] = str(Path.home() / f".local/state/dogos/muestras/{clave}/{{}}.svg")  # las colorea dogos-tema
         ajuste |= {"grupo": tr(ajuste["grupo"]), "titulo": tr(ajuste["titulo"])}
+        if "ayuda" in ajuste:
+            ajuste["ayuda"] = tr(ajuste["ayuda"])
         if "opciones" in ajuste and ajuste.pop("traducir", True):
             ajuste["opciones"] = {o: tr(t) for o, t in ajuste["opciones"].items()}
     return catalogo

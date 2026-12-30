@@ -39,9 +39,12 @@ def leer():
         except ValueError:  # si uno falla, los demás ajustes siguen a mano
             print(f"dogos-ajustes: {p.args[0]} no responde", file=sys.stderr)
     for clave, ajuste in ajustes.items():
+        # null es "en este equipo no hay": un portátil sin stick no enseña su interruptor
+        if clave in valores and valores[clave] is None:
+            continue
         ajuste["valor"] = str(valores.get(clave, ""))
         ajuste["texto"] = ajuste.get("opciones", {}).get(ajuste["valor"], ajuste["valor"])
-    return ajustes
+    return {c: a for c, a in ajustes.items() if "valor" in a}
 
 
 def muestra(ajuste, opcion):
@@ -94,7 +97,7 @@ def main():
             print(f"{clave:<17} {a['texto'] or a['valor']:<26} {' '.join(a.get('opciones', {}))}".rstrip())
         return None
     if pedido == ["json"]:
-        campos = ("grupo", "titulo", "valor", "texto", "poner", "elegir")
+        campos = ("grupo", "titulo", "ayuda", "tipo", "rango", "unidad", "valor", "texto", "inicial", "poner", "elegir")
         print(json.dumps([{"clave": clave} | {c: a[c] for c in campos if c in a}
                           | {"opciones": [{"valor": o, "titulo": t, "muestra": muestra(a, o)} for o, t in a.get("opciones", {}).items()]}
                           for clave, a in leer().items()], ensure_ascii=False, indent=2))

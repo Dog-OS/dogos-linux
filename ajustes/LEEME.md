@@ -6,7 +6,7 @@ la app «DogOS Ajustes» hará lo mismo: ninguno de los dos sabe nada de estacio
 ```
 catalogo.toml          qué se puede cambiar
    ├── dogos-ajustes   lo enseña y pide el cambio (menú hoy, app mañana)
-   └── dogos-tema, dogos-bloqueo, dogos-weather...   lo aplican y dicen cómo está
+   └── dogos-tema, dogos-equipo, dogos-bloqueo...   lo aplican y dicen cómo está
 ```
 
 ## Campos de un ajuste
@@ -15,7 +15,9 @@ catalogo.toml          qué se puede cambiar
 | `grupo`, `titulo` | dónde sale y con qué nombre |
 | `poner` | la orden que lo aplica; el valor elegido se añade al final |
 | `opciones` | valor = nombre que se lee |
-| `inicial` | el que sale si no se ha elegido nada (solo los de `dogos-tema`) |
+| `inicial` | el que sale si no se ha elegido nada, y al que se vuelve con los valores de fábrica |
+| `ayuda` | una frase corta que lo explica, si el nombre no basta |
+| `tipo` | `interruptor`: sus opciones son `si` y `no`, y no se escriben. `numero`: con `rango = [desde, hasta, paso]` y `unidad`; la app lo enseña como deslizador |
 | `muestra` | imagen de cada opción; `{}` es el valor |
 | `pieza` | es un icono de la barra; dice cuál de sus archivos sirve de muestra |
 | `elegir` | en vez de `poner` y `opciones`: una orden con su propio menú |
