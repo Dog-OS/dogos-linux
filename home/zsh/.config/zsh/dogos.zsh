@@ -13,6 +13,8 @@ setopt prompt_subst   # lo que va en ${...} dentro de PROMPT se calcula cada vez
 
 path=("$HOME/.local/bin" $path); typeset -U path   # programas propios, sin repetir
 alias ls='ls --color=auto' grep='grep --color=auto'
+# fastfetch enseña lo mismo que dogos: el perro, los colores y el idioma elegidos. Con -c, la configuración que le pidas
+fastfetch() { if (( ${argv[(I)(-c|--config*)]} )); then command fastfetch "$@"; else dogos "$@"; fi }
 
 # ---- Historial: compartido entre terminales y sin repetidos
 HISTSIZE=20000 SAVEHIST=20000
