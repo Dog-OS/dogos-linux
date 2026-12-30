@@ -1479,6 +1479,10 @@ msgid "Día o noche"
 msgstr "Giorno o notte"
 
 #: ajustes/catalogo.toml
+msgid "Según la hora: de día de 7:00 a 19:00, y de noche el resto"
+msgstr "Secondo l’ora: di giorno dalle 7:00 alle 19:00, di notte il resto"
+
+#: ajustes/catalogo.toml
 msgid "Según la hora"
 msgstr "In base all’ora"
 
