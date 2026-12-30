@@ -34,6 +34,13 @@ traducir = false
 opciones = { noto = "Noto Sans", adwaita = "Adwaita Sans", jetbrains = "JetBrains Mono" }
 familias = { noto = ["Noto Sans", 16], adwaita = ["Adwaita Sans", 15], jetbrains = ["JetBrainsMono Nerd Font", 15] }
 
+[programas]
+grupo = "Aspecto"
+titulo = "Menú de programas"
+poner = "dogos-tema programas"
+inicial = "pantalla"
+opciones = { pantalla = "A pantalla completa", desplegable = "Desplegable" }
+
 [fondo]
 grupo = "Aspecto"
 titulo = "Fondo"

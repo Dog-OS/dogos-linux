@@ -244,6 +244,67 @@ msgstr "Pausa tutto"
 msgid "Reproducir todo"
 msgstr "Riproduci tutto"
 
+#. Al traducir: temas del menú de programas. Van a la izquierda, en dos renglones de unas 14 letras
+#: home/bin/.local/bin/dogos-programas
+msgid "Internet"
+msgstr "Internet"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Archivos y documentos"
+msgstr "File e documenti"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Programación"
+msgstr "Programmazione"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Ciencia e ingeniería"
+msgstr "Scienza e ingegneria"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Imagen y sonido"
+msgstr "Immagini e suono"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Juegos"
+msgstr "Giochi"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Otros"
+msgstr "Altro"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Sistema"
+msgstr "Sistema"
+
+#. Al traducir: palabras con las que alguien buscaría los ajustes, separadas por espacios
+#: home/bin/.local/bin/dogos-programas
+msgid "Ajustes de DogOS"
+msgstr "Impostazioni di DogOS"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "tema colores idioma iconos letra configuración"
+msgstr "tema colori lingua icone carattere configurazione"
+
+#. Al traducir: palabras con las que alguien buscaría apagar el equipo, separadas por espacios
+#: home/bin/.local/bin/dogos-programas
+msgid "Apagar o salir"
+msgstr "Spegni o esci"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "apagar reiniciar suspender bloquear cerrar sesión"
+msgstr "spegnere riavviare sospendere bloccare terminare sessione"
+
+#: home/bin/.local/bin/dogos-programas lib/ventanas.py
+msgid "Escribe para buscar"
+msgstr "Scrivi per cercare"
+
+#. Al traducir: {texto} es lo que se ha escrito en el campo de buscar
+#: home/bin/.local/bin/dogos-programas
+#, python-brace-format
+msgid "Ningún programa coincide con «{texto}»"
+msgstr "Nessun programma corrisponde a «{texto}»"
+
 #. Al traducir: debajo de cada icono, una o dos palabras; hasta 13 letras
 #: home/bin/.local/bin/dogos-sesion
 msgid "Bloquear"
@@ -1115,10 +1176,6 @@ msgid "cierra"
 msgstr "chiude"
 
 #: lib/ventanas.py
-msgid "Escribe para buscar"
-msgstr "Scrivi per cercare"
-
-#: lib/ventanas.py
 msgid "No hay ventanas abiertas"
 msgstr "Nessuna finestra aperta"
 
@@ -1211,6 +1268,18 @@ msgstr "Sempre notte"
 #: ajustes/catalogo.toml
 msgid "Letra"
 msgstr "Carattere"
+
+#: ajustes/catalogo.toml
+msgid "Menú de programas"
+msgstr "Menu dei programmi"
+
+#: ajustes/catalogo.toml
+msgid "A pantalla completa"
+msgstr "A schermo intero"
+
+#: ajustes/catalogo.toml
+msgid "Desplegable"
+msgstr "A discesa"
 
 #: ajustes/catalogo.toml
 msgid "Fondo"

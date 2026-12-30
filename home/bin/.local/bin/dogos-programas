@@ -1,0 +1,423 @@
+#!/usr/bin/python3 -I
+"""El menú de programas: por temas y con un campo para buscar. A pantalla completa o desplegable, según se elija en los ajustes.
+
+Uso: dogos-programas          lo abre o lo cierra (la huella de la barra)
+     dogos-programas abrir    si ya está abierto, no hace nada (tres dedos hacia abajo)
+     dogos-programas cerrar   lo cierra. Falla si no estaba abierto (tres dedos hacia arriba)
+
+El teclado escribe siempre en el campo, y las flechas mueven lo encendido. Lo encendido es lo que abre Intro.
+"""
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+from panel import COMUN, ESTADO, Panel, unico  # noqa: E402
+
+QUE = sys.argv[1] if len(sys.argv) == 2 else ""
+if len(sys.argv) > 2 or QUE not in ("", "abrir", "cerrar"):
+    sys.exit(__doc__.strip())
+if QUE == "cerrar":
+    sys.exit(unico("dogos-programas"))
+if not unico("dogos-programas", cerrar=QUE != "abrir"):
+    sys.exit()
+
+from idioma import elegido, tr  # noqa: E402
+
+os.environ["LANGUAGE"] = elegido()  # los nombres de los programas, también en el idioma de DogOS
+PROPIOS = Path(__file__).resolve().parent
+
+# Al traducir: temas del menú de programas. Van a la izquierda, en dos renglones de unas 14 letras
+TEMAS = {"internet": tr("Internet"), "archivos": tr("Archivos y documentos"), "programar": tr("Programación"), "ciencia": tr("Ciencia e ingeniería"),
+         "imagen": tr("Imagen y sonido"), "juegos": tr("Juegos"), "otros": tr("Otros"), "sistema": tr("Sistema")}
+# Cada programa dice sus categorías (freedesktop.org) y va al primer tema que acierte. El orden importa: el control de volumen
+# también dice que es de sonido, y el gestor de archivos, que es del sistema
+REGLAS = (("archivos", {"FileManager", "Archiving"}), ("juegos", {"Game"}), ("programar", {"TerminalEmulator", "Development", "TextEditor"}),
+          ("sistema", {"Settings", "Mixer", "PackageManager"}), ("archivos", {"Office"}), ("ciencia", {"Science", "Engineering", "Math", "Geography", "Education"}),
+          ("internet", {"Network"}), ("imagen", {"AudioVideo", "Audio", "Video", "Graphics"}), ("sistema", {"System"}))
+
+HUECO = 4  # lo que separa un programa de otro
+CSS = COMUN + """
+#campo { min-height: 48px; }
+entry { font-size: 18px; caret-color: @acento; }
+entry selection { background: @apagado; color: @fondo; }
+.tema { color: @apagado; font-size: 16px; font-weight: 700; }
+.programa { border-radius: 4px; }
+.programa label { font-size: 16px; }
+.programa .nombre { font-size: 18px; }
+.programa .de { color: @apagado; }
+.programa.si { background: @acento; }
+.programa.si label { color: @fondo; }
+#lleno .tema { font-size: 18px; }
+.pie { background: @superficie; }
+#lleno { background: alpha(@fondo, 0.96); }
+.medio { background: no-repeat 0 0 / 36px 36px; }
+scrollbar { background: none; }
+scrollbar slider { background: @apagado; min-width: 4px; min-height: 40px; border-radius: 2px; }
+""" + "".join(f"""
+.programa.si .{s} {{ background-image: url("ESTADO/barra/signo-{s}-si.svg"); }}
+.medio.{s} {{ background-image: url("ESTADO/barra/medio-{s}.svg"); }}
+.programa.si .medio.{s} {{ background-image: url("ESTADO/barra/medio-{s}-si.svg"); }}
+""" for s in ("engranaje", "encender"))
+
+
+def llano(texto):
+    """Sin mayúsculas ni acentos: "programacion" encuentra "Programación"."""
+    return "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if not unicodedata.combining(c))
+
+
+class Cosa:
+    """Lo que se puede abrir: un programa o uno de los dos botones del pie."""
+
+    def __init__(self, nombre, tema, orden, icono=None, signo=None, pistas=()):
+        self.nombre, self.tema, self.orden, self.icono, self.signo = nombre, tema, orden, icono, signo
+        self.claves = [llano(nombre), *(llano(p) for p in pistas if p)]
+        self.piezas = []  # donde se ve ahora: hay que encender la que toque
+
+    def acierto(self, busca):
+        """Cuánto se parece a lo escrito: 0 lo mejor, None nada."""
+        nombre = self.claves[0]
+        if nombre.startswith(busca):
+            return 0
+        if any(p.startswith(busca) for p in re.split(r"\W+", nombre)):
+            return 1
+        if len(busca) > 2 and busca in nombre:
+            return 2
+        return 3 if any(p.startswith(busca) for c in self.claves[1:] for p in (c, *re.split(r"\W+", c))) else None
+
+
+def programas(Gio):
+    lista = []
+    for a in Gio.AppInfo.get_all():
+        if not a.should_show():
+            continue
+        suyas = set((a.get_categories() or "").split(";"))
+        tema = next((t for t, grupo in REGLAS if suyas & grupo), "otros")
+        orden = ["uwsm", "app", "--"]
+        if a.get_boolean("Terminal"):  # vim o htop: sin terminal no se verían
+            orden += ["foot", "--", *(p for p in shlex.split(a.get_commandline()) if not re.fullmatch("%[a-zA-Z]", p))]
+        else:
+            orden.append(a.get_id())
+        # También por para qué sirve ("navegador"), por su nombre original y por el de su orden
+        pistas = [a.get_generic_name(), a.get_string("Name"), *a.get_keywords(), TEMAS[tema], Path(a.get_executable() or "").name]
+        lista.append(Cosa(a.get_display_name(), tema, orden, icono=a.get_icon() or Gio.ThemedIcon.new("application-x-executable"), pistas=pistas))
+    return sorted(lista, key=lambda c: llano(c.nombre))
+
+
+class Menu:
+    """Lo común a las dos formas: un tema por fila, con su nombre a la izquierda, y al buscar, una lista.
+
+    ICONO: su lado. FICHA: el ancho de cada programa. TEMA: el de los nombres de los temas. ENTRE: lo que separa los temas.
+    SIGNO y BOTON: los de ajustes y apagar. COLUMNAS: cuántos programas por fila; la primera cantidad con la que quepan todos.
+    """
+
+    def __init__(self):
+        self.p = p = Panel("dogos-programas", CSS)
+        from gi.repository import Gio
+        self.Gtk, self.Gdk, Gtk = p.Gtk, p.Gdk, p.Gtk
+        self.todos = programas(Gio)
+        # Al traducir: palabras con las que alguien buscaría los ajustes, separadas por espacios
+        ajustes = Cosa(tr("Ajustes de DogOS"), "sistema", [str(PROPIOS / "dogos-ajustes")], signo="engranaje", pistas=[tr("tema colores idioma iconos letra configuración")])
+        # Al traducir: palabras con las que alguien buscaría apagar el equipo, separadas por espacios
+        salir = Cosa(tr("Apagar o salir"), "sistema", [str(PROPIOS / "dogos-sesion")], signo="encender", pistas=[tr("apagar reiniciar suspender bloquear cerrar sesión")])
+        self.pie = [ajustes, salir]
+        self.encendida, self.pieza, self.raton, self.abrir_esto, self.columna, self.filas = None, None, None, None, 0, []
+
+        self.campo = Gtk.Entry(hexpand=True, has_frame=False)
+        lupa = Gtk.Box(width_request=24, height_request=24, valign=Gtk.Align.CENTER, margin_start=12)
+        for clase in ("signo", "lupa"):
+            lupa.get_style_context().add_class(clase)
+        self.arriba = Gtk.Box(name="campo", spacing=8)
+        self.arriba.get_style_context().add_class("ficha")
+        self.arriba.add(lupa)
+        # GTK esconde su texto de ayuda en cuanto el campo tiene el foco, que aquí es siempre: va encima, a mano
+        self.ayuda = Gtk.Label(label=tr("Escribe para buscar"), xalign=0, margin_start=4)
+        self.ayuda.get_style_context().add_class("apagado")
+        campo = Gtk.Overlay()
+        campo.add(self.campo)
+        campo.add_overlay(self.ayuda)
+        campo.set_overlay_pass_through(self.ayuda, True)
+        self.arriba.add(campo)
+        self.campo.connect("changed", lambda *_: self.buscar())
+        self.campo.connect("key-press-event", self.tecla)
+        self.medio = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.medio.set_overlay_scrolling(False)  # si hay más abajo, se ve desde el principio
+        self.botones = [self.boton(c) for c in self.pie]
+        self.rotulo = Gtk.Label()  # el nombre del botón encendido: el dibujo solo no se lo dice a quien no lo conoce
+        zona = self.Gdk.Display.get_default().get_monitor(0).get_geometry()
+        self.montar(zona.width, zona.height)
+        self.medio.add(self.temas)
+        self.filas_temas = self.filas
+        p.antes_de_cerrar = lambda: self.campo.get_text() and (self.campo.set_text(""), True)[1]
+
+    # ---- Lo que se ve
+    def pulsable(self, cosa, dentro, clases):
+        z = self.Gtk.EventBox()
+        z.add_events(self.Gdk.EventMask.POINTER_MOTION_MASK)
+        for clase in clases.split():
+            z.get_style_context().add_class(clase)
+        z.connect("motion-notify-event", lambda z, e: self.senalar(cosa, z, e.x_root, e.y_root))
+        z.connect("button-press-event", lambda *_: True)
+        z.connect("button-release-event", lambda _, e: e.button == 1 and self.abrir(cosa))
+        z.add(dentro)
+        cosa.piezas.append(z)
+        return z
+
+    def dibujo(self, cosa, lado):
+        if cosa.icono:
+            return self.Gtk.Image(gicon=cosa.icono, pixel_size=lado)
+        grande = lado > 32
+        s = self.Gtk.Box(width_request=36 if grande else 24, height_request=36 if grande else 24, halign=self.Gtk.Align.CENTER, valign=self.Gtk.Align.CENTER)
+        for clase in ("medio" if grande else "signo", cosa.signo):
+            s.get_style_context().add_class(clase)
+        hueco = self.Gtk.Box(width_request=lado, height_request=lado, halign=self.Gtk.Align.CENTER, valign=self.Gtk.Align.CENTER)
+        hueco.pack_start(s, True, False, 0)
+        return hueco
+
+    def boton(self, cosa):
+        """Solo el dibujo. Su nombre sale al lado cuando está encendido, y al buscar."""
+        z = self.pulsable(cosa, self.dibujo(cosa, self.SIGNO), "programa pie")
+        z.set_size_request(self.BOTON, self.BOTON)
+        return z
+
+    def ficha(self, c):
+        Gtk, Pango = self.Gtk, self.p.Pango
+        rotulo = Gtk.Label(label=c.nombre, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, lines=3, ellipsize=Pango.EllipsizeMode.END, justify=Gtk.Justification.CENTER, max_width_chars=1, yalign=0)
+        rotulo.set_size_request(self.FICHA - 8, -1)
+        f = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=4, margin_top=8)
+        f.add(self.dibujo(c, self.ICONO))
+        f.add(rotulo)
+        return self.pulsable(c, f, "programa")
+
+    def colocar(self, ancho, alto):
+        """Los programas en su sitio. Devuelve el ancho y el alto que ocupan; lo que no quepa se desplaza."""
+        cabe = [n for n in self.COLUMNAS if self.TEMA * 2 + self.de_ancho(n) <= ancho] or self.COLUMNAS[:1]
+        for self.columnas in cabe:
+            self.temas = self.por_temas()
+            self.temas.show_all()
+            justo = self.temas.get_preferred_height()[1]
+            if justo <= alto:
+                break
+        return self.TEMA + self.de_ancho(self.columnas), min(-(-justo // 4) * 4, alto)  # en múltiplos de 4, los dibujos de debajo salen nítidos
+
+    def de_ancho(self, columnas):
+        return columnas * self.FICHA + (columnas - 1) * HUECO
+
+    def por_temas(self):
+        Gtk = self.Gtk
+        todo = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=self.ENTRE)
+        self.filas = []
+        for tema, titulo in TEMAS.items():
+            suyos = [c for c in self.todos if c.tema == tema]
+            if not suyos:
+                continue
+            nombre = Gtk.Label(label=titulo, xalign=0, wrap=True, max_width_chars=1)
+            nombre.set_size_request(self.TEMA - 12, -1)
+            nombre.get_style_context().add_class("tema")
+            hueco = Gtk.Box(height_request=self.ICONO + 16, margin_start=12, valign=Gtk.Align.START)  # a la altura de los iconos
+            hueco.add(nombre)
+            rejilla = Gtk.Grid(column_spacing=HUECO, row_spacing=HUECO)
+            for i, c in enumerate(suyos):
+                c.piezas.clear()
+                rejilla.attach(self.ficha(c), i % self.columnas, i // self.columnas, 1, 1)
+            self.filas += [suyos[i:i + self.columnas] for i in range(0, len(suyos), self.columnas)]
+            linea = Gtk.Box()
+            linea.add(hueco)
+            linea.add(rejilla)
+            todo.add(linea)
+        self.filas.append(self.fila_del_pie())
+        return todo
+
+    def encontrado(self, valen):
+        Gtk = self.Gtk
+        lista = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.START)
+        for c in valen:
+            linea = Gtk.Box(spacing=16, margin_start=16, margin_end=12, height_request=56)
+            linea.add(self.dibujo(c, 32))
+            nombre = Gtk.Label(label=c.nombre, xalign=0, ellipsize=self.p.Pango.EllipsizeMode.END)
+            nombre.get_style_context().add_class("nombre")
+            linea.pack_start(nombre, True, True, 0)
+            de = Gtk.Label(label=TEMAS[c.tema] if c.icono else "DogOS")
+            de.get_style_context().add_class("de")
+            linea.add(de)
+            lista.add(self.pulsable(c, linea, "programa"))
+        self.filas = [[c] for c in valen]
+        return lista
+
+    def buscar(self):
+        """Con algo escrito, los temas dejan sitio a lo encontrado, con lo más parecido encendido."""
+        self.ayuda.set_visible(not self.campo.get_text())
+        busca = llano(self.campo.get_text().strip())
+        self.encender(None)
+        self.medio.remove(self.medio.get_child())
+        self.medio.get_vadjustment().set_value(0)
+        for c in self.todos + self.pie:
+            del c.piezas[1:]  # la primera es la de su sitio de siempre
+        if not busca:
+            self.filas = self.filas_temas
+            self.medio.add(self.temas)
+            return self.medio.show_all()
+        parecido = {c: n for c in self.todos + self.pie if (n := c.acierto(busca)) is not None}
+        valen = sorted(parecido, key=parecido.get)  # a igual parecido, por orden alfabético
+        if valen:
+            self.medio.add(self.encontrado(valen))
+        else:
+            # Al traducir: {texto} es lo que se ha escrito en el campo de buscar
+            nada = self.Gtk.Label(label=tr("Ningún programa coincide con «{texto}»").format(texto=self.campo.get_text().strip()), margin_top=24, yalign=0, ellipsize=self.p.Pango.EllipsizeMode.END)
+            nada.get_style_context().add_class("apagado")
+            self.filas = []
+            self.medio.add(nada)
+        self.medio.show_all()
+        if valen:
+            self.encender(valen[0])
+
+    # ---- Elegir
+    def encender(self, cosa, pieza=None):
+        """Nunca hay dos: ni uno del ratón y otro del teclado, ni un botón del pie y el mismo en la lista."""
+        if self.pieza:
+            self.pieza.get_style_context().remove_class("si")
+        self.encendida, self.pieza = cosa, pieza or (cosa.piezas[-1] if cosa else None)
+        self.rotulo.set_text(cosa.nombre if self.pieza in self.botones else "")
+        if not cosa:
+            return
+        self.pieza.get_style_context().add_class("si")
+        if self.pieza not in self.botones:
+            self.p.ventana.check_resize()
+            if sitio := self.pieza.translate_coordinates(self.medio.get_child().get_child(), 0, 0):
+                self.medio.get_vadjustment().clamp_page(sitio[1] - 24, sitio[1] + self.pieza.get_allocated_height() + 24)
+
+    def senalar(self, cosa, pieza, x, y):
+        """El ratón enciende, pero solo cuando se mueve: lo que tenga debajo al abrir, o al desplazar la lista, no cuenta."""
+        self.raton = self.raton or (x, y)
+        if abs(x - self.raton[0]) + abs(y - self.raton[1]) >= 4:
+            self.raton = (x, y)
+            if pieza is not self.pieza:
+                self.encender(cosa, pieza)
+
+    def abrir(self, cosa):
+        self.abrir_esto = cosa
+        self.Gtk.main_quit()
+        return True
+
+    def mover(self, dx, dy):
+        if not self.filas:
+            return
+        if not self.encendida:
+            if dy > 0:
+                self.columna = 0
+                self.encender(self.filas[0][0])
+            return
+        f = next((i for i, fila in enumerate(self.filas) if self.encendida in fila), 0)
+        if dx:  # en el orden en que se lee: al acabar una fila, la siguiente
+            orden = [x for fila in self.filas for x in fila if x]
+            i = orden.index(self.encendida) + dx
+            if 0 <= i < len(orden):
+                self.encender(orden[i])
+                self.columna = next(fila.index(orden[i]) for fila in self.filas if orden[i] in fila)
+        elif 0 <= f + dy < len(self.filas):
+            destino = self.filas[f + dy]  # el más cercano a la columna de la que se venía; None es un hueco
+            self.encender(destino[min((i for i, x in enumerate(destino) if x), key=lambda i: abs(i - self.columna))])
+        elif dy < 0 and not self.campo.get_text():
+            self.encender(None)  # vuelta al campo
+
+    def tecla(self, _, e):
+        nombre = self.Gdk.keyval_name(e.keyval)
+        if nombre in ("Return", "KP_Enter"):
+            if self.encendida:
+                self.abrir(self.encendida)
+            return True
+        if nombre in ("Down", "Up"):
+            self.mover(0, 1 if nombre == "Down" else -1)
+            return True
+        if nombre in ("Tab", "ISO_Left_Tab"):
+            self.mover(0 if not self.encendida else (1 if nombre == "Tab" else -1), 1 if not self.encendida else 0)
+            return True
+        if nombre in ("Left", "Right") and not self.campo.get_text():  # con texto, sirven para corregirlo
+            self.mover(1 if nombre == "Right" else -1, 0)
+            return True
+        return False
+
+
+class Desplegable(Menu):
+    """Cuelga de la huella."""
+    ICONO, FICHA, TEMA, ENTRE, SIGNO, BOTON, COLUMNAS = 48, 144, 148, 12, 24, 48, (4, 5, 6)
+
+    def montar(self, ancho, alto):
+        Gtk, p = self.Gtk, self.p
+        p.caja.set_halign(Gtk.Align.START)
+        libre = alto - p.caja.get_margin_top() - 8 - 32 - (48 + 12 + 16 + 48)
+        ancho, alto = self.colocar(ancho, libre)
+        self.medio.set_size_request(ancho + (12 if alto == libre else 0), alto)  # 12: la barra de desplazamiento
+        self.medio.set_properties(margin_top=12, margin_bottom=16)
+        abajo = Gtk.Box()
+        abajo.pack_start(self.botones[0], False, False, 0)
+        abajo.set_center_widget(self.rotulo)
+        abajo.pack_end(self.botones[1], False, False, 0)
+        marco = Gtk.Box(name="panel", orientation=Gtk.Orientation.VERTICAL)
+        for pieza in (self.arriba, self.medio, abajo):
+            marco.add(pieza)
+        p.cambiar(marco)
+
+    def fila_del_pie(self):
+        return [self.pie[0], *[None] * (self.columnas - 2), self.pie[1]]
+
+
+class Pantalla(Menu):
+    """A pantalla completa, con los iconos más grandes. El campo y la lista miden como cuatro programas."""
+    ICONO, FICHA, TEMA, ENTRE, SIGNO, BOTON, COLUMNAS = 64, 160, 168, 24, 36, 60, (4, 7)
+
+    def montar(self, ancho, alto):
+        Gtk, p = self.Gtk, self.p
+        p.llenar()
+        libre = alto - p.caja.get_margin_top() - (24 + 48 + 24) - (8 + 24 + 8 + 60 + 24)
+        medida, _ = self.colocar(ancho, libre)
+
+        def centro(columnas):  # a mano: en múltiplos de 4 los bordes salen nítidos
+            return (ancho - self.de_ancho(columnas)) // 8 * 4
+        # Los programas, en el centro de la pantalla, y los temas a su izquierda
+        izquierda = centro(self.columnas) - self.TEMA
+        self.al_campo = centro(4) - izquierda
+        self.medio.set_properties(halign=Gtk.Align.START, width_request=medida + 24, margin_start=izquierda)
+        self.arriba.set_properties(halign=Gtk.Align.START, width_request=self.de_ancho(4), margin_start=centro(4), margin_top=24, margin_bottom=24)
+        botones = Gtk.Box(spacing=16, halign=Gtk.Align.CENTER, margin_bottom=24)
+        for b in self.botones:
+            botones.add(b)
+        self.rotulo.set_properties(height_request=24, margin_top=8, margin_bottom=8)
+        marco = Gtk.Box(name="lleno", orientation=Gtk.Orientation.VERTICAL)
+        marco.add(self.arriba)
+        marco.pack_start(self.medio, True, True, 0)
+        marco.add(self.rotulo)
+        marco.add(botones)
+        p.cambiar(marco)
+
+    def fila_del_pie(self):
+        medio = self.columnas // 2
+        return [None] * (medio - 1) + self.pie
+
+    def encontrado(self, valen):
+        lista = super().encontrado(valen)
+        lista.set_properties(halign=self.Gtk.Align.START, width_request=self.de_ancho(4), margin_start=self.al_campo)
+        return lista
+
+
+def forma():
+    try:
+        return Desplegable if json.loads((ESTADO / "eleccion.json").read_text()).get("programas") == "desplegable" else Pantalla
+    except (OSError, ValueError):
+        return Pantalla
+
+
+m = forma()()
+m.p.ventana.show_all()
+m.campo.grab_focus()
+m.Gtk.main()
+if m.abrir_esto:
+    m.p.ventana.destroy()
+    while m.Gtk.events_pending():
+        m.Gtk.main_iteration()
+    subprocess.Popen(m.abrir_esto.orden, start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

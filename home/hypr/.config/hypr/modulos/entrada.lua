@@ -81,6 +81,6 @@ end
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 -- Cada orden: si está abierto lo contrario, lo cierra; si ya está abierto lo suyo, nada; si no, lo abre
 hl.gesture({ fingers = 3, direction = "up", action = al_pasar(-1,
-    "pkill -x nwg-drawer || exec $HOME/.local/bin/dogos-windows abrir") })
+    "$HOME/.local/bin/dogos-programas cerrar || exec $HOME/.local/bin/dogos-windows abrir") })
 hl.gesture({ fingers = 3, direction = "down", action = al_pasar(1,
-    "$HOME/.local/bin/dogos-windows cerrar || pgrep -x nwg-drawer || exec nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7") })  -- como el icono de la barra
+    "$HOME/.local/bin/dogos-windows cerrar || exec $HOME/.local/bin/dogos-programas abrir") })  -- como el icono de la barra

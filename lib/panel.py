@@ -13,14 +13,15 @@ from pathlib import Path
 ESTADO = Path.home() / ".local/state/dogos"
 
 
-def unico(nombre):
-    """Falso si ya estaba abierto: entonces lo cierra. El archivo queda tomado mientras el panel viva."""
+def unico(nombre, cerrar=True):
+    """Falso si ya estaba abierto: entonces lo cierra, si no se dice lo contrario. El archivo queda tomado mientras el panel viva."""
     turno = open(Path(os.environ["XDG_RUNTIME_DIR"]) / f"{nombre}.pid", "a+")
     try:
         fcntl.flock(turno, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        turno.seek(0)
-        os.kill(int(turno.read()), signal.SIGTERM)
+        if cerrar:
+            turno.seek(0)
+            os.kill(int(turno.read()), signal.SIGTERM)
         return False
     turno.truncate(0)
     turno.write(str(os.getpid()))
@@ -62,12 +63,14 @@ class Panel:
         for borde in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.RIGHT, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT):
             GtkLayerShell.set_anchor(self.ventana, borde, True)
         GtkLayerShell.set_exclusive_zone(self.ventana, -1)
-        barra = re.search(r'"height":\s*(\d+)', (ESTADO / "barra/tipo.jsonc").read_text())
+        # Debajo de la barra: su alto y, en la de islas, lo que se separa del borde
+        alto = sum(int(n) for n in re.findall(r'"(?:height|margin-top)":\s*(\d+)', (ESTADO / "barra/tipo.jsonc").read_text())) or 32
         self.ventana.connect("button-press-event", Gtk.main_quit)
         self.ventana.connect("key-press-event", lambda _, tecla: tecla.keyval == Gdk.KEY_Escape and (self.antes_de_cerrar() or Gtk.main_quit()))
         self.antes_de_cerrar = lambda: False  # si devuelve algo cierto, Esc no cierra el panel
-        self.caja = Gtk.EventBox(halign=Gtk.Align.END, valign=Gtk.Align.START, margin=8, margin_top=(int(barra[1]) if barra else 32) + 8)
-        self.caja.connect("button-press-event", lambda *_: True)  # dentro del panel, el clic no cierra
+        self.caja = Gtk.EventBox(halign=Gtk.Align.END, valign=Gtk.Align.START, margin=8, margin_top=alto + 8)
+        self.caja.connect("button-press-event", lambda *_: not self.lleno)  # dentro del panel, el clic no cierra
+        self.lleno = False
         self.ventana.add(self.caja)
 
     def texto(self, contenido, clase, **lugar):
@@ -86,6 +89,11 @@ class Panel:
         """En medio de la pantalla y con lo de detrás en penumbra: para lo que pide decidir algo."""
         self.caja.set_properties(halign=self.Gtk.Align.CENTER, valign=self.Gtk.Align.CENTER, margin=0)
         self.ventana.get_style_context().add_class("penumbra")
+
+    def llenar(self):
+        """Toda la pantalla menos la barra. No hay "fuera": cierra el clic en cualquier hueco."""
+        self.lleno = True
+        self.caja.set_properties(halign=self.Gtk.Align.FILL, valign=self.Gtk.Align.FILL, margin=0, margin_top=self.caja.get_margin_top() - 8)
 
     def fila(self, cosas, accion):
         """Una fila de botones grandes: [(clave, dibujo, nombre)]. Con flechas e Intro o con el ratón; nunca hay dos encendidos."""
@@ -159,9 +167,9 @@ class Plano:
     def signo(self, x, y, nombre, clases=""):
         return self.poner(self.Gtk.Box(), x, y, 24, 24, f"signo {nombre} {clases}")
 
-    def boton(self, x, y, alto, accion, texto=None, signo=None, clases="", ancho=None, derecha=False):
-        """Con "derecha", la "x" es donde acaba. Devuelve dónde empieza y dónde acaba."""
-        b = self.Gtk.Button(relief=self.Gtk.ReliefStyle.NONE, can_focus=False)
+    def boton(self, x, y, alto, accion, texto=None, signo=None, clases="", ancho=None, derecha=False, ayuda=None):
+        """Con "derecha", la "x" es donde acaba. "ayuda" es lo que se lee al dejar el ratón encima. Devuelve dónde empieza y dónde acaba."""
+        b = self.Gtk.Button(relief=self.Gtk.ReliefStyle.NONE, can_focus=False, tooltip_text=ayuda)
         dentro = self.Gtk.Box(spacing=8, halign=self.Gtk.Align.CENTER, valign=self.Gtk.Align.CENTER)
         if signo:
             s = self.Gtk.Box(width_request=24, height_request=24, valign=self.Gtk.Align.CENTER)
@@ -220,7 +228,7 @@ button.tecla:focus label, button.tecla:hover label { color: @fondo; }
 button.tecla:focus .{g}, button.tecla:hover .{g} {{ background-image: url("ESTADO/barra/grande-{g}-si.svg"); }}
 """ for g in GRANDES)
 
-SIGNOS = ("anterior", "pausa", "reproducir", "siguiente", "puntos", "ojo", "ojo-no", "flecha", "lapiz", "marco", "letra", "pixelar", "pegatina", "deshacer", "guardar", "copiar", "cerrar")  # los que van en botones
+SIGNOS = ("anterior", "pausa", "reproducir", "siguiente", "puntos", "ojo", "ojo-no", "flecha", "lapiz", "marco", "letra", "pixelar", "pegatina", "deshacer", "guardar", "copiar", "cerrar", "engranaje", "encender")  # los que van en botones
 # Fichas, botones y signos que comparten los paneles nuevos. Un botón "si" está encendido
 COMUN = """
 * { font-weight: 500; font-size: 18px; }
@@ -237,6 +245,7 @@ button:hover { background: @apagado; }
 button.si:hover { background: mix(@acento, @texto, 0.35); }
 button:hover label { color: @fondo; }
 .signo { background: no-repeat 0 0 / 24px 24px; }
+tooltip { background: @superficie; border-radius: 4px; padding: 4px 8px; }
 """ + "".join(f"""
 .{s} {{ background-image: url("ESTADO/barra/signo-{s}.svg"); }}
 """ for s in (*SIGNOS, "candado", "lupa", "aviso")) + "".join(f"""

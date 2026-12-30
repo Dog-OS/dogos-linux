@@ -244,6 +244,67 @@ msgstr "Pause all"
 msgid "Reproducir todo"
 msgstr "Play all"
 
+#. Al traducir: temas del menú de programas. Van a la izquierda, en dos renglones de unas 14 letras
+#: home/bin/.local/bin/dogos-programas
+msgid "Internet"
+msgstr "Internet"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Archivos y documentos"
+msgstr "Files and documents"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Programación"
+msgstr "Programming"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Ciencia e ingeniería"
+msgstr "Science and engineering"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Imagen y sonido"
+msgstr "Pictures and sound"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Juegos"
+msgstr "Games"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Otros"
+msgstr "Other"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "Sistema"
+msgstr "System"
+
+#. Al traducir: palabras con las que alguien buscaría los ajustes, separadas por espacios
+#: home/bin/.local/bin/dogos-programas
+msgid "Ajustes de DogOS"
+msgstr "DogOS settings"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "tema colores idioma iconos letra configuración"
+msgstr "theme colors colours language icons font preferences"
+
+#. Al traducir: palabras con las que alguien buscaría apagar el equipo, separadas por espacios
+#: home/bin/.local/bin/dogos-programas
+msgid "Apagar o salir"
+msgstr "Power and log out"
+
+#: home/bin/.local/bin/dogos-programas
+msgid "apagar reiniciar suspender bloquear cerrar sesión"
+msgstr "shut down restart sleep lock turn off logout"
+
+#: home/bin/.local/bin/dogos-programas lib/ventanas.py
+msgid "Escribe para buscar"
+msgstr "Type to search"
+
+#. Al traducir: {texto} es lo que se ha escrito en el campo de buscar
+#: home/bin/.local/bin/dogos-programas
+#, python-brace-format
+msgid "Ningún programa coincide con «{texto}»"
+msgstr "No apps match “{texto}”"
+
 #. Al traducir: debajo de cada icono, una o dos palabras; hasta 13 letras
 #: home/bin/.local/bin/dogos-sesion
 msgid "Bloquear"
@@ -1115,10 +1176,6 @@ msgid "cierra"
 msgstr "closes"
 
 #: lib/ventanas.py
-msgid "Escribe para buscar"
-msgstr "Type to search"
-
-#: lib/ventanas.py
 msgid "No hay ventanas abiertas"
 msgstr "No open windows"
 
@@ -1211,6 +1268,18 @@ msgstr "Always night"
 #: ajustes/catalogo.toml
 msgid "Letra"
 msgstr "Font"
+
+#: ajustes/catalogo.toml
+msgid "Menú de programas"
+msgstr "App menu"
+
+#: ajustes/catalogo.toml
+msgid "A pantalla completa"
+msgstr "Full screen"
+
+#: ajustes/catalogo.toml
+msgid "Desplegable"
+msgstr "Drop-down"
 
 #: ajustes/catalogo.toml
 msgid "Fondo"

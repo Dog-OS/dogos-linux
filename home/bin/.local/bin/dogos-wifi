@@ -350,7 +350,7 @@ def dibujar(guardadas, otras):
             pintar(True)
         n = len(otras) - VISIBLES
         hoja.boton(0, y, 36, mas, texto=tr("Ver menos") if ver["todas"] else trn("Ver {n} más", "Ver {n} más", n).format(n=n))
-    hoja.boton(432, y, 36, avanzadas, texto=tr("Opciones avanzadas"), derecha=True)
+    hoja.boton(432, y, 36, avanzadas, signo="engranaje", clases="solo", ancho=36, derecha=True, ayuda=tr("Opciones avanzadas"))
     return hoja, y + 36
 
 

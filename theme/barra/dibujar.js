@@ -585,6 +585,8 @@ cielo("atardecer", ...horizonte(PONIENTE, PONIENTE[1], [7, 5, 3, 1]));
 // ---- Signos de los paneles (música, wifi y ventanas), lisos y en tres tintas: sobre un botón normal, sobre uno encendido
 // ("-si", oscuro) y suaves ("-suave"). Van en un hueco de 24x24, así que sirven de fondo de un botón de GTK
 const SIGNOS = {
+  engranaje: "......###......\n..##.#####.##..\n.#############.\n.#############.\n..####...####..\n.####.....####.\n####.......####\n####.......####\n####.......####\n.####.....####.\n..####...####..\n.#############.\n.#############.\n..##.#####.##..\n......###......",
+  encender: "......###......\n......###......\n...##.###.##...\n..###.###.###..\n.####.###.####.\n.###..###..###.\n###...###...###\n###...###...###\n###.........###\n###.........###\n.###.......###.\n.####.....####.\n..###########..\n...#########...\n.....#####.....",
   pausa: "###..###\n".repeat(10),
   reproducir: "#........\n###......\n#####....\n#######..\n#########\n#########\n#######..\n#####....\n###......\n#........",
   siguiente: "#......##\n##.....##\n###....##\n####...##\n#####..##\n#####..##\n####...##\n###....##\n##.....##\n#......##",
@@ -612,6 +614,7 @@ for (const [n, filas] of Object.entries(SIGNOS)) {
   const adorno = n === "candado" || n === "lupa";               // los demás son botones: "-si" es encendido o bajo el ratón
   icono(`signo-${n}`, filas, { "#": adorno ? APA : TEX });
   if (!adorno) icono(`signo-${n}-si`, filas, { "#": FONDO });
+  if (n === "engranaje" || n === "encender") for (const [cola, tinta] of [["", TEX], ["-si", FONDO]]) guardar(`medio-${n}${cola}`, mapa(filas, { "#": tinta }), 36, 36, 3);   // para los botones de 60
   if (n === "puntos") icono("signo-puntos-suave", filas, { "#": APA });   // en las filas, sin recuadro
 }
 icono("signo-aviso", `

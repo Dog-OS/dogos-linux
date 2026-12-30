@@ -12,9 +12,7 @@
 
   "custom/menu": {
     "format": " ",
-    // -wm uwsm: abre cada app como unidad de systemd. -nofs: sin búsqueda de archivos.
-    // -pbpoweroff: el botón de abajo, que abre el panel de apagar, reiniciar y cerrar sesión (SUPER+Shift+E).
-    "on-click": "setsid -f env PATH=$HOME/.local/bin:$PATH nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7 -pbpoweroff dogos-sesion -pbuseicontheme",
+    "on-click": "setsid -f $HOME/.local/bin/dogos-programas",   // el menú de programas
     "on-click-right": "setsid -f $HOME/.local/bin/dogos-ajustes"
   },
 

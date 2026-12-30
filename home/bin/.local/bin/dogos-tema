@@ -243,6 +243,8 @@ def main():
         return
     pedido = {} if orden else entender(palabras)
     e |= pedido
+    if set(pedido) == {"programas"}:  # el menú lo lee al abrirse
+        return escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
     if set(pedido) == {"entrada"}:  # no cambia nada del escritorio
         if not ENTRADA.is_dir():
             sys.exit("dogos-tema: falta instalar el inicio de sesión (system/sddm/instalar.sh)")
