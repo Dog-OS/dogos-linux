@@ -12,6 +12,8 @@ hl.config({
         gaps_in     = 3,  -- espacio entre ventanas
         gaps_out    = 6,  -- espacio con el borde de la pantalla
         border_size = 2,
+        resize_on_border = true,        -- tirar de un borde o de una esquina cambia el tamaño
+        extend_border_grab_area = 12,   -- cuánto sobresale el sitio donde agarrar: 2 píxeles de borde serían imposibles
         col = {
             active_border   = color("acento"),
             inactive_border = color("apagado"),

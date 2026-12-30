@@ -39,7 +39,13 @@ hl.bind("Print",               hl.dsp.exec_cmd("$HOME/.local/bin/dogos-captura p
 ---- Ventana activa ----
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
-hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mod .. " + V", function() dogos.flotar() end)  -- soltarla del mosaico, o devolverla
+-- Más grande y más pequeña. "equal" es la misma tecla que "+" en el teclado de Estados Unidos
+for signo, teclas in pairs({ [1] = { "plus", "equal", "KP_Add" }, [-1] = { "minus", "KP_Subtract" } }) do
+    for _, tecla in ipairs(teclas) do
+        hl.bind(mod .. " + " .. tecla, function() dogos.medida(signo) end, { repeating = true })
+    end
+end
 hl.bind(mod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))  -- gira la división: al lado o debajo
 
