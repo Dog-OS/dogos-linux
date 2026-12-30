@@ -38,7 +38,7 @@ function invierno(n, { toby, charlotte, despejado } = {}) {
     casas.push({ perro, y: hy, puerta, x: hx, medio: hx + morro[0], morro: [hx + morro[0], hy + morro[1]], ...(de === "toby" ? { ciclos: 7, fase: 0 } : { ciclos: 6, fase: 0.4 }) });
   };
   if (charlotte) casa("charlotte", "charlotte/contenta", toby ? 126 : 212, 9, -21, [24, -4]);
-  if (toby) casa("toby", "toby/contento", 214, 10, -17, [22, -5]);
+  if (toby) casa("toby", "toby/contento2", 214, 10, -18, [22, -6]);
   if (casas.length) {
     const huella = (x, y, cerca) => (cerca ? [[0, 0], [1, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0]]).forEach(([a, d]) => P.blend(b, x + a, y + d, nieve[0], 0.75));
     if (casas.length > 1) for (let i = 0; i < 7; i++) huella(222 - i * 9 + (i % 2) * 2, Math.round(208 + Math.sin(i / 6 * Math.PI) * 3) + (i % 2) * 2, true); // van y vienen de una casa a la otra

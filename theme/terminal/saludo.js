@@ -5,7 +5,7 @@ const fs = require("fs"), path = require("path");
 const P = require("../nucleo/pixel.js");
 const DESTINO = path.join(__dirname, "../../home/fastfetch/.config/fastfetch");
 const POSTURA = { // casi siempre, las del paisaje
-  toby: { primavera: "rosca2", verano: "estirado", otono: "abrigado", invierno: "contento" },
+  toby: { primavera: "rosca2", verano: "estirado", otono: "abrigado", invierno: "contento2" },
   charlotte: { primavera: "contenta", verano: "tendida", otono: "rosca3", invierno: "contenta" },
 };
 const DIBUJO = { // Toby, oscuro, lleva un contorno claro para no perderse en el fondo; ella no lo necesita

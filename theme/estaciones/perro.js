@@ -42,6 +42,46 @@ const FRENTE = mapa(`
 ..wwllgnnnnWWWnnnnnglgs..
 ..lslsgnnnnnWnnnnnngsgs..`);
 const BOCA = [[11, 13, "dld"], [11, 14, "wll"], [11, 15, "lll"]]; // cerrada
+// Echado a la puerta, como Charlotte. La cabeza es la del menú de arranque (system/grub/perros.js), a la celda del escritorio:
+// cada rasgo está donde allí. El cuerpo va aparte y detrás: pecho casi en el suelo, manos separadas y el lomo negro a la derecha
+const FELIZ = mapa(`
+.........llgsgsg.........
+...rrm.ggllgsgsggs.mmr...
+.rrmmmnggllgsgsgggnmmmrr.
+.rmmmnlwwwlgsglwwwlnmmmr.
+rmmmnwwwwwlgsglwwwwlsnmmr
+rmmnnwwnnnggsggnnnlwnnmmr
+rmmn..gn*Dggsgg*Dnd..nmmr
+rmn...dnDDgdddgDDnd...nmr
+.n....gsDesdddsDesg....n.
+.....wwlgsnoOonsgllg.....
+....wwwwlgnooongglllg....
+.....wwslgdokodglslg.....
+.....wwwmllgkgllmlgs.....
+.....wwwwdqqqqqdllgs.....
+.....wwwwlgttTglllgs.....
+.....lwwwwgtTTglllg......
+......lwwwwgTgllggs......
+......l.wlwlllglg.s......
+.........wwlwlg..........`);
+const ECHADO = mapa(`
+...........................
+......................rrr..
+...rnnnnnnnnnnnnnnnnnnmmmr.
+...rmnnnnnnnnnnnnnnnnnnmmmr
+..rmmnnnnnnnnnnnnnnnnnnnmmm
+..rmnnnnnnnnnnnnnnnnnnnnnmm
+..rmnnnnnnnnnnnnnnnnngsnnmm
+..rnlnnnnnnnnnnnnnnnglgsnnm
+..rnlnccnnnnnnnnnCCnglgsnnm
+..rglncccccccCCCCCCnglgsnnm
+..glwwlccccccCCCCCglllgsnnm
+..glwwWlggWWWWWsggllggsnnm.
+.glwwwlggsdWWWdssggllggsnn.
+.glwwlggsdddWdddsggllggsn..
+.glwwlgsn.......nsggllggs..
+.lwwwlg...........sglllg...
+.gsgsg.............sdgds...`);
 // Recostado: la barbilla y las patas en la misma fila, las orejas vencidas y el lomo, a un lado y detrás
 const RECOSTADO = mapa(`
 .................................
@@ -220,6 +260,8 @@ const POSES = {
   recostado: (despierto) => pinta(33, 18, [ojos(RECOSTADO, despierto, [13, 9], [18, 9]), 0, 0]),
   // De frente, como asomado, pero despierto y con la lengua fuera
   contento: () => pinta(25, 20, [FRENTE, 0, 0]),
+  // Echado en la puerta de la caseta, con las manos en la nieve
+  contento2: () => pinta(27, 26, [ECHADO, 0, 9], [FELIZ, 0, 0]),
 };
 // Al respirar, el lomo sube un píxel (se repite una fila de pelo); despierto, mueve la lengua
 const LOMO = { rosca: [13, 31, 4], abrigado: [13, 31, 4], rosca2: [13, 31, 4], abrigado2: [13, 31, 4], recostado: [13, 28, 3], estirado: [21, 37, 9], panza: [19, 36, 10] };
@@ -227,6 +269,7 @@ function inspirar(s, nombre) {
   const [x0, x1, fila] = LOMO[nombre] || [0, 0, 0], b = new P.Buf(s.w, s.h); b.px.set(s.px);
   for (let x = x0; x < x1; x++) for (let y = 1; y <= fila; y++) b.pset(x, y - 1, s.get(x, y));
   if (nombre === "contento") for (const x of [11, 12, 13]) b.pset(x, 15, hex(C.l)[0]); // recoge un poco la lengua
+  if (nombre === "contento2") b.pset(12, 16, hex(C.l)[0]);
   return b;
 }
 const hecho = {};
