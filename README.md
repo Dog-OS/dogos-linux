@@ -6,7 +6,7 @@
 
 DogOS convierte una instalación de Arch Linux en un escritorio completo: barra, menús, paneles, avisos, bloqueo, inicio de sesión, menú de arranque y una app de ajustes. Todo comparte los mismos dibujos y los mismos colores, y busca hacerte más fácil el día a día con un estilo poco común y sin perder lo práctico.
 
-> **Estado:** en pruebas para la versión 1.0.0. El escritorio se usa a diario, y el instalador se ha probado en una máquina virtual con Arch recién instalado.
+> **Estado:** versión 1.0.0. El escritorio se usa a diario, y el instalador se ha probado en una máquina virtual con Arch recién instalado.
 
 ## Contenido
 
@@ -201,13 +201,9 @@ De fábrica, la ciudad sale de la zona horaria del equipo.
 
 ## Lo que falta
 
-**Para la 1.0.0**
-- [x] Instalador, con ensayo previo, copia de lo que hubiera y paquetes según el equipo.
-- [x] Prueba en una máquina virtual con Arch recién instalado.
-- [ ] Prueba en otro equipo de verdad.
-- [ ] Una semana de uso con esa instalación.
-
 **Más adelante**
+- [ ] Probarlo en otros equipos, sobre todo con AMD.
+- [ ] Este README en inglés.
 - [ ] Una ISO para descargar.
 - [ ] Más razas de perro.
 

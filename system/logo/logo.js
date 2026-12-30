@@ -12,8 +12,8 @@ const PX_FIRMA = 2;           // la firma, a un tercio justo de celda
 const ANCHO = 320, ALTO = 180, EJE = ANCHO / 2; // en celdas
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const C = {
-  fondo: hex("#141a26"), filo: hex("#232c3d") /* superficie: el contorno de la huella */, apagado: hex("#8b97ad"), texto: hex("#f1ede4"), acento: hex("#f0b36a"),
-  luz: hex("#f9d79f"), sombra: hex("#b06c4b"), // sacados del acento
+  fondo: hex("#141a26"), filo: hex("#232c3d") /* superficie: el contorno de la huella */, apagado: hex("#8b97ad"), texto: hex("#f1ede4"), acento: hex("#1793d1") /* el azul de Arch */,
+  luz: hex("#74cef0"), sombra: hex("#1a5c9c"), // sacados del acento
   carril: hex("#313d53"), // la parte de la barra que falta por llenar
 };
 const VECINAS = [[1, 0], [-1, 0], [0, 1], [0, -1]], OCHO = [...VECINAS, [1, 1], [-1, -1], [1, -1], [-1, 1]];
