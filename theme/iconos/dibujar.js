@@ -61,12 +61,25 @@ function svg(b) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" shape-rendering="crispEdges">\n${Object.entries(trazos).map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join("\n")}\n</svg>\n`;
 }
 
-// ---- Cursor: k contorno, w blanco, a acento, r alerta, 1-4 verdes de la pelota, s su costura
-const LETRAS = { k: CONTORNO, w: "#fafafa", a: mez("acento", CREMA, .12), r: "#@alerta@", 1: "#5f7a1c", 2: "#93b32c", 3: "#c3dc46", 4: "#e4f27c", s: "#fffdf0" };
+// ---- Cursor: k contorno, w blanco, v verde de copiar, r alerta, 1-4 verdes de la pelota, s su costura
+const LETRAS = { k: CONTORNO, w: "#fafafa", v: "#3f9b46", r: "#@alerta@", 1: "#5f7a1c", 2: "#93b32c", 3: "#c3dc46", 4: "#e4f27c", s: "#fffdf0" };
 const gira = (m) => m[0].split("").map((_, x) => m.map((f) => f[x]).reverse().join("")); // 90 grados
 const espejo = (m) => m.map((f) => [...f].reverse().join(""));
 const FLECHA = ["k..............", "kk.............", "kwk............", "kwwk...........", "kwwwk..........", "kwwwwk.........", "kwwwwwk........", "kwwwwwwk.......", "kwwwwwwwk......", "kwwwwwkkkk.....", "kwwkwwk........", "kwk.kwwk.......", "kk..kwwk.......", "k....kwwk......", "......kk......."];
-const PATITA = ["....kk...kk....", "...kaak.kaak...", "...kaak.kaak...", ".kkkaakkkaakkk.", "kaakaakkkaakaak", "kaaakkkkkkkaaak", ".kaakkaaakkaak.", "..kkkaaaaakkk..", "...kaaaaaaak...", "..kaaaaaaaaak..", "..kaaaaaaaaak..", "..kaaaaaaaaak..", "..kaaakkkaaak..", "...kkk...kkk...", "..............."];
+const INDICE = ["....kk.........", "...kwwk........", "...kwwk........", "...kwwk........", "...kwwkkk......", "...kwwkwwkkk...", "...kwwkwwkwwkk.", "kkkkwwkwwkwwkwk", "kwwkwwwwwwwwwwk", "kwwwwwwwwwwwwwk", ".kwwwwwwwwwwwwk", "..kwwwwwwwwwwwk", "..kwwwwwwwwwwk.", "...kwwwwwwwwwk.", "...kkkkkkkkkkk."];
+const ABIERTA = ["......kk.......", "...kkkwwkkk....", "..kwwkwwkwwk...", "..kwwkwwkwwkkk.", "..kwwkwwkwwkwwk", "..kwwkwwkwwkwwk", "..kwwkwwkwwkwwk", "kkkwwwwwwwwwwwk", "kwwkwwwwwwwwwwk", "kwwwwwwwwwwwwwk", ".kwwwwwwwwwwwwk", "..kwwwwwwwwwwk.", "...kwwwwwwwwwk.", "....kwwwwwwwk..", "....kkkkkkkkk.."];
+const CERRADA = ["...............", "...............", "...............", "...kkkkkkkk....", "..kwwkwwkwwkkk.", "..kwwkwwkwwkwwk", "..kwwkwwkwwkwwk", ".kkwwwwwwwwwwwk", "kwwkwwwwwwwwwwk", "kwwwwwwwwwwwwwk", ".kwwwwwwwwwwwwk", "..kwwwwwwwwwwk.", "...kwwwwwwwwwk.", "....kwwwwwwwk..", "....kkkkkkkkk.."];
+const AYUDA = ["...kkkkkkkk....", "..kwwwwwwwwk...", ".kwwwkkkkwwwk..", ".kwwk....kwwk..", ".kkkk....kwwk..", ".......kkwwwk..", "......kwwwwk...", ".....kwwwkk....", ".....kwwk......", ".....kwwk......", ".....kkkk......", ".....kwwk......", ".....kwwk......", ".....kkkk......", "..............."];
+const CRUZ = ["......kkk......", "......kwk......", "......kwk......", "......kwk......", "......kwk......", "......kkk......", "kkkkkk...kkkkkk", "kwwwwk...kwwwwk", "kkkkkk...kkkkkk", "......kkk......", "......kwk......", "......kwk......", "......kwk......", "......kwk......", "......kkk......"];
+const CELDA = ["...............", "...............", ".....kkkkk.....", ".....kwwwk.....", ".....kwwwk.....", "..kkkkwwwkkkk..", "..kwwwwwwwwwk..", "..kwwwwwwwwwk..", "..kwwwwwwwwwk..", "..kkkkwwwkkkk..", ".....kwwwk.....", ".....kwwwk.....", ".....kkkkk.....", "...............", "..............."];
+const ACERCAR = ["....kkkkk......", "..kkwwwwwkk....", ".kwwwwwwwwwk...", ".kwwwwkwwwwk...", "kwwwwwkwwwwwk..", "kwwwwwkwwwwwk..", "kwwkkkkkkkwwk..", "kwwwwwkwwwwwk..", "kwwwwwkwwwwwk..", ".kwwwwkwwwwk...", ".kwwwwwwwwwkk..", "..kkwwwwwkkwwk.", "....kkkkk.kwwwk", "...........kwwk", "............kk."];
+const ALEJAR = ACERCAR.map((f, y) => (y === 6 ? f : f.slice(0, 6) + (y > 2 && y < 10 ? "w" : f[6]) + f.slice(7)));
+const ACCESO = [".....kkkkkkkkk.", ".....kwwwwwwwk.", "......kwwwwwwk.", ".......kwwwwwk.", "......kwwwwwwk.", ".....kwwwkwwwk.", "....kwwwk.kwwk.", "....kwwk...kwk.", "...kwwwk....kk.", "...kwwk........", "...kwwk........", "...kwwwk.......", "....kwwwkk.....", ".....kwwwk.....", "......kkkk....."];
+// Una flecha pequeña con algo debajo: el "+" verde de copiar o la lista del menú
+const FLECHITA = ["k......", "kk.....", "kwk....", "kwwk...", "kwwwk..", "kwwwwk.", "kwwkkkk", "kwk....", "kk....."];
+const conFlecha = (m) => Array.from({ length: 15 }, (_, y) => Array.from({ length: 15 }, (_, x) => { const s = m[y - 15 + m.length]?.[x - 15 + m[0].length]; return s && s !== "." ? s : FLECHITA[y]?.[x] ?? "."; }).join(""));
+const COPIAR = conFlecha(["..kkkkk..", ".kvvvvvk.", "kvvvwvvvk", "kvvvwvvvk", "kvwwwwwvk", "kvvvwvvvk", "kvvvwvvvk", ".kvvvvvk.", "..kkkkk.."]);
+const MENU = conFlecha(["kkkkkkkkk", "kwwwwwwwk", "kwkkkkkwk", "kwwwwwwwk", "kwkkkkkwk", "kwwwwwwwk", "kwkkkkkwk", "kwwwwwwwk", "kkkkkkkkk"]);
 const TEXTO = ["...kkk.kkk.....", "...kwwkwwk.....", "...kkkwkkk.....", ...Array(9).fill(".....kwk......."), "...kkkwkkk.....", "...kwwkwwk.....", "...kkk.kkk....."].map((f) => "." + f.slice(0, 14));
 const MOVER = [".......k.......", "......kwk......", ".....kwwwk.....", "....kwwwwwk....", "...kkkkwkkkk...", "..kwkkkwkkkwk..", ".kwwkkkwkkkwwk.", "kwwwwwwwwwwwwwk", ".kwwkkkwkkkwwk.", "..kwkkkwkkkwk..", "...kkkkwkkkk...", "....kwwwwwk....", ".....kwwwk.....", "......kwk......", ".......k......."];
 const ANCHO = ["...............", "...............", "...............", "....kk...kk....", "...kwk...kwk...", "..kwwk...kwwk..", ".kwwwkkkkkwwwk.", "kwwwwwwwwwwwwwk", ".kwwwkkkkkwwwk.", "..kwwk...kwwk..", "...kwk...kwk...", "....kk...kk....", "...............", "...............", "..............."];
@@ -98,11 +111,21 @@ const trabajando = (m) => FLECHA.map((f, y) => (y < 7 ? f.slice(0, 8) + m[y] : f
 const CENTRO = [7, 7];
 const FORMAS = {
   // forma: punto que señala, dibujos, milisegundos de cada uno y nombres con que la piden los programas
-  flecha: [[1, 1], [FLECHA], 0, "default left_ptr arrow top_left_arrow context-menu copy alias dnd-copy dnd-move draft center_ptr wayland-cursor"],
-  enlace: [[7, 1], [PATITA], 0, "pointer hand1 hand2 pointing_hand link"],
+  flecha: [[1, 1], [FLECHA], 0, "default left_ptr arrow top_left_arrow dnd-move draft center_ptr wayland-cursor"],
+  enlace: [[4, 1], [INDICE], 0, "pointer hand1 hand2 pointing_hand"],
+  abierta: [CENTRO, [ABIERTA], 0, "grab openhand"],
+  cerrada: [CENTRO, [CERRADA], 0, "grabbing closedhand dnd-grab"],
+  copiar: [[1, 1], [COPIAR], 0, "copy dnd-copy"],
+  acceso: [[12, 1], [ACCESO], 0, "alias link dnd-link"],
+  menu: [[1, 1], [MENU], 0, "context-menu"],
+  ayuda: [[5, 8], [AYUDA], 0, "help question_arrow left_ptr_help whats_this"],
+  cruz: [CENTRO, [CRUZ], 0, "crosshair cross tcross cross_reverse diamond_cross"],
+  celda: [CENTRO, [CELDA], 0, "cell plus"],
+  acercar: [[6, 6], [ACERCAR], 0, "zoom-in zoom_in"],
+  alejar: [[6, 6], [ALEJAR], 0, "zoom-out zoom_out"],
   texto: [CENTRO, [TEXTO], 0, "text xterm ibeam"],
   "texto-tumbado": [CENTRO, [gira(TEXTO)], 0, "vertical-text"],
-  mover: [CENTRO, [MOVER], 0, "move all-scroll fleur size_all grab grabbing openhand closedhand"],
+  mover: [CENTRO, [MOVER], 0, "move all-scroll fleur size_all"],
   ancho: [CENTRO, [ANCHO], 0, "ew-resize e-resize w-resize col-resize h_double_arrow sb_h_double_arrow left_side right_side size_hor size-hor split_h"],
   alto: [CENTRO, [gira(ANCHO)], 0, "ns-resize n-resize s-resize row-resize v_double_arrow sb_v_double_arrow top_side bottom_side size_ver size-ver split_v"],
   diagonal: [CENTRO, [DIAGONAL], 0, "nwse-resize nw-resize se-resize top_left_corner bottom_right_corner size_fdiag size-fdiag"],
