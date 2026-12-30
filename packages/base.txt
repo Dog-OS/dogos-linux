@@ -1,4 +1,6 @@
+7zip
 adw-gtk-theme
+ark
 awww
 base
 base-devel
@@ -72,6 +74,8 @@ tree
 ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols
 ufw
+unrar
+unzip
 usbutils
 uwsm
 vim
@@ -85,6 +89,7 @@ wireplumber
 wpa_supplicant
 xdg-desktop-portal-hyprland
 xdg-utils
+zip
 zram-generator
 zsh
 zsh-autosuggestions

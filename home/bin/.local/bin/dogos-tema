@@ -136,6 +136,13 @@ def vestir_programas(e, momento):
     for grupo, clave, valor in (("UiSettings", "ColorScheme", "DogOS"), ("Icons", "Theme", "dogos")):
         if f"\n{clave}={valor}\n" not in puesto:
             subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", grupo, "--key", clave, valor], check=False)
+    # Dolphin busca el esquema por su nombre; Ark y otros solo miran los colores que haya aquí. Se cambian esos grupos y nada más
+    def grupos(texto, de_color):
+        return [g.strip() for g in re.split(r"(?m)^(?=\[)", texto) if g.strip() and g.startswith("[Colors:") == de_color]
+    puesto = kde.read_text() if kde.exists() else ""
+    nuevo = "\n\n".join(grupos(puesto, False) + grupos((hechos / "kde.colors").read_text(), True)) + "\n"
+    if escribir(kde, nuevo):
+        kde.chmod(0o600)  # como lo deja KDE
 
 
 def avisar_entrada(e):

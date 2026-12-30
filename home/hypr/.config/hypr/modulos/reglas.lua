@@ -30,3 +30,11 @@ hl.window_rule({
     float  = true,
     center = true,
 })
+
+-- Dolphin deja ver un poco el paisaje. Es toda la ventana, letra y fotos incluidas: por debajo de 0.90 la letra
+-- apagada ya no se lee bien sobre un paisaje claro. 1 lo apaga
+hl.window_rule({
+    name  = "dolphin-transparente",
+    match = { class = "^org\\.kde\\.dolphin$" },
+    opacity = "0.92",
+})
