@@ -1417,6 +1417,10 @@ msgstr "Session"
 msgid "Idioma"
 msgstr "Language"
 
+#: ajustes/catalogo.toml home/bin/.local/bin/dogos-teclado
+msgid "Teclado externo"
+msgstr "External keyboard"
+
 #: ajustes/catalogo.toml
 msgid "Inicio de sesión"
 msgstr "Login screen"
@@ -1485,10 +1489,6 @@ msgstr "Volume {nivel}%"
 #: home/bin/.local/bin/dogos-teclado
 msgid "Teclado del portátil"
 msgstr "Laptop keyboard"
-
-#: home/bin/.local/bin/dogos-teclado
-msgid "Teclado externo"
-msgstr "External keyboard"
 
 #: home/zsh/.config/zsh/dogos.zsh
 msgid "Terminó"

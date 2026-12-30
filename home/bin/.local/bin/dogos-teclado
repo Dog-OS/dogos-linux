@@ -3,8 +3,26 @@
 # que salen de modulos/entrada.lua: si añades uno allí, aparece aquí.
 #   dogos-teclado          menú para elegirlo
 #   dogos-teclado barra    imprime el JSON que lee Waybar
+#   dogos-teclado externo us    con qué idioma empiezan los teclados de fuera (SUPER+A > Teclado externo)
+#   dogos-teclado ver      ese idioma, en JSON, para dogos-ajustes
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../../../../lib/idioma.sh"   # frase: textos traducidos
+
+case ${1:-} in
+    ver)   # el primero de la lista general de Hyprland, que es la de los teclados de fuera
+        hyprctl -j getoption input:kb_layout | jq -c '{teclado_externo: (.str | split(",")[0])}'
+        exit ;;
+    externo)
+        # Un idioma que no existe dejaría el teclado sin letras: cada uno es un archivo de esa carpeta
+        if [[ ! ${2:-} =~ ^[a-z]+$ || ! -f /usr/share/X11/xkb/symbols/$2 ]]; then
+            echo "Uso: dogos-teclado externo us   (es, it, latam...)" >&2; exit 1
+        fi
+        mkdir -p "$HOME/.local/state/dogos"
+        echo "$2" > "$HOME/.local/state/dogos/teclado-externo"
+        hyprctl reload config-only >/dev/null   # vuelve a leer modulos/entrada.lua, sin tocar la pantalla
+        pkill -RTMIN+10 -x waybar || true
+        exit ;;
+esac
 
 [[ ${1:-} == barra ]] || { pkill -x fuzzel && exit 0; }   # si ya hay un menú abierto, lo cierra
 

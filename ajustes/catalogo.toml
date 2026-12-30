@@ -128,6 +128,13 @@ poner = "dogos-idioma"
 traducir = false
 opciones = { es = "Español", en = "English", it = "Italiano" }
 
+[teclado_externo]
+grupo = "Sesión"
+titulo = "Teclado externo"
+poner = "dogos-teclado externo"
+traducir = false
+opciones = { us = "English (US)", es = "Español", it = "Italiano" }
+
 [entrada]
 grupo = "Sesión"
 titulo = "Inicio de sesión"

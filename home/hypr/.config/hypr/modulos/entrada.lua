@@ -5,6 +5,18 @@
 local del_portatil = "it,es,us"
 local de_fuera     = "us,es,it"
 
+-- El elegido en SUPER+A > Teclado externo pasa a ser el primero de los de fuera. Lo apunta dogos-teclado
+local elegido = io.open(os.getenv("HOME") .. "/.local/state/dogos/teclado-externo", "r")
+if elegido then
+    local primero = elegido:read("l") or ""
+    elegido:close()
+    if primero:match("^%l+$") then
+        -- Se quita de donde estuviera. Con una coma a cada lado, "it" solo coincide con el idioma entero
+        local resto = ("," .. de_fuera .. ","):gsub("," .. primero .. ",", ",")
+        de_fuera = primero .. resto:sub(1, -2)
+    end
+end
+
 hl.config({
     input = {
         kb_layout  = de_fuera,                -- vale para cualquier teclado que se conecte
