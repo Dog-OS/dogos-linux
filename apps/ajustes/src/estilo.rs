@@ -10,7 +10,11 @@ pub fn css() -> String {
     let colores = if colores.is_empty() { DE_RESERVA } else { &colores };
     let letra = suyo.split("font-family: ").nth(1).and_then(|r| r.split(';').next()).unwrap_or("sans-serif");
     let ancha = letra.contains("Mono") as i32; // las letras anchas, un píxel menos, como en la barra
-    format!("{colores}{NUESTRO}\nwindow.ajustes {{ font-family: {letra}; font-size: {}px; }}\n.nota, .tecla {{ font-size: {}px; }}", 18 - ancha, 16 - ancha)
+    // Las medidas que se pueden elegir, una clase por valor: así las muestras cambian sin tocar el CSS
+    let bordes: String = (0..=8).map(|n| format!(".panelito.b{n} {{ border-width: {n}px; }}\n")).collect();
+    let esquinas: String = (0..=24).map(|n| format!(".panelito.r{n} {{ border-radius: {n}px; }}\n")).collect();
+    let letras: String = (14..=20).map(|n| format!(".letra-{n} label {{ font-size: {}px; }}\n", n - ancha)).collect();
+    format!("{colores}{NUESTRO}{bordes}{esquinas}{letras}\nwindow.ajustes {{ font-family: {letra}; font-size: {}px; }}\n.nota, .tecla {{ font-size: {}px; }}", 18 - ancha, 16 - ancha)
 }
 
 const DE_RESERVA: &str = "@define-color fondo #131c30; @define-color superficie #293a5a; @define-color apagado #7f94b8;
@@ -75,6 +79,15 @@ window.ajustes scrollbar slider { background: @apagado; border-radius: 2px; min-
 .pie { background: mix(@fondo, black, 0.16); padding: 8px 24px; min-height: 44px; border-left: 4px solid transparent; }
 .pie.error { border-left-color: @alerta; }
 .orden { background: mix(@fondo, black, 0.16); border-radius: 4px; padding: 10px 14px; font-family: \"JetBrainsMono Nerd Font\", monospace; font-size: 16px; }
+
+.panelito { background: @fondo; border: 4px solid @acento; padding: 12px 20px; }
+.panelito.c-grupo { border-color: @grupo; } .panelito.c-texto { border-color: @texto; } .panelito.c-superficie { border-color: @superficie; }
+window.ajustes dropdown > button { min-height: 28px; }
+window.ajustes popover > contents { background: @fondo; color: @texto; border: 2px solid @acento; border-radius: 4px; box-shadow: none; padding: 4px; }
+window.ajustes popover listview { background: transparent; color: @texto; }
+window.ajustes popover row { background: transparent; padding: 6px 10px; border-radius: 4px; }
+window.ajustes popover row:hover, window.ajustes popover row:selected { background: @superficie; color: @texto; }
+.homenaje { background: @ficha; border-radius: 4px; padding: 16px 20px; border-left: 4px solid @acento; }
 
 /* La muestra de ventanas: los bordes van de 1 a 5 */
 .ventanita { background: @fondo; border: 2px solid @superficie; padding: 6px 10px; }

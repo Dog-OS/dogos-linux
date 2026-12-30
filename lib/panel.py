@@ -30,12 +30,21 @@ def unico(nombre, cerrar=True):
     return True
 
 
+def elegido():
+    """El borde que se eligió en Ajustes. Va el último, para que mande."""
+    try:
+        return (ESTADO / "panel.css").read_text()
+    except OSError:  # aún no ha pasado dogos-tema: se queda el de BASE
+        return ""
+
+
+
 def poner_estilo(Gtk, Gdk, css):
     """Los colores y la letra de la estación, y el CSS de cada programa."""
     # Tema neutro: el de los programas (dogos-tema) cambiaría la letra y los márgenes
     Gtk.Settings.get_default().props.gtk_theme_name = "Adwaita"
     estilo = Gtk.CssProvider()
-    estilo.load_from_data(((ESTADO / "colores.css").read_text() + BASE + css.replace("ESTADO", str(ESTADO))).encode())
+    estilo.load_from_data(((ESTADO / "colores.css").read_text() + BASE + css.replace("ESTADO", str(ESTADO)) + elegido()).encode())
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), estilo, Gtk.STYLE_PROVIDER_PRIORITY_USER)
 
 

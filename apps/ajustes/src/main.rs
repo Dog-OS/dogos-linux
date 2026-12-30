@@ -1,6 +1,6 @@
 //! DogOS Ajustes: la ventana. Los ajustes, sus valores y sus textos vienen de `dogos-ajustes app`.
 //!
-//! El recorrido de un cambio: se pulsa algo > `pedir` lo pone en la cola > `ejecutar` llama a la orden >
+//! El recorrido de un cambio: se pulsa algo > `pedir` lo apunta en `pendientes` > «Aplicar» llama a la orden con todos >
 //! se vuelve a leer todo > se pinta la página con lo que de verdad ha quedado puesto.
 
 mod datos;
@@ -11,10 +11,9 @@ mod pagina;
 
 use datos::Datos;
 use gtk::prelude::*;
-use gtk::{Orientation, gdk, glib};
+use gtk::{Orientation, gdk, gio, glib};
 use pagina::{caja, letrero};
 use std::cell::{Cell, RefCell};
-use std::collections::VecDeque;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -25,7 +24,6 @@ pub struct Cambio {
     valor: String,
     nombre: String,
     antes: String,
-    deshace: bool,
 }
 
 /// Algo que se redibuja solo mientras se mueve un tirador: recibe la clave y el valor.
@@ -41,13 +39,17 @@ pub struct App {
     css: gtk::CssProvider,
     datos: RefCell<Datos>,
     vista: RefCell<Option<Vista>>,
-    cola: RefCell<VecDeque<Cambio>>,
-    ultimo: RefCell<Option<Cambio>>,
+    /// Lo elegido que aún no se ha aplicado
+    pendientes: RefCell<Vec<Cambio>>,
+    /// Lo último que se aplicó, por si hay que deshacerlo
+    ultimo: RefCell<Vec<Cambio>>,
     abierto: Cell<usize>,
     ocupado: Cell<bool>,
     estrecha: Cell<bool>,
     /// Sube cada vez que cambia el pie: la cuenta atrás del tamaño sabe así si ya no pinta nada
     turno: Cell<u32>,
+    /// Ya se ha avisado de que se cierra con cambios sin aplicar
+    avisado: Cell<bool>,
 }
 
 /// Con menos de esto, los mandos largos bajan debajo de su nombre.
@@ -92,7 +94,7 @@ impl App {
 
         let app = Rc::new(App {
             ventana, lista, buscador, pagina, pie, css: gtk::CssProvider::new(), datos: RefCell::default(), vista: RefCell::default(),
-            cola: RefCell::default(), ultimo: RefCell::default(), abierto: Cell::new(0), ocupado: Cell::new(false), estrecha: Cell::new(false), turno: Cell::new(0),
+            pendientes: RefCell::default(), ultimo: RefCell::default(), abierto: Cell::new(0), ocupado: Cell::new(false), estrecha: Cell::new(false), turno: Cell::new(0), avisado: Cell::new(false),
         });
         // Por encima del tema de GTK del usuario, que también es nuestro pero vale para todos los programas
         gtk::style_context_add_provider_for_display(&WidgetExt::display(&app.ventana), &app.css, gtk::STYLE_PROVIDER_PRIORITY_USER + 1);
@@ -105,6 +107,7 @@ impl App {
             if let Some(primero) = GtkWindowExt::focus(&app.ventana).and_downcast::<gtk::Button>() { primero.emit_clicked() }
         }));
         app.ventana.connect_is_active_notify(glib::clone!(#[strong] app, move |v| if v.is_active() { app.releer() }));
+        app.ventana.connect_close_request(glib::clone!(#[strong] app, move |_| app.al_cerrar()));
         app.ventana.connect_realize(glib::clone!(#[strong] app, move |v| {
             let Some(superficie) = v.surface() else { return };
             superficie.connect_layout(glib::clone!(#[strong] app, move |_, ancho, _| {
@@ -228,6 +231,16 @@ impl App {
         self.datos.borrow().valor(clave).to_string()
     }
 
+    /// Lo elegido para un ajuste, esté aplicado o no.
+    fn puesto(&self, a: &datos::Ajuste) -> String {
+        self.pendientes.borrow().iter().find(|c| c.clave == a.clave).map_or(a.valor.clone(), |c| c.valor.clone())
+    }
+
+    /// Lo mismo, solo con la clave.
+    fn vale(&self, datos: &Datos, clave: &str) -> String {
+        self.pendientes.borrow().iter().find(|c| c.clave == clave).map_or(datos.valor(clave).to_string(), |c| c.valor.clone())
+    }
+
     fn prever(&self, clave: &str, valor: &str) {
         if let Some(vista) = &*self.vista.borrow() {
             vista(clave, valor);
@@ -236,58 +249,163 @@ impl App {
 
     // ---- Cambiar
 
-    /// Pone un cambio en la cola. Van de uno en uno: dos órdenes a la vez podrían pisarse los archivos.
-    fn pedir(self: &Rc<Self>, cambio: Cambio) {
+    /// Apunta un cambio. No toca nada del escritorio hasta que se pulse «Aplicar».
+    fn pedir(self: &Rc<Self>, cambio: Cambio, repintar: bool) {
         self.prever(&cambio.clave, &cambio.valor);
-        let mut cola = self.cola.borrow_mut();
-        cola.retain(|c| c.clave != cambio.clave); // de un mismo ajuste solo cuenta lo último
-        cola.push_back(cambio);
-        drop(cola);
+        let mut pendientes = self.pendientes.borrow_mut();
+        pendientes.retain(|c| c.clave != cambio.clave); // de un mismo ajuste solo cuenta lo último
+        if cambio.valor != cambio.antes {
+            pendientes.push(cambio);
+        }
+        drop(pendientes); // `pintar` los lee: el préstamo tiene que haber acabado
+        if repintar {
+            self.pintar();
+        }
+        self.contar();
+    }
+
+    /// El pie, según lo que haya sin aplicar.
+    fn contar(self: &Rc<Self>) {
+        let pendientes = self.pendientes.borrow();
+        let datos = self.datos.borrow();
+        let texto = match pendientes.as_slice() {
+            [] => {
+                drop(datos);
+                return self.descansar();
+            }
+            [uno] => datos.t("uno").replace("{ajuste}", &uno.titulo).replace("{valor}", &uno.nombre),
+            varios => datos.t("varios").replace("{n}", &varios.len().to_string()).replace("{lista}", &titulos(varios)),
+        };
+        drop(datos);
+        self.decir(&texto, false, &[self.boton("descartar", App::descartar), principal(self.boton("aplicar", |app| app.aplicar(true)))]);
+    }
+
+    fn descartar(self: &Rc<Self>) {
+        self.pendientes.take();
+        self.pintar();
+        self.contar();
+    }
+
+    /// Aplica todo lo pendiente con una sola orden. `pregunta`: si cambia el tamaño de la pantalla, confirmar que se ve bien.
+    fn aplicar(self: &Rc<Self>, pregunta: bool) {
+        if self.pendientes.borrow().is_empty() || self.ocupado.replace(true) {
+            return;
+        }
+        glib::spawn_future_local(glib::clone!(#[strong(rename_to = app)] self, async move {
+            app.aplicar_y_esperar(pregunta).await;
+        }));
+    }
+
+    /// Devuelve si salió bien.
+    async fn aplicar_y_esperar(self: &Rc<Self>, pregunta: bool) -> bool {
+        // `clone` y no `take`: mientras se aplica, la página sigue enseñando lo elegido
+        let cambios = self.pendientes.borrow().clone();
+        self.trabajando();
+        let mut partes = vec!["aplicar".to_string()];
+        partes.extend(cambios.iter().map(|c| format!("{}={}", c.clave, c.valor)));
+        let fin = ordenes::ejecutar(&partes.iter().map(String::as_str).collect::<Vec<_>>()).await;
+        // Lo que se haya elegido mientras tanto sigue pendiente
+        self.pendientes.borrow_mut().retain(|p| !cambios.iter().any(|c| c.clave == p.clave && c.valor == p.valor));
+        self.cargar().await;
+        self.lista_nueva();
+        self.pintar();
+        self.ocupado.set(false);
+        let bien = fin.is_ok();
+        match fin {
+            Err(motivo) => self.fallo(motivo),
+            Ok(()) if !self.pendientes.borrow().is_empty() => self.contar(),
+            Ok(()) => match cambios.iter().find(|c| c.clave == "escala").filter(|_| pregunta).cloned() {
+                Some(escala) => self.preguntar_tamano(escala, cambios),
+                None => self.hecho(cambios),
+            },
+        }
+        bien
+    }
+
+    /// Con algo pendiente, quita lo último elegido; si no, devuelve lo último aplicado a como estaba.
+    fn deshacer(self: &Rc<Self>) {
+        if self.ocupado.get() {
+            return;
+        }
+        let quitado = self.pendientes.borrow_mut().pop();
+        if quitado.is_some() {
+            self.pintar();
+            return self.contar();
+        }
+        let ultimo = self.ultimo.take();
+        self.volver(ultimo);
+    }
+
+    fn volver(self: &Rc<Self>, cambios: Vec<Cambio>) {
+        let datos = self.datos.borrow();
+        let alreves = cambios.into_iter().map(|c| {
+            let nombre = datos.ajuste(&c.clave).map_or(c.antes.clone(), |a| a.nombre(&c.antes));
+            Cambio { valor: c.antes, antes: c.valor, nombre, ..c }
+        }).collect();
+        drop(datos);
+        self.pendientes.replace(alreves);
+        self.aplicar(false);
+    }
+
+    /// Cerrar con cambios sin aplicar pregunta una vez; la segunda, cierra.
+    fn al_cerrar(self: &Rc<Self>) -> glib::Propagation {
+        if self.pendientes.borrow().is_empty() || self.avisado.replace(true) {
+            return glib::Propagation::Proceed;
+        }
+        let texto = self.datos.borrow().t("salir").to_string();
+        self.decir(&texto, false, &[
+            self.boton("cerrar", |app| app.ventana.destroy()),
+            principal(self.boton("cerrar_si", |app| {
+                if app.ocupado.replace(true) {
+                    return;
+                }
+                glib::spawn_future_local(glib::clone!(#[strong] app, async move {
+                    if app.aplicar_y_esperar(false).await {
+                        app.ventana.destroy();
+                    }
+                }));
+            })),
+        ]);
+        self.avisado.set(true);
+        glib::Propagation::Stop
+    }
+
+    /// Un cambio que se hace en el momento porque no es elegir un valor: añadir un icono o cambiar una carpeta.
+    fn orden_suelta(self: &Rc<Self>, partes: Vec<String>, despues: &'static str) {
         if self.ocupado.replace(true) {
             return;
         }
         glib::spawn_future_local(glib::clone!(#[strong(rename_to = app)] self, async move {
-            loop {
-                // En su propia línea: si el préstamo de la cola siguiera vivo durante el `await`, otro clic haría fallar el programa
-                let siguiente = app.cola.borrow_mut().pop_front();
-                let Some(c) = siguiente else { break };
-                app.hacer(c).await;
-            }
+            app.trabajando();
+            let fin = ordenes::ejecutar(&partes.iter().map(String::as_str).collect::<Vec<_>>()).await;
+            app.cargar().await;
+            app.lista_nueva();
+            app.pintar();
             app.ocupado.set(false);
+            let texto = app.datos.borrow().t(despues).to_string();
+            match fin {
+                Ok(()) => app.decir(&texto, false, &[]),
+                Err(motivo) => app.decir(motivo.split("\n\n").next().unwrap_or_default(), true, &[]),
+            }
         }));
     }
 
-    async fn hacer(self: &Rc<Self>, c: Cambio) {
-        let texto = self.datos.borrow().t("trabajando").replace("{ajuste}", &c.titulo);
-        // Si acaba enseguida no se avisa: sería un parpadeo
-        let aviso = glib::timeout_add_local_once(Duration::from_millis(300), glib::clone!(#[strong(rename_to = app)] self, move || {
-            let espera = gtk::Spinner::new();
-            espera.start();
-            app.decir(&texto, false, &[espera.upcast()]);
+    /// La ventana del sistema para escoger un PNG o una carpeta.
+    fn elegir_archivo(self: &Rc<Self>, carpeta: bool, hace: impl Fn(&Rc<App>, String) + 'static) {
+        let dialogo = gtk::FileDialog::new();
+        if !carpeta {
+            let solo_png = gtk::FileFilter::new();
+            solo_png.add_mime_type("image/png");
+            dialogo.set_default_filter(Some(&solo_png));
+        }
+        glib::spawn_future_local(glib::clone!(#[strong(rename_to = app)] self, async move {
+            let elegido: Result<gio::File, glib::Error> =
+                if carpeta { dialogo.select_folder_future(Some(&app.ventana)).await } else { dialogo.open_future(Some(&app.ventana)).await };
+            // Cancelar también llega como error: no hay nada que decir
+            if let Some(ruta) = elegido.ok().and_then(|f| f.path()) {
+                hace(&app, ruta.to_string_lossy().into_owned());
+            }
         }));
-        let fin = ordenes::ejecutar(&[&c.clave, &c.valor]).await;
-        if glib::MainContext::default().find_source_by_id(&aviso).is_some() {
-            aviso.remove();
-        }
-        self.cargar().await;
-        let tirador = self.datos.borrow().ajuste(&c.clave).is_some_and(|a| a.tipo == "numero");
-        if fin.is_err() || c.deshace || !tirador {
-            // Con un tirador no: se rompería si lo siguen moviendo, y ya enseña su valor
-            self.lista_nueva();
-            self.pintar();
-        }
-        match fin {
-            Err(motivo) => self.fallo(&c, motivo),
-            Ok(()) if c.clave == "escala" && !c.deshace => self.preguntar_tamano(c),
-            Ok(()) => self.hecho(c),
-        }
-    }
-
-    fn deshacer(self: &Rc<Self>) {
-        if let Some(c) = self.ultimo.take() {
-            let nombre = self.datos.borrow().ajuste(&c.clave).map_or(c.antes.clone(), |a| a.nombre(&c.antes));
-            self.pedir(Cambio { valor: c.antes, antes: c.valor, nombre, deshace: true, ..c });
-        }
     }
 
     fn abrir(self: &Rc<Self>, clave: &str) {
@@ -304,9 +422,8 @@ impl App {
             return;
         }
         glib::spawn_future_local(glib::clone!(#[strong(rename_to = app)] self, async move {
-            let espera = gtk::Spinner::new();
-            espera.start();
-            app.decir("…", false, &[espera.upcast()]);
+            app.pendientes.take();
+            app.trabajando();
             let fin = ordenes::ejecutar(&["fabrica"]).await;
             app.cargar().await;
             app.lista_nueva();
@@ -324,6 +441,7 @@ impl App {
 
     fn decir(&self, texto: &str, error: bool, piezas: &[gtk::Widget]) {
         self.turno.set(self.turno.get() + 1);
+        self.avisado.set(false);
         while let Some(viejo) = self.pie.first_child() {
             self.pie.remove(&viejo);
         }
@@ -341,28 +459,35 @@ impl App {
         b.upcast()
     }
 
+    fn trabajando(&self) {
+        let texto = self.datos.borrow().t("trabajando").to_string();
+        let espera = gtk::Spinner::new();
+        espera.start();
+        self.decir(&texto, false, &[espera.upcast()]);
+    }
+
     fn descansar(&self) {
         let texto = self.datos.borrow().t("listo").to_string();
         self.decir(&texto, false, &[]);
     }
 
-    fn hecho(self: &Rc<Self>, c: Cambio) {
-        let texto = self.datos.borrow().t("hecho").replace("{ajuste}", &c.titulo).replace("{valor}", &c.nombre);
-        self.ultimo.replace(Some(c));
+    fn hecho(self: &Rc<Self>, cambios: Vec<Cambio>) {
+        let texto = self.datos.borrow().t("aplicado").replace("{lista}", &titulos(&cambios));
+        self.ultimo.replace(cambios);
         self.decir(&texto, false, &[self.boton("deshacer", App::deshacer)]);
     }
 
-    fn fallo(self: &Rc<Self>, c: &Cambio, motivo: String) {
-        let texto = self.datos.borrow().t("fallo").replace("{ajuste}", &c.titulo);
+    fn fallo(self: &Rc<Self>, motivo: String) {
+        let texto = self.datos.borrow().t("fallo").to_string();
         self.decir(&texto, true, &[self.boton("motivo", move |app| app.decir(&motivo, true, &[]))]);
     }
 
     /// Con un tamaño que no se ve bien quizá no se pueda ni pulsar: si nadie contesta, vuelve solo.
-    fn preguntar_tamano(self: &Rc<Self>, c: Cambio) {
-        self.ultimo.replace(Some(c.clone()));
+    fn preguntar_tamano(self: &Rc<Self>, escala: Cambio, todos: Vec<Cambio>) {
         let frase = self.datos.borrow().t("se_ve").to_string();
-        let volver = self.boton("volver", App::deshacer);
-        let dejar = self.boton("dejar", move |app| app.hecho(c.clone()));
+        let vuelve = move |app: &Rc<App>| app.volver(vec![escala.clone()]);
+        let volver = self.boton("volver", vuelve.clone());
+        let dejar = self.boton("dejar", move |app| app.hecho(todos.clone()));
         self.decir(&frase.replace("{n}", "15"), false, &[dejar, volver.clone()]);
         volver.grab_focus();
         let (app, turno, faltan) = (self.clone(), self.turno.get(), Cell::new(15));
@@ -372,7 +497,7 @@ impl App {
             }
             faltan.set(faltan.get() - 1);
             if faltan.get() == 0 {
-                app.deshacer();
+                vuelve(&app);
                 return glib::ControlFlow::Break;
             }
             if let Some(l) = app.pie.first_child().and_downcast::<gtk::Label>() {
@@ -394,6 +519,7 @@ impl App {
             match tecla {
                 gdk::Key::f if mas.contains(gdk::ModifierType::CONTROL_MASK) => { app.buscador.grab_focus(); }
                 gdk::Key::z if mas.contains(gdk::ModifierType::CONTROL_MASK) && !escribe => app.deshacer(),
+                gdk::Key::s | gdk::Key::Return if mas.contains(gdk::ModifierType::CONTROL_MASK) => app.aplicar(true),
                 gdk::Key::Page_Down if mas.contains(gdk::ModifierType::CONTROL_MASK) => app.ir((abierto + 1) % n, ""),
                 gdk::Key::Page_Up if mas.contains(gdk::ModifierType::CONTROL_MASK) => app.ir((abierto + n - 1) % n, ""),
                 gdk::Key::Down if escribe => { app.pagina.child_focus(gtk::DirectionType::TabForward); }
@@ -418,6 +544,16 @@ impl App {
         }));
         self.ventana.add_controller(teclas);
     }
+}
+
+fn titulos(cambios: &[Cambio]) -> String {
+    cambios.iter().map(|c| c.titulo.as_str()).collect::<Vec<_>>().join(", ")
+}
+
+/// El botón que más se usa de los que hay al lado.
+fn principal(b: gtk::Widget) -> gtk::Widget {
+    b.add_css_class("principal");
+    b
 }
 
 /// Busca una pieza por su nombre, hacia dentro.

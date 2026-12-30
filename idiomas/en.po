@@ -1206,6 +1206,77 @@ msgid "Red sin nombre"
 msgstr "Unnamed network"
 
 #: ajustes/apartados.py
+msgid "Aplicar"
+msgstr "Apply"
+
+#: ajustes/apartados.py
+msgid "Descartar"
+msgstr "Discard"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "{ajuste}: {valor}. Sin aplicar"
+msgstr "{ajuste}: {valor}. Not applied yet"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "{n} cambios sin aplicar: {lista}"
+msgstr "{n} changes to apply: {lista}"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "Aplicado: {lista}"
+msgstr "Applied: {lista}"
+
+#: ajustes/apartados.py
+msgid "Hay cambios sin aplicar"
+msgstr "Some changes haven’t been applied"
+
+#: ajustes/apartados.py
+msgid "Cerrar sin aplicar"
+msgstr "Close without applying"
+
+#: ajustes/apartados.py
+msgid "Aplicar y cerrar"
+msgstr "Apply and close"
+
+#: ajustes/apartados.py
+msgid "Para"
+msgstr "For"
+
+#: ajustes/apartados.py
+msgid "El dibujo"
+msgstr "The drawing"
+
+#: ajustes/apartados.py
+msgid "Una imagen..."
+msgstr "A picture..."
+
+#: ajustes/apartados.py
+msgid "Una carpeta..."
+msgstr "A folder..."
+
+#: ajustes/apartados.py ajustes/catalogo.toml
+msgid "Quitar"
+msgstr "Remove"
+
+#: ajustes/apartados.py
+msgid "PNG de 20x15 para el wifi, el sonido y la batería, y de 15x15 para los demás, o esas medidas multiplicadas. Una imagen sirve para todos los estados; con una carpeta, cada uno lleva la suya. Los nombres están en theme/barra/MEDIDAS.md"
+msgstr "PNG, 20x15 for Wi-Fi, sound and battery and 15x15 for the rest, or a multiple of those sizes. One picture is used for every state; with a folder, each state gets its own. The names are in theme/barra/MEDIDAS.md"
+
+#: ajustes/apartados.py
+msgid "Icono añadido. Elígelo arriba y pulsa Aplicar"
+msgstr "Icon added. Pick it above and press Apply"
+
+#: ajustes/apartados.py
+msgid "Icono quitado"
+msgstr "Icon removed"
+
+#: ajustes/apartados.py
+msgid "Las capturas se guardarán ahí"
+msgstr "Screenshots will be saved there"
+
+#: ajustes/apartados.py
 msgid "Buscar"
 msgstr "Search"
 
@@ -1231,23 +1302,16 @@ msgid "No"
 msgstr "No"
 
 #: ajustes/apartados.py
-msgid "Todo se aplica al momento"
-msgstr "Changes apply straight away"
+msgid "Elige lo que quieras y pulsa Aplicar"
+msgstr "Pick what you like and press Apply"
 
 #: ajustes/apartados.py
-#, python-brace-format
-msgid "{ajuste}: {valor}"
-msgstr "{ajuste}: {valor}"
+msgid "Aplicando. Si hay que dibujar el paisaje animado, tarda unos 20 segundos"
+msgstr "Applying. If the animated landscape has to be drawn, it takes about 20 seconds"
 
 #: ajustes/apartados.py
-#, python-brace-format
-msgid "Un momento: {ajuste}. Si hay que dibujar el paisaje animado, tarda unos 20 segundos"
-msgstr "One moment: {ajuste}. If the animated landscape has to be drawn, it takes about 20 seconds"
-
-#: ajustes/apartados.py
-#, python-brace-format
-msgid "No se ha podido cambiar: {ajuste}. Sigue como estaba"
-msgstr "Couldn’t change: {ajuste}. It’s still as it was"
+msgid "No se ha podido aplicar todo. Lo marcado es lo que hay puesto"
+msgstr "Not everything could be applied. What’s marked is what is set now"
 
 #: ajustes/apartados.py
 msgid "Ver el motivo"
@@ -1305,14 +1369,6 @@ msgid "Equipo"
 msgstr "Computer"
 
 #: ajustes/apartados.py
-msgid "Los perros"
-msgstr "The dogs"
-
-#: ajustes/apartados.py
-msgid "Toby, schnauzer, y Charlotte"
-msgstr "Toby, a schnauzer, and Charlotte"
-
-#: ajustes/apartados.py
 msgid "Licencia"
 msgstr "Licence"
 
@@ -1321,8 +1377,58 @@ msgid "MIT. Los créditos, en assets/CREDITS.md"
 msgstr "MIT. Credits are in assets/CREDITS.md"
 
 #: ajustes/apartados.py
-msgid "Imágenes y vídeos"
-msgstr "Pictures and videos"
+msgid "Hecho con Toby y Charlotte"
+msgstr "Made with Toby and Charlotte"
+
+#: ajustes/apartados.py
+msgid "Los dibujos, los colores y el carácter de este escritorio salen de mis dos perros. Toby parece un schnauzer y Charlotte se da un aire a un pastor chiribaya, pero los dos son criollos: no hay otros iguales."
+msgstr "The drawings, the colours and the character of this desktop come from my two dogs. Toby looks like a schnauzer and Charlotte has a touch of a Chiribaya shepherd, but both are mixed-breed: there are no others like them."
+
+#: ajustes/apartados.py
+msgid "DogOS es un homenaje a ellos y a todos los perros criollos. Muchos siguen esperando una casa. Si puedes, adopta; y si no puedes, ayuda a quienes los cuidan."
+msgstr "DogOS is a tribute to them and to every mixed-breed dog. Many are still waiting for a home. If you can, adopt; and if you can’t, help the people who look after them."
+
+#: ajustes/apartados.py
+msgid "También quiere hacerte más fácil el día a día, con un estilo poco común y sin perder lo práctico."
+msgstr "It also wants to make your day easier, with an unusual style and without losing what’s practical."
+
+#: ajustes/apartados.py
+msgid "Gracias por usarlo. Y gracias a ellos dos, por la compañía."
+msgstr "Thank you for using it. And thanks to the two of them, for their company."
+
+#: ajustes/propios.py
+#, python-brace-format
+msgid "No puedo leer {archivo}: tiene que ser un PNG"
+msgstr "I can’t read {archivo}: it has to be a PNG"
+
+#: ajustes/propios.py
+#, python-brace-format
+msgid "{archivo} mide {w}x{h}. Tiene que medir {ancho}x{alto}, o eso mismo multiplicado: {doble}"
+msgstr "{archivo} is {w}x{h}. It has to be {ancho}x{alto}, or a multiple of it: {doble}"
+
+#: ajustes/propios.py
+#, python-brace-format
+msgid "{archivo} está vacío"
+msgstr "{archivo} is empty"
+
+#: ajustes/propios.py
+#, python-brace-format
+msgid "No encuentro {archivo}"
+msgstr "I can’t find {archivo}"
+
+#: ajustes/propios.py
+#, python-brace-format
+msgid "En esa carpeta no hay ningún PNG con los nombres que hacen falta. Por ejemplo: {nombre}"
+msgstr "That folder has no PNG with the names needed. For example: {nombre}"
+
+#: ajustes/propios.py
+msgid "El clima necesita una carpeta, con un dibujo para cada cielo"
+msgstr "Weather needs a folder, with a drawing for each sky"
+
+#: ajustes/propios.py
+#, python-brace-format
+msgid "Ahí no puedo guardar: {archivo}"
+msgstr "I can’t save there: {archivo}"
 
 #: ajustes/catalogo.toml
 msgid "Aspecto"
@@ -1449,6 +1555,66 @@ msgid "Minimalista"
 msgstr "Minimal"
 
 #: ajustes/catalogo.toml
+msgid "Letra de la barra"
+msgstr "Bar text size"
+
+#: ajustes/catalogo.toml
+msgid "La hora, la fecha, el tiempo y los nombres"
+msgstr "The time, date, weather and names"
+
+#: ajustes/catalogo.toml
+msgid "Pequeña"
+msgstr "Small"
+
+#: ajustes/catalogo.toml
+msgid "Normal"
+msgstr "Normal"
+
+#: ajustes/catalogo.toml
+msgid "Grande"
+msgstr "Large"
+
+#: ajustes/catalogo.toml
+msgid "Muy grande"
+msgstr "Very large"
+
+#: ajustes/catalogo.toml
+msgid "Grosor del borde"
+msgstr "Border thickness"
+
+#: ajustes/catalogo.toml
+msgid "En los paneles: clima, música, wifi, avisos..."
+msgstr "On the panels: weather, music, Wi-Fi, notifications..."
+
+#: ajustes/catalogo.toml
+msgid "Redondez de las esquinas"
+msgstr "Corner rounding"
+
+#: ajustes/catalogo.toml
+msgid "Color del borde"
+msgstr "Border colour"
+
+#: ajustes/catalogo.toml
+msgid "Todos salen de la estación"
+msgstr "They all come from the season"
+
+#: ajustes/catalogo.toml
+msgid "Principal"
+msgstr "Main"
+
+#: ajustes/catalogo.toml
+msgid "Segundo"
+msgstr "Second"
+
+#: ajustes/catalogo.toml
+msgid "Claro"
+msgstr "Light"
+
+#: ajustes/catalogo.toml
+msgid "Discreto"
+msgstr "Subtle"
+
+#: ajustes/catalogo.toml
 msgid "Icono del wifi"
 msgstr "Wi-Fi icon"
 
@@ -1557,10 +1723,6 @@ msgid "Espacio entre ventanas"
 msgstr "Space between windows"
 
 #: ajustes/catalogo.toml
-msgid "Grosor del borde"
-msgstr "Border thickness"
-
-#: ajustes/catalogo.toml
 msgid "Esquinas redondas"
 msgstr "Rounded corners"
 
@@ -1599,18 +1761,6 @@ msgstr "Cursor size"
 #: ajustes/catalogo.toml
 msgid "Los programas abiertos lo cogen al volver a abrirlos"
 msgstr "Open programs pick it up when you reopen them"
-
-#: ajustes/catalogo.toml
-msgid "Normal"
-msgstr "Normal"
-
-#: ajustes/catalogo.toml
-msgid "Grande"
-msgstr "Large"
-
-#: ajustes/catalogo.toml
-msgid "Muy grande"
-msgstr "Very large"
 
 #: ajustes/catalogo.toml
 msgid "Letra de las terminales"
@@ -1753,6 +1903,18 @@ msgid "Barra y menú"
 msgstr "Bar and menu"
 
 #: ajustes/catalogo.toml
+msgid "Paneles de la barra"
+msgstr "Bar panels"
+
+#: ajustes/catalogo.toml
+msgid "Añadir un icono tuyo"
+msgstr "Add an icon of your own"
+
+#: ajustes/catalogo.toml
+msgid "Lo demás"
+msgstr "Everything else"
+
+#: ajustes/catalogo.toml
 msgid "Letra y tamaños"
 msgstr "Font and sizes"
 
@@ -1873,6 +2035,10 @@ msgid "Acerca de"
 msgstr "About"
 
 #: ajustes/catalogo.toml
+msgid "Este equipo"
+msgstr "This computer"
+
+#: ajustes/catalogo.toml
 msgid "Empezar de cero"
 msgstr "Start afresh"
 
@@ -1975,10 +2141,6 @@ msgstr "Try"
 #: ajustes/catalogo.toml
 msgid "Dejar puesto"
 msgstr "Keep it on"
-
-#: ajustes/catalogo.toml
-msgid "Quitar"
-msgstr "Remove"
 
 #: ajustes/catalogo.toml
 msgid "Programas"
@@ -2132,6 +2294,30 @@ msgstr "Failed"
 #: home/zsh/.config/zsh/dogos.zsh
 msgid "Tardó {tiempo}"
 msgstr "Took {tiempo}"
+
+#~ msgid "Todo se aplica al momento"
+#~ msgstr "Changes apply straight away"
+
+#, python-brace-format
+#~ msgid "{ajuste}: {valor}"
+#~ msgstr "{ajuste}: {valor}"
+
+#, python-brace-format
+#~ msgid "Un momento: {ajuste}. Si hay que dibujar el paisaje animado, tarda unos 20 segundos"
+#~ msgstr "One moment: {ajuste}. If the animated landscape has to be drawn, it takes about 20 seconds"
+
+#, python-brace-format
+#~ msgid "No se ha podido cambiar: {ajuste}. Sigue como estaba"
+#~ msgstr "Couldn’t change: {ajuste}. It’s still as it was"
+
+#~ msgid "Los perros"
+#~ msgstr "The dogs"
+
+#~ msgid "Toby, schnauzer, y Charlotte"
+#~ msgstr "Toby, a schnauzer, and Charlotte"
+
+#~ msgid "Imágenes y vídeos"
+#~ msgstr "Pictures and videos"
 
 #, python-brace-format
 #~ msgid "Guardado en {sitio}"

@@ -71,6 +71,12 @@ def copiar(archivo):
 
 def carpeta(video):
     from gi.repository import GLib
+    try:  # la elegida en Ajustes, si sigue ahí
+        elegida = Path(json.loads((ESTADO / "capturas.json").read_text())["videos" if video else "imagenes"])
+        if elegida.is_dir():
+            return elegida
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     suya = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_VIDEOS if video else GLib.UserDirectory.DIRECTORY_PICTURES)
     # Sin carpetas de imágenes ni vídeos en el sistema, la de medios o la personal
     base = Path(suya) if suya and Path(suya) != Path.home() else next((c for c in (Path.home() / n for n in ("Media", "Pictures")) if c.is_dir()), Path.home())

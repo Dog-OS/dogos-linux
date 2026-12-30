@@ -66,7 +66,7 @@ def recoger(tmp):
     falso.parent.mkdir()
     falso.write_text("".join(f"tr({json.dumps(t, ensure_ascii=False)})\n" for t in dict.fromkeys((*catalogo.frases(), *apartados.frases()))))
     comun = ["xgettext", "--from-code=UTF-8", "--add-comments=Al traducir", "--add-location=file", "--no-wrap", "-D", tmp, "-D", REPO, "-o", frases, "--keyword"]
-    subprocess.run([*comun, "--language=Python", "--keyword=tr", "--keyword=trn:1,2", *python, "ajustes/apartados.py", "ajustes/catalogo.toml"], check=True)
+    subprocess.run([*comun, "--language=Python", "--keyword=tr", "--keyword=trn:1,2", *python, "ajustes/apartados.py", "ajustes/propios.py", "ajustes/catalogo.toml"], check=True)
     subprocess.run([*comun, "--language=JavaScript", "--keyword=tr", "--join-existing", "system/sddm/dogos/Main.qml"], check=True)
     subprocess.run([*comun, "--language=Shell", "--keyword=frase", "--join-existing", *bash], check=True)
     # Sin fecha: si no, cada .po cambiaría en Git aunque no hubiera nada nuevo

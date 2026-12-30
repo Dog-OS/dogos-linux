@@ -17,6 +17,7 @@ y "energia" (al enchufar o desenchufar el cargador). "colores" escribe también 
 """
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -93,11 +94,14 @@ def generar(e, momento):
     # Los archivos sueltos son para todos; las carpetas llevan variantes del mismo nombre
     base = TEMA / "plantillas"
     carpetas = {base: "", base / "barra": "barra/", base / "barra" / estacion: "barra/", base / "tipos" / barra: "barra/", base / "avisos": "avisos/", base / "programas": "programas/", base / "iconos": "iconos/", base / "navegadores": "navegadores/"}
-    carpetas |= {base / "piezas" / p / e[p]: "barra/" for p in PIEZAS}
+    carpetas |= {catalogo.carpeta(p, e[p]): "barra/" for p in PIEZAS}
     archivos = [(destino + p.name, p) for carpeta, destino in carpetas.items() for p in sorted(carpeta.iterdir()) if p.is_file()]
-    archivos += [(f"muestras/{p}/{o}.svg", base / "piezas" / p / o / f"{dibujo}.svg") for p, dibujo in PIEZAS.items() for o in OPCIONES[p]]
+    archivos += [(f"muestras/{p}/{o}.svg", catalogo.carpeta(p, o) / f"{dibujo}.svg") for p, dibujo in PIEZAS.items() for o in OPCIONES[p]]
     letra, tamano = FAMILIAS[e["letra"]]
-    fijos = {"letra": letra, "tamano": str(tamano)} | textos.huecos() | equipo.leer()
+    mio = equipo.leer()
+    grande = min(int(mio["letra_barra"]), 18 if barra == "minima" else 20)  # la mínima mide 24 de alto
+    huecos = {f"hueco_{que}": str(math.ceil(grande * veces / 4) * 4) for que, veces in (("hora", 3), ("fecha", 7), ("clima", 2.25))}
+    fijos = {"letra": letra, "tamano": str(tamano)} | textos.huecos() | mio | huecos | {"letra_barra": str(grande + tamano - 16)}  # las anchas, un píxel menos
 
     def valor(hueco):
         return fijos.get(hueco[1]) or color(hueco[1], paleta)
@@ -219,11 +223,15 @@ def mover_fondo(e, escena):
 
 
 def entender(palabras):
-    """Convierte "wifi claro" o "verano noche" en {clave: valor}. Si algo no se entiende, no cambia nada."""
+    """Convierte "wifi claro", "verano noche" o "wifi=claro barra=islas" en {clave: valor}. Si algo no se entiende, no cambia nada."""
     if len(palabras) == 2 and palabras[1] in OPCIONES.get(palabras[0], ()):
         return {palabras[0]: palabras[1]}
     pedido = {}
     for palabra in palabras:
+        clave, _, suyo = palabra.partition("=")
+        if suyo in OPCIONES.get(clave, ()):
+            pedido[clave] = suyo
+            continue
         # Una estación suelta es la del escritorio: la del inicio de sesión se pide con "entrada"
         claves = [k for k, v in OPCIONES.items() if palabra in v and k != "entrada"]
         if not claves:
@@ -276,7 +284,7 @@ def main():
         avisar_entrada(e)
         return
     escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
-    if pedido and set(pedido) <= {"barra", *PIEZAS}:  # solo la barra: lo demás no se toca
+    if pedido and set(pedido) <= {"barra", "programas", *PIEZAS}:  # solo la barra: lo demás no se toca
         subprocess.run(["systemctl", "--user", "reload", "waybar"], check=False)
         return
     vestir_programas(e, momento)

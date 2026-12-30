@@ -7,7 +7,6 @@ use gtk::prelude::*;
 use gtk::{Align, Orientation, glib, pango};
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Duration;
 
 // ---- Piezas pequeñas
 
@@ -94,7 +93,13 @@ pub fn pagina(app: &Rc<App>, apartado: &Apartado) -> gtk::Widget {
             grupo.append(&orden(app, &datos, o));
         } else {
             match b.vista.as_deref() {
-                Some("paisaje") => grupo.append(&foto(&datos.paisaje, 2.4, 160, foco(&datos.paisaje))),
+                Some("paisaje") => {
+                    let ruta = escena(app, &datos);
+                    grupo.append(&foto(&ruta, 2.4, 160, foco(&ruta)));
+                }
+                Some("panel") => grupo.append(&panelito(app, &datos)),
+                Some("propios") => grupo.append(&propios(app, &datos)),
+                Some("equipo") => grupo.append(&equipo(&datos)),
                 Some("barras") => grupo.append(&barras(app, &datos)),
                 Some("letras") => grupo.append(&letras(app, &datos)),
                 Some("ventanas") => grupo.append(&ventanas(app, &datos)),
@@ -111,6 +116,19 @@ pub fn pagina(app: &Rc<App>, apartado: &Apartado) -> gtk::Widget {
         c.append(&grupo);
     }
     Columna::con(&c).upcast()
+}
+
+/// El paisaje que quedaría con lo elegido, aunque no esté aplicado.
+fn escena(app: &App, datos: &Datos) -> String {
+    let momento = match app.vale(datos, "momento") {
+        m if m == "auto" => datos.ahora.clone(),
+        m => m,
+    };
+    let perro = match app.vale(datos, "tema") {
+        t if t == "paisaje" => String::new(),
+        t => format!("-{t}"),
+    };
+    format!("{}/{}-{momento}{perro}.png", datos.paisaje, app.vale(datos, "estacion"))
 }
 
 /// Dónde están los perros en cada paisaje, para que el recorte los enseñe.
@@ -154,13 +172,13 @@ fn fila_ajuste(app: &Rc<App>, datos: &Datos, a: &Ajuste) -> gtk::Box {
 }
 
 fn pedir(app: &Rc<App>, a: &Ajuste, valor: &str) {
-    app.pedir(Cambio { clave: a.clave.clone(), titulo: a.titulo.clone(), valor: valor.into(), nombre: a.nombre(valor), antes: app.valor(&a.clave), deshace: false });
+    app.pedir(Cambio { clave: a.clave.clone(), titulo: a.titulo.clone(), valor: valor.into(), nombre: a.nombre(valor), antes: a.valor.clone() }, a.tipo.is_empty());
 }
 
 fn interruptor(app: &Rc<App>, datos: &Datos, a: &Ajuste) -> gtk::Widget {
     let c = caja(Orientation::Horizontal, 10);
     let (si, no) = (datos.t("si").to_string(), datos.t("no").to_string());
-    let puesto = a.valor == "si";
+    let puesto = app.puesto(a) == "si";
     let dice = letrero(if puesto { &si } else { &no }, "");
     let s = gtk::Switch::builder().active(puesto).valign(Align::Center).name(&a.clave).build();
     s.update_property(&[gtk::accessible::Property::Label(&a.titulo)]);
@@ -178,7 +196,8 @@ fn deslizador(app: &Rc<App>, a: &Ajuste) -> gtk::Widget {
     let (desde, hasta, paso) = a.rango.unwrap_or((0.0, 1.0, 1.0));
     let c = caja(Orientation::Horizontal, 8);
     let barra = gtk::Scale::with_range(Orientation::Horizontal, desde, hasta, paso);
-    barra.set_value(a.valor.parse().unwrap_or(desde));
+    let puesto = app.puesto(a);
+    barra.set_value(puesto.parse().unwrap_or(desde));
     barra.set_size_request(240, -1);
     barra.set_widget_name(&a.clave);
     barra.update_property(&[gtk::accessible::Property::Label(&a.titulo)]);
@@ -188,25 +207,15 @@ fn deslizador(app: &Rc<App>, a: &Ajuste) -> gtk::Widget {
             rueda.set_propagation_phase(gtk::PropagationPhase::None);
         }
     }
-    let dice = gtk::Label::builder().label(a.nombre(&a.valor)).width_chars(6).xalign(1.0).build();
-    let espera: Rc<RefCell<Option<glib::SourceId>>> = Rc::default();
-    let ultimo = RefCell::new(a.valor.clone());
+    let dice = gtk::Label::builder().label(a.nombre(&puesto)).width_chars(6).xalign(1.0).build();
+    let ultimo = RefCell::new(puesto);
     barra.connect_value_changed(glib::clone!(#[strong] app, #[strong] a, #[weak] dice, move |b| {
         let valor = (((b.value() - desde) / paso).round() * paso + desde).to_string();
         if ultimo.replace(valor.clone()) == valor {
             return;
         }
         dice.set_label(&a.nombre(&valor));
-        app.prever(&a.clave, &valor);
-        // Se aplica cuando el tirador lleva un momento quieto, no en cada punto del camino
-        if let Some(antes) = espera.take() {
-            antes.remove();
-        }
-        let otra = glib::timeout_add_local_once(Duration::from_millis(300), glib::clone!(#[strong] app, #[strong] a, #[strong] espera, move || {
-            espera.take();
-            pedir(&app, &a, &valor);
-        }));
-        espera.replace(Some(otra));
+        pedir(&app, &a, &valor);
     }));
     c.append(&barra);
     c.append(&dice);
@@ -215,14 +224,14 @@ fn deslizador(app: &Rc<App>, a: &Ajuste) -> gtk::Widget {
 
 /// Un botón que se queda marcado y pide su valor al pulsarlo.
 fn elegible(app: &Rc<App>, a: &Ajuste, valor: &str) -> gtk::ToggleButton {
-    let puesto = a.valor == valor;
+    let puesto = app.puesto(a) == valor;
     let b = gtk::ToggleButton::builder().active(puesto).name(format!("{}|{valor}", a.clave)).build();
     if puesto {
         b.add_css_class("elegido");
     }
     let (app, a, valor) = (app.clone(), a.clone(), valor.to_string());
     b.connect_clicked(move |b| {
-        b.set_active(puesto); // la marca pasa a este cuando la orden termina bien
+        b.set_active(puesto); // al pedirlo se hace la página de nuevo, y ahí sale marcado
         if !puesto {
             pedir(&app, &a, &valor);
         }
@@ -280,8 +289,8 @@ fn con_nombre(dibujo: &impl IsA<gtk::Widget>, alto: i32, nombre: &str) -> gtk::B
 }
 
 /// La imagen de una opción; la que no tiene suya («igual que el escritorio») enseña el paisaje puesto.
-fn imagen(datos: &Datos, o: &Opcion) -> (dibujo::Pixeles, i32) {
-    let ruta = o.muestra.as_deref().unwrap_or(&datos.paisaje);
+fn imagen(app: &App, datos: &Datos, o: &Opcion) -> (dibujo::Pixeles, i32) {
+    let ruta = &o.muestra.clone().unwrap_or_else(|| escena(app, datos));
     let d = dibujo::muestra(ruta, foco(ruta));
     let paisaje = !ruta.ends_with(".svg");
     d.set_hexpand(paisaje);
@@ -300,7 +309,7 @@ fn muestras(app: &Rc<App>, datos: &Datos, a: &Ajuste) -> gtk::Grid {
     rejilla(columnas(app, a.opciones.len()), a.opciones.iter().map(|o| {
         let b = elegible(app, a, &o.valor);
         b.add_css_class("muestra");
-        let (d, alto) = imagen(datos, o);
+        let (d, alto) = imagen(app, datos, o);
         b.set_child(Some(&con_nombre(&d, alto, &o.titulo)));
         b.upcast()
     }))
@@ -357,11 +366,12 @@ fn barras(app: &Rc<App>, datos: &Datos) -> gtk::Box {
         tira.set_start_widget(Some(izquierda));
         tira.set_center_widget(Some(centro));
         tira.set_end_widget(Some(derecha));
+        tira.add_css_class(&format!("letra-{}", app.vale(datos, "letra_barra")));
         let todo = caja(Orientation::Vertical, 0);
         if islas {
             // La barra partida deja ver el cielo
             let capas = gtk::Overlay::new();
-            capas.set_child(Some(&foto(&datos.paisaje, 2.4, 44, (0.5, 0.15))));
+            capas.set_child(Some(&foto(&escena(app, datos), 2.4, 44, (0.5, 0.15))));
             capas.add_overlay(&tira);
             capas.set_measure_overlay(&tira, true);
             todo.append(&capas);
@@ -382,7 +392,7 @@ fn barras(app: &Rc<App>, datos: &Datos) -> gtk::Box {
 /// Tres ventanas en pequeño que cambian mientras se mueve el tirador.
 fn ventanas(app: &Rc<App>, datos: &Datos) -> gtk::Overlay {
     let capas = gtk::Overlay::new();
-    capas.set_child(Some(&foto(&datos.paisaje, 2.4, 180, (0.5, 0.3))));
+    capas.set_child(Some(&foto(&escena(app, datos), 2.4, 180, (0.5, 0.3))));
     let (todas, pila) = (caja(Orientation::Horizontal, 6), caja(Orientation::Vertical, 6));
     todas.set_homogeneous(true);
     pila.set_homogeneous(true);
@@ -408,9 +418,70 @@ fn ventanas(app: &Rc<App>, datos: &Datos) -> gtk::Overlay {
         "esquinas" => tres.iter().for_each(|v| if valor == "si" { v.add_css_class("redonda") } else { v.remove_css_class("redonda") }),
         _ => (),
     };
-    ["separacion", "borde", "esquinas"].iter().for_each(|c| poner(c, datos.valor(c)));
+    ["separacion", "borde", "esquinas"].iter().for_each(|c| poner(c, &app.vale(datos, c)));
     app.vista.replace(Some(Box::new(poner)));
     capas
+}
+
+/// Un panel en pequeño, con el borde elegido.
+fn panelito(app: &Rc<App>, datos: &Datos) -> gtk::Overlay {
+    let capas = gtk::Overlay::new();
+    capas.set_child(Some(&foto(&escena(app, datos), 2.4, 140, (0.5, 0.2))));
+    let panel = caja(Orientation::Horizontal, 16);
+    panel.set_halign(Align::Center);
+    panel.set_valign(Align::Center);
+    let hora = glib::DateTime::now_local().and_then(|h| h.format("%H:%M")).unwrap_or_default();
+    panel.append(&dibujo::icono("cielo-sol-nube", 3.2));
+    panel.append(&letrero(&hora, "titulo"));
+    panel.append(&dibujo::icono("musica", 3.2));
+    capas.add_overlay(&panel);
+    let elegido = RefCell::new([String::new(), String::new(), String::new()]);
+    let poner = move |clave: &str, valor: &str| {
+        let (cual, clase) = match clave {
+            "panel_borde" => (0, format!("b{valor}")),
+            "panel_esquinas" => (1, format!("r{valor}")),
+            "panel_color" => (2, format!("c-{valor}")),
+            _ => return,
+        };
+        let mut clases = elegido.borrow_mut();
+        clases[cual] = clase;
+        let todas: Vec<&str> = std::iter::once("panelito").chain(clases.iter().map(String::as_str)).filter(|c| !c.is_empty()).collect();
+        panel.set_css_classes(&todas);
+    };
+    ["panel_borde", "panel_esquinas", "panel_color"].iter().for_each(|c| poner(c, &app.vale(datos, c)));
+    app.vista.replace(Some(Box::new(poner)));
+    capas
+}
+
+/// Añadir un icono desde un PNG o una carpeta, y quitar los añadidos.
+fn propios(app: &Rc<App>, datos: &Datos) -> gtk::Box {
+    let nombres: Vec<&str> = datos.piezas.iter().map(|(_, titulo, _)| titulo.as_str()).collect();
+    let cual = gtk::DropDown::from_strings(&nombres);
+    cual.set_valign(Align::Center);
+    let claves: Vec<String> = datos.piezas.iter().map(|(clave, ..)| clave.clone()).collect();
+    let mandos = caja(Orientation::Horizontal, 8);
+    for (texto, carpeta) in [("imagen", false), ("carpeta", true)] {
+        let b = boton(datos.t(texto));
+        b.connect_clicked(glib::clone!(#[strong] app, #[strong] claves, #[weak] cual, move |_| {
+            let Some(clave) = claves.get(cual.selected() as usize).cloned() else { return };
+            app.elegir_archivo(carpeta, move |app, ruta| app.orden_suelta(vec!["icono".into(), "anadir".into(), clave.clone(), ruta], "anadido"));
+        }));
+        mandos.append(&b);
+    }
+    let mut filas = vec![
+        fila("", datos.t("para"), "", Some(cual.upcast_ref()), false),
+        fila("", datos.t("dibujo"), datos.t("propio"), Some(mandos.upcast_ref()), true),
+    ];
+    for (clave, titulo, suyos) in &datos.piezas {
+        for suyo in suyos {
+            let nombre = datos.ajuste(clave).map_or(suyo.clone(), |a| a.nombre(suyo));
+            let b = boton(datos.t("quitar"));
+            let partes: Vec<String> = ["icono", "quitar", clave, suyo].map(String::from).to_vec();
+            b.connect_clicked(glib::clone!(#[strong] app, move |_| app.orden_suelta(partes.clone(), "quitado")));
+            filas.push(fila("", &nombre, titulo, Some(b.upcast_ref()), false));
+        }
+    }
+    ficha(filas)
 }
 
 fn atajos(datos: &Datos, estrecha: bool) -> gtk::Grid {
@@ -427,12 +498,21 @@ fn acerca(datos: &Datos, grupo: &gtk::Box) {
     if let Some(ruta) = entrada {
         grupo.append(&foto(ruta, 3.2, 288, (0.8, 0.84)));
     }
-    grupo.append(&ficha(datos.acerca.iter().map(|(que, dato)| {
+    let palabras = caja(Orientation::Vertical, 10);
+    palabras.add_css_class("homenaje");
+    for (i, parrafo) in datos.homenaje.iter().enumerate() {
+        palabras.append(&letrero(parrafo, if i == 0 { "subtitulo" } else { "" }));
+    }
+    grupo.append(&palabras);
+}
+
+fn equipo(datos: &Datos) -> gtk::Box {
+    ficha(datos.acerca.iter().map(|(que, dato)| {
         let d = letrero(dato, "nota");
         d.set_selectable(true);
         d.set_focusable(false);
         fila("", que, "", Some(d.upcast_ref()), false)
-    })));
+    }))
 }
 
 // ---- Lo que no son ajustes
@@ -440,10 +520,18 @@ fn acerca(datos: &Datos, grupo: &gtk::Box) {
 fn fila_accion(app: &Rc<App>, datos: &Datos, a: &Accion) -> gtk::Box {
     let c = caja(Orientation::Horizontal, 12);
     c.append(&teclas(&a.teclas));
+    if !a.carpeta.is_empty() {
+        let otra = boton(datos.t("cambiar"));
+        otra.connect_clicked(glib::clone!(#[strong] app, #[strong(rename_to = cual)] a.carpeta, move |_| {
+            let cual = cual.clone();
+            app.elegir_archivo(true, move |app, ruta| app.orden_suelta(vec!["carpeta".into(), cual.clone(), ruta], "guardado"));
+        }));
+        c.append(&otra);
+    }
     let b = boton(match a {
         _ if !a.boton.is_empty() => &a.boton,
         _ if a.confirmar => datos.t("volver"),
-        _ if a.ver => datos.t("ver"),
+        _ if !a.carpeta.is_empty() => datos.t("ver"),
         _ => datos.t("abrir"),
     });
     b.set_widget_name(&a.clave);
@@ -504,7 +592,7 @@ fn orden(app: &Rc<App>, datos: &Datos, o: &Orden) -> gtk::Box {
         let b = gtk::ToggleButton::new();
         if op.muestra.is_some() {
             b.add_css_class("muestra");
-            let (d, alto) = imagen(datos, op);
+            let (d, alto) = imagen(app, datos, op);
             b.set_child(Some(&con_nombre(&d, alto, &op.titulo)));
         } else {
             b.set_label(&op.titulo);

@@ -1,5 +1,10 @@
 /* Barra "calle". Espacios: 12 al borde, 16 entre elementos, 24 entre grupos. Detrás de un texto, menos: su hueco
    tiene sitio para el más largo */
+/* La letra elegida en Ajustes, y los huecos que crecen con ella (en múltiplos de 4: si no, los dibujos salen borrosos) */
+* { font-size: @letra_barra@px; }
+#clock { min-width: @hueco_hora@px; }
+#clock.fecha { min-width: @hueco_fecha@px; }
+#custom-clima { min-width: @hueco_clima@px; }
 #custom-menu { margin: 0 16px 0 12px; }
 #custom-musica, #privacy, #tray { margin-right: 24px; }
 #custom-avisos { margin-right: 12px; }

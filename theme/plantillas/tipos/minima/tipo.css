@@ -1,10 +1,15 @@
 /* Barra "minima". 24 de alto: los iconos ocupan toda la altura */
+/* La letra elegida en Ajustes, y los huecos que crecen con ella (en múltiplos de 4: si no, los dibujos salen borrosos) */
+* { font-size: @letra_barra@px; }
+#clock { min-width: @hueco_hora@px; }
+#clock.fecha { min-width: @hueco_fecha@px; }
+#custom-clima { min-width: @hueco_clima@px; }
 #network, #custom-musica, #custom-avisos { background-position: 0 0; }
 #custom-menu { background-image: url("huella-mini.svg"); background-size: 16px 16px; background-position: 0 4px; min-width: 16px; margin: 0 12px; }
 #workspaces button, #workspaces button.empty, #workspaces button.urgent { background-image: none; min-width: 24px; min-height: 24px; margin: 0; color: @texto; }
 #workspaces button.empty { color: @apagado; }
 #workspaces button.urgent { color: @alerta; }
-#workspaces button label { padding: 0; font-family: "@letra@"; font-size: @tamano@px; font-weight: 500; }
+#workspaces button label { padding: 0; font-family: "@letra@"; font-size: @letra_barra@px; font-weight: 500; }
 #workspaces button.active { background-color: @acento; background-image: url("impar.svg"); background-size: 32px 24px; min-width: 32px; margin: 0 4px; }
 #workspaces button.active:nth-child(even) { background-image: url("par.svg"); }
 #workspaces button.active.empty { background-image: url("impar-duerme.svg"); }
@@ -15,9 +20,9 @@
 #custom-musica, #custom-musica.numero { padding-left: 32px; }
 #custom-musica, #privacy, #tray, #network { margin-right: 16px; }
 /* Aquí no caben las letras encima del teclado: van a su lado */
-#custom-teclado { margin-right: 12px; padding: 0 0 0 36px; min-width: 16px; background: url("teclado-minima.svg") no-repeat 0 4px / 28px 16px; font-family: "@letra@"; font-size: @tamano@px; font-weight: 500; }
+#custom-teclado { margin-right: 12px; padding: 0 0 0 36px; min-width: 16px; background: url("teclado-minima.svg") no-repeat 0 4px / 28px 16px; font-family: "@letra@"; font-size: @letra_barra@px; font-weight: 500; }
 #custom-grabando { background-position: 0 0; }
 /* Solo el texto, con cualquier icono: "window#waybar" gana a las clases por nivel y a bateria.css */
-window#waybar #battery { background-image: none; padding: 0; min-width: 44px; margin-right: 4px; color: @texto; font-family: "@letra@"; font-size: @tamano@px; font-weight: 500; font-feature-settings: "tnum"; }
+window#waybar #battery { background-image: none; padding: 0; min-width: 44px; margin-right: 4px; color: @texto; font-family: "@letra@"; font-size: @letra_barra@px; font-weight: 500; font-feature-settings: "tnum"; }
 window#waybar #battery.warning:not(.charging) { color: @acento; }
 window#waybar #battery.critical:not(.charging) { color: @alerta; }

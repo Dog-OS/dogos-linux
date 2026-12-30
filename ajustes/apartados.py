@@ -6,6 +6,7 @@ import tomllib
 from pathlib import Path
 
 import catalogo
+import propios
 from idioma import tr
 
 REPO = catalogo.REPO
@@ -32,11 +33,17 @@ def frases():
 def textos():
     """Las palabras propias de la ventana. Lo que va entre llaves lo rellena la app."""
     return {
-        "ventana": tr("Ajustes de DogOS"), "buscar": tr("Buscar"), "nada": tr("Nada con «{que}». Prueba con otra palabra"),
+        "ventana": tr("Ajustes de DogOS"), "aplicar": tr("Aplicar"), "descartar": tr("Descartar"),
+        "uno": tr("{ajuste}: {valor}. Sin aplicar"), "varios": tr("{n} cambios sin aplicar: {lista}"), "aplicado": tr("Aplicado: {lista}"),
+        "salir": tr("Hay cambios sin aplicar"), "cerrar": tr("Cerrar sin aplicar"), "cerrar_si": tr("Aplicar y cerrar"),
+        "para": tr("Para"), "dibujo": tr("El dibujo"), "imagen": tr("Una imagen..."), "carpeta": tr("Una carpeta..."), "quitar": tr("Quitar"),
+        "propio": tr("PNG de 20x15 para el wifi, el sonido y la batería, y de 15x15 para los demás, o esas medidas multiplicadas. "
+                     "Una imagen sirve para todos los estados; con una carpeta, cada uno lleva la suya. Los nombres están en theme/barra/MEDIDAS.md"),
+        "anadido": tr("Icono añadido. Elígelo arriba y pulsa Aplicar"), "quitado": tr("Icono quitado"), "guardado": tr("Las capturas se guardarán ahí"), "buscar": tr("Buscar"), "nada": tr("Nada con «{que}». Prueba con otra palabra"),
         "abrir": tr("Abrir"), "ver": tr("Ver"), "cambiar": tr("Cambiar"), "si": tr("Sí"), "no": tr("No"),
-        "deshacer": tr("Deshacer"), "listo": tr("Todo se aplica al momento"), "hecho": tr("{ajuste}: {valor}"),
-        "trabajando": tr("Un momento: {ajuste}. Si hay que dibujar el paisaje animado, tarda unos 20 segundos"),
-        "fallo": tr("No se ha podido cambiar: {ajuste}. Sigue como estaba"), "motivo": tr("Ver el motivo"),
+        "deshacer": tr("Deshacer"), "listo": tr("Elige lo que quieras y pulsa Aplicar"),
+        "trabajando": tr("Aplicando. Si hay que dibujar el paisaje animado, tarda unos 20 segundos"),
+        "fallo": tr("No se ha podido aplicar todo. Lo marcado es lo que hay puesto"), "motivo": tr("Ver el motivo"),
         "se_ve": tr("¿Se ve bien? Vuelve al de antes en {n} s"), "dejar": tr("Dejarlo así"), "volver": tr("Volver"),
         "seguro": tr("¿Volver a fábrica?"), "copiar": tr("Copiar la orden"), "copiada": tr("Copiada"),
         "pasos": tr("Pégala en la terminal con Ctrl+Shift+V, pulsa Intro y escribe tu contraseña"), "terminal": tr("Abrir la terminal"),
@@ -68,12 +75,25 @@ def acerca():
     return [[tr("Versión"), version or "DogOS Linux"], [tr("Sistema"), sistema + (f" · Hyprland {hypr[1]}" if hypr else "")],
             [tr("Equipo"), f"{leido('/sys/class/dmi/id/sys_vendor')} {leido('/sys/class/dmi/id/product_name')}".strip()
              + (f" · {round(int(memoria[1]) / 1048576)} GB" if memoria else "")],
-            [tr("Los perros"), tr("Toby, schnauzer, y Charlotte")], [tr("Licencia"), tr("MIT. Los créditos, en assets/CREDITS.md")]]
+            [tr("Licencia"), tr("MIT. Los créditos, en assets/CREDITS.md")]]
+
+
+def homenaje():
+    """El porqué de DogOS, en palabras de quien lo hizo."""
+    return [tr("Hecho con Toby y Charlotte"),
+            tr("Los dibujos, los colores y el carácter de este escritorio salen de mis dos perros. Toby parece un schnauzer y Charlotte se da un aire a "
+               "un pastor chiribaya, pero los dos son criollos: no hay otros iguales."),
+            tr("DogOS es un homenaje a ellos y a todos los perros criollos. Muchos siguen esperando una casa. Si puedes, adopta; y si no puedes, "
+               "ayuda a quienes los cuidan."),
+            tr("También quiere hacerte más fácil el día a día, con un estilo poco común y sin perder lo práctico."),
+            tr("Gracias por usarlo. Y gracias a ellos dos, por la compañía.")]
 
 
 def carpeta(cual):
     """~/Imágenes/Capturas: la misma cuenta que hace lib/captura.py, sin cargar GTK."""
-    dicho = re.search(rf'^XDG_{cual}_DIR="([^"]+)"', leido(Path.home() / ".config/user-dirs.dirs"), re.M)
+    if cual in (elegidas := propios.carpetas()):
+        return elegidas[cual]
+    dicho = re.search(rf'^XDG_{ {"imagenes": "PICTURES", "videos": "VIDEOS"}[cual] }_DIR="([^"]+)"', leido(Path.home() / ".config/user-dirs.dirs"), re.M)
     suya = Path(dicho[1].replace("$HOME", str(Path.home()))) if dicho else Path.home()
     if suya == Path.home():
         suya = next((c for c in (Path.home() / n for n in ("Media", "Pictures")) if c.is_dir()), Path.home())
@@ -98,7 +118,7 @@ def todo(ajustes, muestra):
             return ajuste(clave)
         ayuda = str(carpeta(a["carpeta"])).replace(str(Path.home()), "~") if "carpeta" in a else tr(a["ayuda"]) if "ayuda" in a else ""
         return {"clave": clave, "clase": "accion", "titulo": tr(a["titulo"]), "ayuda": ayuda, "icono": a.get("icono", ""),
-                "teclas": a.get("teclas", "").split(), "boton": tr(a["boton"]) if "boton" in a else "", "confirmar": a.get("confirmar", False), "ver": "carpeta" in a}
+                "teclas": a.get("teclas", "").split(), "boton": tr(a["boton"]) if "boton" in a else "", "confirmar": a.get("confirmar", False), "carpeta": a.get("carpeta", "")}
 
     def orden(clave):
         o = bruto["orden"][clave]
@@ -113,9 +133,6 @@ def todo(ajustes, muestra):
             hecho = {"titulo": tr(b["titulo"])} if "titulo" in b else {}
             if "filas" in b:
                 hecho["filas"] = [f for f in map(fila, b["filas"]) if f]
-                if "carpeta_videos" in b["filas"] and carpeta("VIDEOS") == carpeta("PICTURES"):
-                    del hecho["filas"][1:]  # todo va al mismo sitio
-                    hecho["filas"][0]["titulo"] = tr("Imágenes y vídeos")
             elif "muestras" in b:
                 hecho["muestras"] = ajuste(b["muestras"])
                 if not hecho["muestras"] or len(hecho["muestras"]["opciones"]) < 2:
@@ -133,11 +150,14 @@ def todo(ajustes, muestra):
         apartados.append({"clave": a["clave"], "tema": tr(a["tema"]), "titulo": tr(a["titulo"]), "icono": a["icono"],
                           "busca": tr(a["busca"]) if "busca" in a else "", "bloques": bloques})
     valores = {k: a["valor"] for k, a in ajustes.items()}
-    momento = {"auto": "dia" if 7 <= time.localtime().tm_hour < 19 else "noche"}.get(valores["momento"], valores["momento"])
-    perro = "" if valores["tema"] == "paisaje" else f"-{valores['tema']}"
-    return {"textos": textos(), "paisaje": str(REPO / f"theme/fondos/{valores['estacion']}-{momento}{perro}.png"), "apartados": apartados, "acerca": acerca(),
+    return {"textos": textos(), "paisaje": str(REPO / "theme/fondos"), "ahora": momento_ahora(), "apartados": apartados, "acerca": acerca(), "homenaje": homenaje(),
+            "piezas": [[k, a["titulo"], catalogo.propias(k)] for k, a in ajustes.items() if "pieza" in a],
             "ajustes": {k: ajuste(k) for k in ("barra", "letra")}, "valores": valores,
             "atajos": [[tr(t), [[teclas.split(), tr(que)] for teclas, que in lista]] for t, lista in bruto["atajos"].items()]}
+
+
+def momento_ahora():
+    return "dia" if 7 <= time.localtime().tm_hour < 19 else "noche"
 
 
 def por_fecha():

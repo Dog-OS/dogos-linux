@@ -2,6 +2,7 @@
 """Ventanas, teclado, trackpad, avisos y terminales. Lo usan SUPER+A y la app de Ajustes.
 
 Uso: dogos-equipo CLAVE VALOR   cambia una cosa, por ejemplo: dogos-equipo stick no
+     dogos-equipo CLAVE=VALOR ...  cambia varias de una vez
      dogos-equipo ver           todo lo que hay, en JSON
      dogos-equipo fabrica       vuelve a los valores de fábrica
 
@@ -22,6 +23,8 @@ import equipo  # noqa: E402
 ESTADO = equipo.ARCHIVO.parent
 # Qué hay que despertar con cada cosa. Lo que no está aquí es de Hyprland
 AVISOS, TERMINAL, SOLO_APUNTAR = {"avisos_duran", "avisos_cuantos"}, {"letra_terminal"}, {"espabila"}
+BARRA, PANELES = {"letra_barra"}, {"panel_borde", "panel_esquinas", "panel_color"}
+DE_TEMA = AVISOS | TERMINAL | BARRA | PANELES  # van en archivos que rellena dogos-tema
 
 
 def callada(*orden):
@@ -60,13 +63,15 @@ def guardar(e, nombres):
 
 def aplicar(cambiado, e):
     """Despierta solo a quien le toca."""
-    if cambiado & (AVISOS | TERMINAL):
-        subprocess.run([AQUI.parent / "dogos-tema", "colores"], check=False)  # rellena mako.ini, foot.ini y kitty.conf
+    if cambiado & DE_TEMA:
+        subprocess.run([AQUI.parent / "dogos-tema", "colores"], check=False)  # los paneles leen el suyo al abrirse
         if cambiado & AVISOS:
             callada("makoctl", "reload")
         if cambiado & TERMINAL:
             callada("pkill", "-USR1", "-x", "kitty")  # foot lo coge en la próxima ventana
-    if cambiado - AVISOS - TERMINAL - SOLO_APUNTAR:
+        if cambiado & BARRA:
+            callada("systemctl", "--user", "reload", "waybar")
+    if cambiado - DE_TEMA - SOLO_APUNTAR:
         # La pantalla solo se vuelve a configurar si cambia su escala: si no, parpadearía
         callada("hyprctl", "reload", *([] if "escala" in cambiado else ["config-only"]))
     if "cursor" in cambiado:
@@ -84,10 +89,11 @@ def main():
         return None
     if pedido == ["fabrica"]:
         nuevo = {k: a["inicial"] for k, a in ajustes.items()}
-    elif len(pedido) == 2 and pedido[1] in ajustes.get(pedido[0], {}).get("opciones", {}):
-        nuevo = e | {pedido[0]: pedido[1]}
     else:
-        return __doc__.strip()
+        pares = [pedido] if len(pedido) == 2 and "=" not in pedido[0] else [p.split("=", 1) for p in pedido]
+        if not pares or any(len(p) != 2 or p[1] not in ajustes.get(p[0], {}).get("opciones", {}) for p in pares):
+            return __doc__.strip()
+        nuevo = e | dict(pares)
     cambiado = {k for k in nuevo if nuevo[k] != e[k]}
     guardar(nuevo, nombres)
     aplicar(cambiado, nuevo)

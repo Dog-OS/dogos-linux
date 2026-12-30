@@ -24,5 +24,9 @@ pub async fn ejecutar(partes: &[&str]) -> Result<(), String> {
     let orden: Vec<&OsStr> = std::iter::once("dogos-ajustes").chain(partes.iter().copied()).map(OsStr::new).collect();
     let proceso = lanzador.spawn(&orden).map_err(|e| e.to_string())?;
     let fin = proceso.wait_check_future().await;
-    fin.map_err(|e| format!("dogos-ajustes {}\n{}\n{e}", partes.join(" "), std::fs::read_to_string(&nota).unwrap_or_default().trim()))
+    fin.map_err(|e| {
+        // Primero, lo que dijo la orden; detrás de una línea en blanco, el detalle
+        let dicho = std::fs::read_to_string(&nota).unwrap_or_default();
+        format!("{}\n\ndogos-ajustes {}\n{e}", dicho.trim(), partes.join(" "))
+    })
 }

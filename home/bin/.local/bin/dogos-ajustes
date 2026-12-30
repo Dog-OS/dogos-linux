@@ -6,6 +6,10 @@ Uso: dogos-ajustes                la app (SUPER+A, o clic derecho en la huella d
      dogos-ajustes lista          qué se puede cambiar y cómo está ahora
      dogos-ajustes json           lo mismo, para la app
      dogos-ajustes CLAVE VALOR    cambia uno, por ejemplo: dogos-ajustes wifi claro
+     dogos-ajustes aplicar CLAVE=VALOR ...   varios de una vez
+     dogos-ajustes icono anadir PIEZA RUTA   un icono propio: un PNG, o una carpeta con uno por estado
+     dogos-ajustes icono quitar PIEZA NOMBRE
+     dogos-ajustes carpeta imagenes|videos RUTA   dónde se guardan las capturas
      dogos-ajustes app            todo lo que enseña la app, en JSON
      dogos-ajustes abrir CLAVE    abre un panel de los de ajustes/apartados.toml
      dogos-ajustes fabrica        vuelve a los valores de fábrica
@@ -24,6 +28,7 @@ sys.path.insert(0, str(REPO / "ajustes"))
 sys.path.insert(0, str(REPO / "lib"))
 import apartados  # noqa: E402
 import catalogo  # noqa: E402
+import propios  # noqa: E402
 from idioma import tr  # noqa: E402
 
 
@@ -99,8 +104,37 @@ def menu():
 
 def fabrica():
     """Solo cambia lo que no esté ya de fábrica. Los que no tienen "inicial" (idioma, ciudad) se quedan como están."""
-    fallos = [k for k, a in leer().items() if "inicial" in a and a["valor"] != a["inicial"] and poner(a, a["inicial"])]
-    return f"No se pudo: {', '.join(fallos)}" if fallos else None
+    return aplicar({k: a["inicial"] for k, a in leer().items() if "inicial" in a and a["valor"] != a["inicial"]})
+
+
+def aplicar(cambios):
+    """Cada programa, una sola vez con todo lo suyo: así cambiar de perro y de estación no dibuja dos paisajes."""
+    ajustes = catalogo.leer()
+    malos = [k for k, v in cambios.items() if v not in ajustes.get(k, {}).get("opciones", {})]
+    if malos:
+        return f"dogos-ajustes: no entiendo {', '.join(malos)}"
+    juntos, sueltos = {}, []
+    for clave, valor in cambios.items():
+        programa, _, suya = ajustes[clave]["poner"].partition(" ")
+        if programa in ("dogos-equipo", "dogos-tema") and suya == clave:
+            juntos.setdefault(programa, []).append((clave, valor))
+        else:
+            sueltos.append(clave)
+    fallos = [k for p in sorted(juntos) if subprocess.run(orden(p, *(f"{k}={v}" for k, v in juntos[p])), stdout=subprocess.DEVNULL).returncode for k, _ in juntos[p]]
+    fallos += [k for k in sueltos if poner(ajustes[k], cambios[k])]
+    return "✗ " + ", ".join(ajustes[k]["titulo"] for k in fallos) if fallos else None
+
+
+def icono(que, pieza, cual):
+    if que == "anadir":
+        nombre = propios.anadir(pieza, cual)
+        puesto = leer().get(pieza, {}).get("valor") == nombre  # si se sustituye el que está en uso, que se vea
+        subprocess.run(orden("dogos-tema", *([pieza, nombre] if puesto else ["colores"])), stdout=subprocess.DEVNULL)
+        return None
+    ajuste = leer()[pieza]
+    if ajuste["valor"] == cual and poner(ajuste, ajuste["inicial"]):  # antes de borrarlo, otro en su sitio
+        return tr("No se pudo cambiar: {ajuste}").format(ajuste=ajuste["titulo"])
+    return propios.quitar(pieza, cual)
 
 
 def main():
@@ -114,6 +148,15 @@ def main():
         return None
     if pedido == ["fabrica"]:
         return fabrica()
+    if pedido[0] == "aplicar" and len(pedido) > 1 and all("=" in p for p in pedido[1:]):
+        return aplicar(dict(p.split("=", 1) for p in pedido[1:]))
+    try:
+        if len(pedido) == 4 and pedido[0] == "icono" and pedido[1] in ("anadir", "quitar"):
+            return icono(*pedido[1:])
+        if len(pedido) == 3 and pedido[0] == "carpeta":
+            return propios.elegir_carpeta(*pedido[1:])
+    except propios.Mal as motivo:
+        return str(motivo)
     if len(pedido) == 2 and pedido[0] == "abrir" and (que := apartados.abrir(pedido[1])):
         propio = AQUI.parent / que[0]
         subprocess.Popen([str(propio) if propio.exists() else que[0], *que[1:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

@@ -1,0 +1,2 @@
+/* El borde de los paneles de la barra, elegido en Ajustes. Lo carga lib/panel.py después de su estilo */
+#panel, #tarjeta { border: @panel_borde@px solid @@panel_color@; border-radius: @panel_esquinas@px; }

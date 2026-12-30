@@ -66,6 +66,42 @@ poner = "dogos-tema barra"
 inicial = "calle"
 opciones = { calle = "Calle", islas = "Islas", minima = "Minimalista" }
 
+[letra_barra]
+grupo = "Barra"
+titulo = "Letra de la barra"
+ayuda = "La hora, la fecha, el tiempo y los nombres"
+poner = "dogos-equipo letra_barra"
+inicial = "16"
+opciones = { 14 = "Pequeña", 16 = "Normal", 18 = "Grande", 20 = "Muy grande" }
+
+# El borde de los paneles que salen de la barra: clima, música, wifi, avisos, sesión y menú de programas
+[panel_borde]
+grupo = "Barra"
+titulo = "Grosor del borde"
+ayuda = "En los paneles: clima, música, wifi, avisos..."
+poner = "dogos-equipo panel_borde"
+inicial = "4"
+tipo = "numero"
+rango = [0, 8, 2]
+unidad = "px"
+
+[panel_esquinas]
+grupo = "Barra"
+titulo = "Redondez de las esquinas"
+poner = "dogos-equipo panel_esquinas"
+inicial = "8"
+tipo = "numero"
+rango = [0, 24, 4]
+unidad = "px"
+
+[panel_color]
+grupo = "Barra"
+titulo = "Color del borde"
+ayuda = "Todos salen de la estación"
+poner = "dogos-equipo panel_color"
+inicial = "acento"
+opciones = { acento = "Principal", grupo = "Segundo", texto = "Claro", superficie = "Discreto" }
+
 [wifi]
 grupo = "Barra"
 titulo = "Icono del wifi"

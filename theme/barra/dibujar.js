@@ -487,6 +487,29 @@ const NOTA = `
 ...............`;
 icono("../piezas/musica/nota/musica", NOTA, { l: "#ffc2e2", m: "#e483bd", s: "#a8508c" });
 icono("../piezas/musica/nota/musica-pausa", NOTA, { l: mez(SUP, APA, 0.9), m: mez(SUP, APA, 0.65), s: mez(SUP, APA, 0.35) });   // todo en pausa
+// Pegar en theme/barra/dibujar.js, justo después de las dos líneas de "../piezas/musica/nota/".
+// Cámara de fotos, para el apartado de capturas de la app: cuerpo coral, tapa crema, objetivo azul y flash amarillo.
+// Colores fijos, como la campana y la nota.
+const CAMARA = `
+....hhhhh......
+...hccccck.yyY.
+.hhcccccck.yYY.
+hccccccccccccck
+llllllwwwllllls
+lmmmmwaabvmmmms
+lmmmwaWabbvmmms
+lmmmwaabbnvmmms
+lmmmwabbnnvmmms
+mmmmmwbnnvmmmms
+mmmmmmvvvmmmmss
+.sssssssssssss.`;
+icono("capturas", CAMARA, {
+  h: "#fffbee", c: "#efe2c6", k: "#bfa98a",                  // tapa: luz, base y sombra
+  l: "#ff9f80", m: "#ee7558", s: "#b54a42",                  // cuerpo
+  w: "#fffbee", v: "#bfa98a",                                // aro del objetivo
+  W: "#ffffff", a: "#8fdcff", b: "#3f9fe6", n: "#245fa8",    // cristal
+  y: "#fff0a8", Y: "#ffd25e",                                // flash
+});
 const MICRO = `
 .....kkkkk.....
 ....klrrrsk....

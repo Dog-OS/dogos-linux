@@ -53,3 +53,13 @@ dogos-ajustes sonido pico     # poner una
 ```
 Los archivos son SVG y los escribe `node theme/barra/dibujar.js`, que coloca cada celda para que la pantalla la
 enseñe nítida. Por ahora un PNG propio no se puede añadir directamente: lo hará la app «DogOS Ajustes».
+
+## Iconos propios
+
+Desde Ajustes > Barra y menú, o con `dogos-ajustes icono anadir PIEZA RUTA`:
+
+- **Una imagen** PNG vale para todos los estados. En «sin red», «en silencio» o «en pausa» sale en gris.
+- **Una carpeta** con un PNG por estado, con los nombres de arriba (`volumen-7.png`, `cielo-lluvia.png`...). Lo que falte se rellena.
+- Mide las celdas de la tabla (20x15 o 15x15) o un múltiplo exacto, por ejemplo 200x150.
+
+Se guardan en `~/.local/share/dogos/piezas/`, fuera del repositorio.

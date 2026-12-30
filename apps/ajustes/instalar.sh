@@ -18,4 +18,6 @@ cargo build --release --locked
 # install deja el archivo nuevo en su sitio de una vez, aunque la app esté abierta
 install -Dm755 "${CARGO_TARGET_DIR:-target}/release/dogos-ajustes" "$programa"
 install -Dm644 org.dogos.Ajustes.desktop "$menu"
+# El engranaje de DogOS, que dogos-tema colorea con la estación. En un .desktop la ruta tiene que ir completa
+sed -i "s|^Icon=.*|Icon=$HOME/.local/state/dogos/barra/medio-engranaje.svg|" "$menu"
 echo "Instalada. Se abre con SUPER+A."

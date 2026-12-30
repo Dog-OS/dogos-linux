@@ -11,7 +11,13 @@ pub struct Datos {
     pub valores: HashMap<String, String>,
     pub atajos: Vec<(String, Vec<Atajo>)>,
     pub acerca: Vec<(String, String)>,
+    /// La carpeta de los paisajes.
     pub paisaje: String,
+    /// "dia" o "noche", según el reloj.
+    pub ahora: String,
+    pub homenaje: Vec<String>,
+    /// De cada icono de la barra: su clave, su título y los que ha añadido la persona.
+    pub piezas: Vec<(String, String, Vec<String>)>,
 }
 
 /// Las teclas y lo que hacen.
@@ -87,7 +93,7 @@ pub struct Accion {
     pub teclas: Vec<String>,
     pub boton: String,
     pub confirmar: bool,
-    pub ver: bool,
+    pub carpeta: String,
 }
 
 #[derive(Deserialize)]
@@ -149,8 +155,8 @@ mod pruebas {
 
     #[test]
     fn una_fila_es_ajuste_o_accion() {
-        let fila = r#"{"clase":"accion","clave":"x","titulo":"X","ayuda":"","icono":"","teclas":[],"boton":"","confirmar":false,"ver":true}"#;
-        assert!(matches!(serde_json::from_str(fila), Ok(Fila::Accion(a)) if a.ver));
+        let fila = r#"{"clase":"accion","clave":"x","titulo":"X","ayuda":"","icono":"","teclas":[],"boton":"","confirmar":false,"carpeta":"videos"}"#;
+        assert!(matches!(serde_json::from_str(fila), Ok(Fila::Accion(a)) if a.carpeta == "videos"));
         assert!(serde_json::from_str::<Fila>(r#"{"clase":"otra"}"#).is_err());
     }
 }
