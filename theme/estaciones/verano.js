@@ -110,19 +110,20 @@ module.exports = function verano(n, { toby, charlotte } = {}) {
 
   const parasol = () => o.parasol(b, 300, 123, 316, 192, t1, { rx: 38, ry: 22 }), suSombra = () => sombra(b, 322, 201, 38, 7, n ? [16, 24, 46] : [92, 62, 74], 0.32);
   if (charlotte) { // tendida en su toalla; si está sola, el parasol es para ella
-    const x = toby ? 0 : 84;
+    const x = toby ? 0 : 84, [pose, cx, cy, desde] = mov.ojos ? ["charlotte/panza", 160 + x, 180, 197] : ["charlotte/tendida", 164 + x, 185]; // al bloquear, panza arriba
     o.tela(b, [[168 + x, 191], [225 + x, 189], [232 + x, 211], [157 + x, 213]], o.coral, t1, { fleco: o.uno("#fbe9d0"), s: 6 }); if (!toby) suSombra();
-    o.apoyo(b, "charlotte/tendida", 164 + x, 185, n ? [12, 18, 34] : [120, 52, 48], 0.9);
+    o.apoyo(b, pose, cx, cy, n ? [12, 18, 34] : [120, 52, 48], 0.9, desde);
     if (!toby) { parasol(); if (n) resplandor(b, 238, 202, 50); }
-    o.perro(b, "charlotte/tendida", 164 + x, 185, t1); if (n && !toby) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
+    o.perro(b, pose, cx, cy, t1); if (n && !toby) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
   }
   if (toby) { // en esta fila hay unos 42 px por metro: toalla de 1,7 m y parasol de 2 m
+    const [pose, tx, ty, desde] = mov.ojos ? ["toby/panza", 249, 178, 197] : ["toby/estirado", 256, 187];
     o.tela(b, [[244, 195], [316, 193], [326, 208], [236, 210]], o.toalla, t1, { fleco: o.uno("#f7ecd2"), s: 3 });
     suSombra();
-    o.apoyo(b, "toby/estirado", 256, 187, n ? [12, 18, 34] : [70, 48, 52], 0.9);
+    o.apoyo(b, pose, tx, ty, n ? [12, 18, 34] : [70, 48, 52], 0.9, desde);
     parasol();
     if (n) resplandor(b, 238, 202, 50);
-    o.perro(b, "toby/estirado", 256, 187, t1); if (n) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
+    o.perro(b, pose, tx, ty, t1); if (n) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
   }
   if (mov.activo) b.vivo = (f, t, T) => { if (t % 2 === 0 || !b.agua) { b.agua = copia(seco); mareando(b.agua, t - t % 2, T); } detras(f, b.agua, mojado, b, hor, H); };
   return b;

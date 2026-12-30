@@ -53,9 +53,9 @@ module.exports = function primavera(n, { toby, charlotte } = {}) {
   objetos.forEach((q) => q.dib());
   for (let i = 0; i < 170; i++) { const x = Math.round(250 + r() * 134), y = Math.round(190 + r() ** 0.8 * 25); if (claro(x, y) < 0.35) continue; b.pset(x, y, sakura[3 + ((r() * 3) | 0)]); if (r() < 0.4) b.pset(x + 1, y, sakura[3]); } // pétalos caídos
   if (charlotte) {
-    const [x, y] = toby ? [190, 181] : [280, 180], noche = n ? [12, 18, 34] : [70, 44, 84];
+    const [x, y] = toby ? [188, 179] : [280, 180], noche = n ? [12, 18, 34] : [70, 44, 84];
     o.tela(b, toby ? [[184, 191], [239, 189], [247, 208], [173, 210]] : [[272, 191], [346, 189], [358, 207], [260, 209]], o.cuadrosLila, t1, { s: 5 }); if (n && !toby) resplandor(b, 338, 202, 44);
-    o.apoyo(b, "charlotte/rosca", x, y, noche, 0.9); o.perro(b, "charlotte/rosca", x, y, t1);
+    o.apoyo(b, "charlotte/rosca2", x, y, noche, 0.9); o.perro(b, "charlotte/rosca2", x, y, t1);
     if (toby) [[178, 211, "margarita"], [185, 213, "margarita"], [243, 211, "margarita"], [250, 209, "diente"]].forEach(([i, j, tipo], k) => f.planta(tipo, i, j, 26, 0.3 + k * 0.1, 0.4, 0, aire, k)?.pinta());
     else { sombra(b, 337, 202, 4, 1.4, noche, 0.45); o.pelota(b, 334, 198, t1); [[268, 203], [326, 204], [330, 193], [312, 207], [278, 193]].forEach(([i, j]) => { b.pset(i, j, sakura[4]); b.pset(i + 1, j, sakura[3]); }); if (n) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 348, 206, true, t1); } }
   }
@@ -63,8 +63,8 @@ module.exports = function primavera(n, { toby, charlotte } = {}) {
   if (toby) { // unos 52 px por metro: manta de 1,6 m
     o.tela(b, [[272, 191], [346, 189], [358, 207], [260, 209]], o.cuadros, t1, { s: 5 });
     sombra(b, 346, 199, 9, 2, n ? [14, 20, 40] : [90, 40, 60], 0.4); o.cesta(b, 322, 187, t1);
-    o.apoyo(b, "toby/rosca", 274, 181, n ? [12, 18, 34] : [84, 36, 48], 0.9); if (n) resplandor(b, 338, 202, 44);
-    o.perro(b, "toby/rosca", 274, 181, t1); [[268, 203], [318, 204], [330, 202], [300, 206], [282, 193]].forEach(([x, y]) => { b.pset(x, y, sakura[4]); b.pset(x + 1, y, sakura[3]); });
+    o.apoyo(b, "toby/rosca2", 274, 181, n ? [12, 18, 34] : [84, 36, 48], 0.9); if (n) resplandor(b, 338, 202, 44);
+    o.perro(b, "toby/rosca2", 274, 181, t1); [[268, 203], [318, 204], [330, 202], [300, 206], [302, 185]].forEach(([x, y]) => { b.pset(x, y, sakura[4]); b.pset(x + 1, y, sakura[3]); });
     if (n) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 344, 207, true, t1); }
   }
   if (mov.activo) { // pétalos que se sueltan de los cerezos y bajan meciéndose

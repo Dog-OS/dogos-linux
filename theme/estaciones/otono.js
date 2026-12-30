@@ -74,9 +74,9 @@ module.exports = function otono(n, { toby, charlotte } = {}) {
   P.branchTree(b, { x: 364, base: 199, trunk: 50, width: 7, depth: 5, spread: 0.6, up: 0.14, decay: 0.72, lean: -0.08, clumpR: [8, 13], tipClumps: 4, cols: cols.haya, bark: corteza, seed: 11, light: LUZ, cell: 2.6, gain: 1.2 });
   { const s = c(hex("#8f2420 #c93a2e #ea6a50 #fff3e2 #cbbfa9")); [[344, 207], [348, 209], [341, 209]].forEach(([x, y], k) => { b.pset(x, y, s[3]); b.pset(x + 1, y, s[4]); if (!k) { b.pset(x, y - 1, s[3]); y--; } b.pset(x - 1, y - 1, s[2]); b.pset(x, y - 1, s[1]); b.pset(x + 1, y - 1, s[1]); b.pset(x + 2, y - 1, s[0]); b.pset(x, y - 2, s[k ? 1 : 3]); b.pset(x + 1, y - 2, s[1]); }); } // setas
   if (charlotte) {
-    const x = toby ? 191 : 264, y = toby ? 183 : 182;
-    o.hojarasca(b, x + 23, y + 23, t1); o.apoyo(b, "charlotte/rosca", x, y, n ? [14, 16, 30] : [74, 32, 22], 0.9); if (n && !toby) resplandor(b, 252, 202, 50);
-    o.perro(b, "charlotte/rosca", x, y, t1); o.hojarasca(b, x + 23, y + 23, t1, true);
+    const x = toby ? 188 : 264, y = toby ? 183 : 182;
+    o.hojarasca(b, x + 23, y + 23, t1); o.apoyo(b, "charlotte/rosca3", x, y, n ? [14, 16, 30] : [74, 32, 22], 0.9); if (n && !toby) resplandor(b, 252, 202, 50);
+    o.perro(b, "charlotte/rosca3", x, y, t1); o.hojarasca(b, x + 23, y + 23, t1, true);
     if (n && !toby) { resplandor(b, 262, 200, 24, [255, 190, 104], 0.7); o.farolillo(b, 249, 209, true, t1); }
   }
   if (toby) { // unos 52 px por metro: manta de 1,6 m

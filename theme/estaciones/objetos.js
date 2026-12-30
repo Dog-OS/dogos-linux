@@ -2,7 +2,7 @@
 // Todos reciben `t`, que convierte un color de día en el de la hora de la escena.
 const { P, W, H, hex, mov, fino, sombra } = require("./comun");
 const PERROS = { toby: require("./perro"), charlotte: require("./charlotte") };
-const DORMIDO = { contento: "asomado", contenta: "descansa" };
+const DORMIDO = { contento: "recostado", contenta: "recostada" };
 const sprite = (nombre, aire = {}) => { let [quien, pose] = nombre.split("/"); if (mov.ojos) pose = (DORMIDO[pose] || pose) + (mov.ojos === "despiertos" ? "-despierto" : ""); return PERROS[quien](pose, aire[quien]); }; // "charlotte/rosca"
 const uno = (s) => hex(s)[0];
 

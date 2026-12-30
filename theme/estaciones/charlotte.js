@@ -62,6 +62,113 @@ function rasgosPerfil(b, x, y, baja = 0, dormida = false) {
   pon(b, dormida ? [[x - 4, y + 1, M(1)], [x - 3, y + 1, OJO], [x - 2, y + 1, OJO], [x - 1, y, M(1)]] : [[x - 3, y, OJO], [x - 2, y, OJO], [x - 3, y + 1, OJO], [x - 2, y + 1, M(0)], [x - 3, y - 1, M(6)], [x - 2, y - 1, M(6)], [x - 1, y, M(2)]]);
 }
 
+// Las roscas 2 y 3 y la panza están pintadas celda a celda, como Toby: 0 a 6, miel de oscuro a claro; a a g, blanco de la sombra
+// a la luz; R, G y O, lazos; T y t, trufa; q, boca; k y v, ojo y su brillo; p y P, rosa de la barriga. El punto es transparente
+const LETRA = { R: TELA.r, G: TELA.g, O: TELA.o, T: TRUFA, t: TRUFA2, q: BOCA, k: OJO, v: B(5), p: PIEL[0], P: PIEL[1] };
+for (let i = 0; i < 7; i++) { LETRA[i] = M(i); LETRA["abcdefg"[i]] = B(i); }
+const calca = (b, mapa, x0, y0) => mapa.trim().split("\n").forEach((f, y) => [...f].forEach((c, x) => { if (c !== ".") pon(b, [[x0 + x, y0 + y, LETRA[c]]]); }));
+// Cuerpo sin cabeza: cuello blanco, silla miel, franja blanca, grupa miel, muslo blanco y la cola que vuelve a la barbilla
+const ROSCA = `
+....................66655555..................
+.................666555555555fg6..............
+...............gg65555544455ffe5555...........
+..............gff655444444445fee55444.........
+.............gffe655444444443eee6544433.......
+............fddccd4444444433eedf5544333.......
+...........eddccdd4544443333eeeggff5443332....
+...........ddddddde444433e33eegggfff644332....
+...........eddddddd4333eeedegggfffff6544332...
+...........ddddddddde3eeeddgggffffee6654332...
+...........dddddddddddddccggffffeeff6f544332..
+...........dddddddddddccccgfffffeeffff654332..
+...........ddddddddddccccggfffeefffff6e543332.
+...........ddddddddddcccccggffffffffeefe54332.
+...........ddddddddddccccbgffffffffeefee43366.
+...........dddddddddddcbbcffffffffeeffed465ed.
+............ddddddddddcbbcfffffffffeeddcg665ed
+.............dddddddddcbbcefffffffeeddcgg6feed
+..............ddddddddcbbcdeefffeeddcggf6fefed
+...............dddddddccccddeeeddccggffeffeed.
+.................ddddddccccddccgggfffeffeeedd.
+.................dddeggcgggggfffeffffeeffedd..
+................efffffcffffffeefffffeeeeddc...
+...............ddddddfffffeeffffeeeeedddcc....
+..................dedddeedddddddddcccc........`;
+// Cabeza ladeada: el hocico baja en diagonal y la trufa queda sobre la cola
+const LADEADA = `
+................RG...GR..
+................RGGOGGR..
+....RG...GR.ggf.GG3O2GG..
+....RGGOGGR6ggff5432221..
+....GG3O2GG6ggff55432221.
+...432221566gggf55543221.
+..43222155666ggff5553221.
+..43221555556ggff65543221
+.4322215555566ggf6vk43221
+.3322255555556ggffkk43221
+.3222145555vk6gggf6553221
+.3222144555kk6ggggff64321
+.3221.445555566gggfff6ee1
+.32.1.44455566fggggfttted
+.2....e444556ffggggfTTTed
+......eff556ffggfffeeqfd.
+.......effffgffgfffefeed.
+........eeffffgffeeffed..
+..........eeffefffeeed...`;
+// Cabeza casi de frente, algo inclinada, con la barbilla en la cola
+const FRONTAL = `
+.................RG...GR.
+.................RGGOGGR.
+....RG...GR..ggf.GG3O2GG.
+....RGGOGGR6gggf5543221..
+....GG3O2GG6ggfe555432221
+...432221566ggfe555532221
+..4322215556ggff555543221
+..4322155556ggff655543221
+.43222155556ggff65vk53221
+.33222155556ggfff5kk43221
+.32221455vk6gggff55543221
+.32221455kk6gggff6554321.
+.3221.455556ggffff655321.
+.32.1.4445566gftttff6e21d
+.2....4344566ffTTTefee1dd
+......e4456gfffeqeff6ed..
+......ef6ffgfefefefffed..
+.......efffefffeefffeed..
+........eefeeffefeeedd...`;
+const enrosca = (cabeza, cerrados, despierta) => { const b = new P.Buf(46, 27); calca(b, ROSCA, 0, 2); calca(b, cabeza, 0, 6); if (!despierta) for (const [x, y, l] of cerrados) calca(b, l, x, 6 + y); return b; };
+
+// Panza arriba: la trufa al cielo y las orejas abiertas en el suelo con sus lazos, el pecho en arco, las manos dobladas por la
+// muñeca, una pata de atrás en alto y la otra en el suelo con la planta hacia nosotros; el lomo miel asoma por debajo
+const PANZA = `
+..........................................................fggf......
+.........................fgggf...........................fgggge.....
+........................fgggggff.........................ggtggd.....
+........................ggggggggfe.......................ggttfd.....
+........................gggffgfgfed......................gggfed.....
+........................ggfedefdedd.............fgf......fggfd......
+........................gfeddccc..............fggggf.....ggfed......
+.....................fgggffffffeeeeeee.......fgggggff...gggfd.......
+....................fgggfefeeeeeeeddedd......effgggggfe.ggfed.......
+.............dffe..fggfefeeddddddeeeddddd...deeffggggggfeggfd.......
+...........dfgggfe.fggggfdfggggggggfecdddd..eddeefggggggfgfed.......
+..........dfggfgggddgggfedggggggfgfgfeceeeefedddeeefgggggggfd.......
+.........dfgfcqcfggddgggfedggggfdfdfeeddeefffeedddeeefggggfdc..ffe..
+........dfggfTTcfgggcdeffecfggfecccccdddeeffeedpppddddeffedcdeffffe.
+.......defgfTTTTfgg654defedcfgggedddddeeeeffeeppPPppddddddccdefffffe
+.......e6ffftTTtfg65544deeedcfgggedceeeeeeeeedppPPPppdddcccdddeffffe
+......3555ffeggfg6555543deeddcfgggedceffffeeedddpppppdddccddcccdeffe
+......3555556gg665vk5543dfeeddcfgggedceffeeeeddeeffffffeedceefffceed
+.....3255vk66gg665kk5532fffeeddcfgggdceef65edeffggggggfffedcfgggfcdd
+...344245kk56gg6655555432ffeffeedfgggfdce554efgggggggggggfffgtgtgd..
+..34433345556gg665555433dfeefffeefgggffdc544fgggggggggggggggtgggtd..
+.34433223555fggf65554RG4GRfffeefffggfffdc443fgggggggfgggggfggtttgd..
+.43RG3GR45efggf555554GGOGG2fffeeffffffedc443efggggffgggfeffggtttgd..
+.43GGOGG34efgge545543RG2GR21eeefffeeeddc4433deffffeeffeeddcfggggf...
+.32RG1GR23dfgfe332223332221cccc443333333332ccdddeeeedddcc.ddeedd....
+.22111000.deffd...1222222110....222221111111bccccdddccbb...dddd.....
+..10000.............1111000.........................................`;
+
 const POSES = {
   // Echada de lado, relajada, con las patas recogidas junto al cuerpo
   echada(despierta) {
@@ -102,6 +209,11 @@ const POSES = {
     const b = reducir(g), m = new P.Buf(44, 27); for (let y = 0; y < 27; y++) for (let x = 0; x < 44; x++) m.pset(x, y, b.get(43 - x, y)); rasgosPerfil(m, 30, 15, 2, !despierta);
     monoLado(m, 34, 10); for (let y = 0; y < 27; y++) for (let x = 0; x < 44; x++) b.pset(x, y, m.get(43 - x, y)); return b;
   },
+  // Hecha una rosca, con la cabeza en un extremo y delante de todo; las dos versiones comparten el cuerpo
+  rosca2: (despierta) => enrosca(LADEADA, [[11, 10, "55"], [10, 11, "2002"], [18, 8, "55"], [18, 9, "002"]], despierta),
+  rosca3: (despierta) => enrosca(FRONTAL, [[9, 10, "55"], [8, 11, "2002"], [18, 8, "55"], [17, 9, "2002"]], despierta),
+  // Verano: panza arriba, con una pata de atrás en alto
+  panza(despierta) { const b = new P.Buf(68, 30); calca(b, PANZA, 0, 2); if (!despierta) for (const [x, y, l] of [[18, 19, "00"], [9, 20, "50"], [17, 20, "055"], [8, 21, "005"]]) calca(b, l, x, y); return b; },
   // De frente, echada y sonriendo, con sus lazos
   contenta(_, descansa, despierta) {
     const g = new P.Buf(37 * K, 29 * K);
@@ -116,9 +228,25 @@ const POSES = {
   },
   // La misma, sin la lengua: dormida, para la pantalla de bloqueo
   descansa(despierta) { return POSES.contenta(true, true, despierta); },
+  // Recostada en la puerta: la cabeza en el suelo, vencida hacia la pata izquierda, y el lomo como un bulto bajo detrás
+  recostada(despierta) {
+    const g = new P.Buf(39 * K, 21 * K), h = new P.Buf(g.w, g.h);
+    parte(g, [ell(26.6, 10.4, 10.6, 6.8)], { manchas: [[31.4, 6.4, 7, 5.4]], huecos: [[27, 6, 1.6, 6]], tono: [0.22, 0.88], dir: 0.6, largo: 3.2, s: 82 }); // lomo
+    parte(g, [ell(19.4, 12.8, 10.6, 5.2), ...flecos([[10, 11.4, -2, 1.8], [28.8, 11, 1.8, 2.4]])], { tono: [0.26, 0.88], dir: 1.57, largo: 3.4, s: 83 }); // cuello y pecho
+    parte(g, [cap(10, 14.2, 6, 16.8, 2.6, 2.3), cap(6, 17, 4.2, 17.4, 2.3, 2)], { tono: [0.5, 1.06], dir: 2.6, s: 84 });
+    parte(g, [cap(29, 14.6, 32.4, 16.8, 2.5, 2.3), cap(32.4, 17, 34, 17.4, 2.3, 2)], { tono: [0.44, 1.02], dir: 0.5, s: 85 });
+    deFrente(h, 19, 12.1, { s: 70 });
+    for (const d of [-1, 1]) parte(h, [cap(19 + d * 8.2, 13.2, 19 + d * (d < 0 ? 9 : 8.6), d < 0 ? 16.2 : 17, 1.5, 0.9)], { base: MIEL, tono: d < 0 ? [0.14, 0.6] : [0.06, 0.5], dir: 1.57 - d * 0.2, largo: 2.2, s: 88 + d }); // las orejas llegan al suelo
+    const c = Math.cos(0.16), n = Math.sin(0.16), cx = 19 * K, cy = 13 * K; // la cabeza se inclina unos 9 grados
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { const q = h.get(Math.round((x - cx) * c - (y - cy) * n + cx), Math.round((x - cx) * n + (y - cy) * c + cy)); if (q >>> 24) g.pset(x, y, q); }
+    const b = reducir(g); tapar(b); // el ojo del lado que cae va una celda más abajo
+    rasgosFrente({ pset: (x, y, q) => b.pset(x, y + (x < 18 && y < 15 ? 1 : 0), q) }, 19, 12, { ojos: despierta ? "abiertos" : "cerrados" }); mono(b, 11, 7); mono(b, 24, 4);
+    sobre(b, [[3, 18, B(1)], [5, 18, B(1)], [33, 18, B(1)], [35, 18, B(1)], [8, 15, M(6)], [30, 15, M(6)]]);
+    return P.crop(b, 1, 2, 37, 17);
+  },
 };
 // Al respirar, el lomo sube un píxel, como el de Toby. Despierta, menea la cola y recoge un poco la lengua
-const LOMO = { echada: [24, 46, 9], tendida: [24, 46, 9], rosca: [12, 36, 9] };
+const LOMO = { echada: [24, 46, 9], tendida: [24, 46, 9], panza: [20, 41, 11], rosca: [12, 36, 9], rosca2: [15, 35, 4], rosca3: [15, 35, 4], recostada: [27, 36, 8] };
 function inspirar(s, nombre) {
   const [x0, x1, fila] = LOMO[nombre] || [0, 0, 0], b = new P.Buf(s.w, s.h); b.px.set(s.px);
   for (let x = x0; x < x1; x++) for (let y = 1; y <= fila; y++) b.pset(x, y - 1, s.get(x, y));

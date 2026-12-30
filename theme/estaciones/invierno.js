@@ -30,6 +30,7 @@ function invierno(n, { toby, charlotte } = {}) {
   const techo = (x, y) => casas.some((q) => y < q.y && q.puerta(Math.round(x), Math.round(y)));
   const t1 = (v) => (n ? nocturno(v, 1.22, 0.5) : v), hy = 203;
   const casa = (de, pose, hx, dx, dy, morro) => {
+    if (mov.ojos) [dx, dy] = de === "toby" ? [6, -14] : [6, -10]; // en la pantalla de bloqueo, recostados con la cabeza en el suelo
     sombra(b, hx + 46, hy - 1, 38, 5, nieve[0], 0.6);
     const { puerta } = o.caseta(b, hx, hy, t1, { luz: n, de }), dentro = (x, y) => P.clamp(0.62 + (y - (hy - 18)) / 26, 0.6, 1);
     o.apoyo(b, pose, hx + dx, hy + dy, nieve[0], 0.9, hy);
