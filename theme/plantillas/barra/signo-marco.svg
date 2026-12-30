@@ -1,3 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" shape-rendering="crispEdges">
-<path fill="#@texto@" d="M3 8h42v6h-42zM3 14h7v26h-7zM38 14h7v26h-7zM10 34h28v6h-28z"/>
+<path fill="#@texto*0.250+#ffffff*0.750@" d="M3 3h42v3h-42zM3 6h3v32h-3zM38 13h4v19h-4zM10 32h28v3h-28z"/>
+<path fill="#@texto@" d="M6 6h39v4h-39zM6 10h4v28h-4zM38 10h7v3h-7zM42 13h3v25h-3zM38 32h4v6h-4zM10 35h28v3h-28z"/>
+<path fill="#@apagado*0.950+texto*0.050@" d="M10 10h28v3h-28zM3 38h42v4h-42z"/>
 </svg>

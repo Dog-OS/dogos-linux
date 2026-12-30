@@ -582,59 +582,19 @@ const horizonte = (t, rayo, triangulo) => [
 cielo("amanecer", ...horizonte(SOLT, SOLT[2], [1, 3, 5, 7]));
 cielo("atardecer", ...horizonte(PONIENTE, PONIENTE[1], [7, 5, 3, 1]));
 
-// ---- Signos de los paneles (música, wifi y ventanas), lisos y en tres tintas: sobre un botón normal, sobre uno encendido
-// ("-si", oscuro) y suaves ("-suave"). Van en un hueco de 24x24, así que sirven de fondo de un botón de GTK
-const SIGNOS = {
-  pausa: "###..###\n".repeat(10),
-  reproducir: "#........\n###......\n#####....\n#######..\n#########\n#########\n#######..\n#####....\n###......\n#........",
-  siguiente: "#......##\n##.....##\n###....##\n####...##\n#####..##\n#####..##\n####...##\n###....##\n##.....##\n#......##",
-  candado: "..####..\n.##..##.\n.#....#.\n.#....#.\n########\n########\n###..###\n###..###\n########\n########",
-  puntos: "##..##..##\n##..##..##",
-  ojo: "....#######....\n..###.....###..\n.##...###...##.\n##...#####...##\n##...#####...##\n##...#####...##\n.##...###...##.\n..###.....###..\n....#######....",
-  "ojo-no": "............##.\n...........##..\n....####..##...\n..###....##....\n.##.....##..##.\n##.....##....##\n##....##..#..##\n##...##..##..##\n.#..##..##..##.\n...##.....###..\n..##..#####....\n.##............\n##.............",
-};
-// Los de las capturas
-Object.assign(SIGNOS, {
-  flecha: "......#######\n.......######\n........#####\n........#####\n.......######\n......###..##\n.....###....#\n....###......\n...###.......\n..###........\n.###.........\n###..........\n##...........",
-  lapiz: ".........##..\n........####.\n.......######\n......#.#####\n.....###.###.\n....#####.#..\n...#######...\n..#######....\n.#######.....\n#.#####......\n##.###.......\n###.#........\n####.........",
-  marco: "#############\n#############\n##.........##\n##.........##\n##.........##\n##.........##\n##.........##\n##.........##\n#############\n#############",
-  letra: "###########\n###########\n##..###..##\n#...###...#\n....###....\n....###....\n....###....\n....###....\n....###....\n....###....\n..#######..\n..#######..",
-  pixelar: "###...###...\n###...###...\n###...###...\n...###...###\n...###...###\n...###...###\n###...###...\n###...###...\n###...###...\n...###...###\n...###...###\n...###...###",
-  pegatina: "....#####....\n..#########..\n.###.....###.\n.##.......##.\n##..##.##..##\n##..##.##..##\n##.........##\n##.#.....#.##\n##.##...##.##\n.##.#####.##.\n.###.....###.\n..#########..\n....#####....",
-  deshacer: "...##........\n..###........\n.##########..\n############.\n.###########.\n..###.....###\n...##......##\n...........##\n..........###\n...#########.\n...########..",
-  guardar: ".....###.....\n.....###.....\n.....###.....\n.....###.....\n..#########..\n...#######...\n....#####....\n.....###.....\n##....#....##\n##.........##\n##.........##\n#############\n#############",
-  copiar: "#########....\n#########....\n##.....##....\n##...........\n##..#########\n##..#########\n##..##.....##\n###.##.....##\n###.##.....##\n....##.....##\n....##.....##\n....#########\n....#########",
-  cerrar: "##.......##\n###.....###\n.###...###.\n..###.###..\n...#####...\n....###....\n...#####...\n..###.###..\n.###...###.\n###.....###\n##.......##",
-});
-SIGNOS.anterior = SIGNOS.siguiente.split("\n").map((l) => [...l].reverse().join("")).join("\n");
-for (const [n, filas] of Object.entries(SIGNOS)) {
-  const adorno = n === "candado";               // los demás son botones: "-si" es encendido o bajo el ratón
-  icono(`signo-${n}`, filas, { "#": adorno ? APA : TEX });
-  if (!adorno) icono(`signo-${n}-si`, filas, { "#": FONDO });
-  if (n === "puntos") icono("signo-puntos-suave", filas, { "#": APA });   // en las filas, sin recuadro
-}
-icono("signo-aviso", `
-.....##.....
-....####....
-....#..#....
-...##..##...
-...##..##...
-..###..###..
-..########..
-.####..####.
-.####..####.
-############
-############`, { "#": ALE });
 
-// ---- Ajustes, apagar y buscar, en el menú de programas y el wifi. Pintados celda a celda con codixel: piezas macizas, con la luz
-// arriba a la izquierda y el canto abajo. Dos tamaños dibujados aparte: 15x15 en 24x24 y 25x25 en 40x40. El engranaje pequeño lleva
-// seis dientes porque ocho, a ese tamaño, se funden. Letras: l luz, t cara, c y d el canto; en la lupa, b aro, s sombra, v cristal, w brillo
-const pintado = (nombre, filas, colores, silueta) => {   // "silueta" es el botón encendido: lisa, y pintada aparte para no perder los dientes
-  const n = filas.trim().split("\n").length;
-  guardar(nombre, mapa(filas, colores), n * 1.6, n * 1.6);
-  if (silueta) guardar(nombre + "-si", mapa(silueta, { "#": FONDO }), n * 1.6, n * 1.6);
-};
+// ---- Signos de los paneles: botones y adornos del menú, el wifi, la música y las capturas. Pintados celda a celda con codixel:
+// piezas macizas, con la luz arriba a la izquierda y el canto abajo. 15x15 celdas en 24x24; los dos "medio-", 25x25 en 40x40.
+// Letras: l luz, t cara, c y d canto; en la lupa, b aro, s sombra, v cristal y w brillo; x, el hueco del "!".
+// El segundo mapa, de "#", es el botón encendido: silueta lisa, pintada aparte para no perder los huecos.
+// El engranaje pequeño lleva seis dientes porque ocho, a ese tamaño, se funden
 const PIEZA = { l: mez(TEX, BLANCO, 0.75), t: TEX, c: mez(APA, TEX, 0.05), d: mez(SUP, APA, 0.7) };
+const ADORNO = { l: mez(APA, TEX, 0.45), t: APA, c: mez(APA, FONDO, 0.35) };   // sin botón: no compite con el texto
+const pintado = (nombre, filas, colores, silueta) => {
+  const lado = filas.trim().split("\n").length * 1.6;
+  guardar(nombre, mapa(filas, colores), lado, lado);
+  if (silueta) guardar(`${nombre}-si`, mapa(silueta, { "#": FONDO }), lado, lado);
+};
 pintado("medio-engranaje", `
 ..........lllll..........
 ..........ltttt..........
@@ -815,9 +775,575 @@ pintado("signo-lupa", `
 ..........sbbb.
 ...........sbb.
 ...............`, { l: mez(APA, TEX, 0.45), b: APA, s: mez(APA, FONDO, 0.35), v: mez(mez(FONDO, SUP, 0.45), APA, 0.2), w: mez(APA, TEX, 0.8) });
+const TECLAS = {};   // los de la música salen también en un aviso, más abajo
+TECLAS["anterior"] = `
+.lll.......lll.
+.ltt......lttt.
+.ltt.....ltttt.
+.ltt....lttttt.
+.ltt...ltttttt.
+.ltt..lttttttt.
+.ltt..lttttttt.
+.ltt..lttttttt.
+.ltt..cttttttt.
+.ltt...ctttttt.
+.ltt....cttttt.
+.ltt.....ctttt.
+.ltt......cttt.
+.ccc.......ccc.
+...............`;
+pintado("signo-anterior", TECLAS["anterior"], PIEZA, `
+...............
+.###.......###.
+.###......####.
+.###.....#####.
+.###....######.
+.###...#######.
+.###..########.
+.###..########.
+.###..########.
+.###...#######.
+.###....######.
+.###.....#####.
+.###......####.
+.###.......###.
+...............`);
+TECLAS["pausa"] = `
+..llll...llll..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..lttt...lttt..
+..cccc...cccc..
+...............`;
+pintado("signo-pausa", TECLAS["pausa"], PIEZA, `
+...............
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+..####...####..
+...............`);
+TECLAS["reproducir"] = `
+...ll..........
+...ltll........
+...ltttll......
+...ltttttll....
+...ltttttttll..
+...ltttttttttl.
+...ltttttttttt.
+...ltttttttttt.
+...ltttttttttc.
+...ltttttttcc..
+...ltttttcc....
+...ltttcc......
+...ltcc........
+...cc..........
+...............`;
+pintado("signo-reproducir", TECLAS["reproducir"], PIEZA, `
+...............
+...##..........
+...####........
+...######......
+...########....
+...##########..
+...###########.
+...###########.
+...###########.
+...##########..
+...########....
+...######......
+...####........
+...##..........
+...............`);
+TECLAS["siguiente"] = `
+.lll.......lll.
+.lttl......ltt.
+.ltttl.....ltt.
+.lttttl....ltt.
+.ltttttl...ltt.
+.lttttttl..ltt.
+.lttttttt..ltt.
+.lttttttt..ltt.
+.lttttttc..ltt.
+.ltttttc...ltt.
+.lttttc....ltt.
+.ltttc.....ltt.
+.lttc......ltt.
+.ccc.......ccc.
+...............`;
+pintado("signo-siguiente", TECLAS["siguiente"], PIEZA, `
+...............
+.###.......###.
+.####......###.
+.#####.....###.
+.######....###.
+.#######...###.
+.########..###.
+.########..###.
+.########..###.
+.#######...###.
+.######....###.
+.#####.....###.
+.####......###.
+.###.......###.
+...............`);
+const PUNTOS = `
+...............
+...............
+...............
+...............
+...............
+.lll..lll..lll.
+.ltt..ltt..ltt.
+.ltt..ltt..ltt.
+.ccc..ccc..ccc.
+...............
+...............
+...............
+...............
+...............
+...............`;
+pintado("signo-puntos", PUNTOS, PIEZA, `
+...............
+...............
+...............
+...............
+...............
+...............
+.###..###..###.
+.###..###..###.
+.###..###..###.
+...............
+...............
+...............
+...............
+...............
+...............`);
+pintado("signo-puntos-suave", PUNTOS, ADORNO);   // en las filas, sin recuadro
+pintado("signo-ojo", `
+...............
+...............
+.....lllll.....
+...lltttttll...
+..ltt.....ttt..
+.lt...lll...tt.
+lt...ltttt...lt
+lt...ltttt...lt
+ct...ctttc...tc
+.ct...ccc...tc.
+..ctt.....ttc..
+...cctttttcc...
+.....ccccc.....
+...............
+...............`, PIEZA, `
+...............
+...............
+.....#####.....
+...#########...
+..###.....###..
+.##...###...##.
+##...#####...##
+##...#####...##
+##...#####...##
+.##...###...##.
+..###.....###..
+...#########...
+.....#####.....
+...............
+...............`);
+pintado("signo-ojo-no", `
+..............l
+.............ll
+.....lllll..ll.
+...llttttt.ll..
+..ltt.....llt..
+.lt...ll.ll.tt.
+lt...lt.ll...lt
+lt...l.llc...lt
+ct....llcc...tc
+.cc..llcc...tc.
+....ll....ttc..
+...lltttttcc...
+..ll.ccccc.....
+.ll............
+ll.............`, PIEZA, `
+..............#
+.............##
+.....#####..##.
+...#######.##..
+..###.....###..
+.##...##.##.##.
+##...##.##...##
+##...#.###...##
+##....####...##
+.##..####...##.
+....##....###..
+...#########...
+..##.#####.....
+.##............
+##.............`);
+pintado("signo-candado", `
+...............
+.....lllll.....
+....ltttttl....
+....ltccctt....
+....lt...lt....
+....lt...lt....
+..llttlllttll..
+..ltttttttttt..
+..lttt...tttt..
+..lttt...lttt..
+..ltttt.ltttt..
+..ltttt.ltttt..
+..lttttlttttt..
+..ccccccccccc..
+...............`, ADORNO);
+pintado("signo-aviso", `
+......lll......
+.....ltttt.....
+.....ltttt.....
+....ltxxxtt....
+....ltxxxtt....
+...lttxxxttt...
+...lttxxxttt...
+..ltttxxxtttt..
+..ltttttttttt..
+.lttttxxxttttt.
+.lttttxxxttttt.
+ltttttttttttttt
+ltttttttttttttt
+ccccccccccccccc
+...............`, { l: mez(ALE, BLANCO, 0.4), t: ALE, c: mez(ALE, FONDO, 0.4), x: FONDO });
+pintado("signo-flecha", `
+......llllllll.
+......lttttttt.
+......cttttttt.
+.......ctttttt.
+.......ltttttt.
+......lttttttt.
+.....lttttcttt.
+....lttttc.ctt.
+...lttttc...cc.
+..lttttc.......
+.lttttc........
+.ltttc.........
+.cttc..........
+..cc...........
+...............`, PIEZA, `
+...............
+......########.
+......########.
+.......#######.
+........######.
+.......#######.
+......########.
+.....#####.###.
+....#####...##.
+...#####.......
+..#####........
+.#####.........
+.####..........
+..##...........
+...............`);
+pintado("signo-lapiz", `
+..........ll...
+.........lttl..
+........ddtttl.
+.......ltddttt.
+......ltttddtc.
+.....ltttttdc..
+....lttttttc...
+...cctttttc....
+...lcctttc.....
+..lttcctc......
+..ltttcc.......
+.ltttcc........
+.ltcc..........
+.cc............
+...............`, PIEZA, `
+...............
+..........##...
+.........####..
+........######.
+.......#.#####.
+......###.###..
+.....#####.#...
+....#######....
+...#.#####.....
+...##.###......
+..####.#.......
+..#####........
+.####..........
+.##............
+...............`);
+pintado("signo-marco", `
+...............
+.lllllllllllll.
+.ltttttttttttt.
+.ltccccccccctt.
+.lt.........lt.
+.lt.........lt.
+.lt.........lt.
+.lt.........lt.
+.lt.........lt.
+.lt.........lt.
+.ltllllllllltt.
+.ltttttttttttt.
+.ccccccccccccc.
+...............
+...............`, PIEZA, `
+...............
+...............
+.#############.
+.#############.
+.##.........##.
+.##.........##.
+.##.........##.
+.##.........##.
+.##.........##.
+.##.........##.
+.##.........##.
+.#############.
+.#############.
+...............
+...............`);
+pintado("signo-letra", `
+.lllllllllllll.
+.ltttttttttttt.
+.ltttttttttttt.
+.ltccctttccctt.
+.lt...ltt...tt.
+.cc...ltt...cc.
+......ltt......
+......ltt......
+......ltt......
+......ltt......
+......ltt......
+....lltttll....
+....ltttttt....
+....ccccccc....
+...............`, PIEZA, `
+...............
+.#############.
+.#############.
+.#############.
+.##...###...##.
+.##...###...##.
+......###......
+......###......
+......###......
+......###......
+......###......
+......###......
+....#######....
+....#######....
+...............`);
+pintado("signo-pixelar", `
+.lllccclllddd..
+.lttccctttddd..
+.lttccctttddd..
+.ccctttdddttt..
+.ccctttdddttt..
+.ccctttdddttt..
+.lttdddtttccc..
+.lttdddtttccc..
+.lttdddtttccc..
+.dddtttcccttt..
+.dddtttcccttt..
+.dddtttcccttt..
+.dddcccdddccc..
+.cccccccccccc..
+...............`, PIEZA, `
+...............
+.###...###.....
+.###...###.....
+.###...###.....
+....###...###..
+....###...###..
+....###...###..
+.###...###.....
+.###...###.....
+.###...###.....
+....###...###..
+....###...###..
+....###...###..
+...............
+...............`);
+pintado("signo-pegatina", `
+.....lllll.....
+...lltttttll...
+..ltttttttttl..
+..lt..ttt..tt..
+.ltt..ltt..ltt.
+.ltt..ltt..ltt.
+.lttlltttllttt.
+.ltttttttttttt.
+.lt..ttttt..tt.
+.ctl.......ltc.
+..ltll...lltt..
+..ctttllltttc..
+...cctttttcc...
+.....ccccc.....
+...............`, PIEZA, `
+...............
+.....#####.....
+...#########...
+..###########..
+..##..###..##..
+.###..###..###.
+.###..###..###.
+.#############.
+.#############.
+.##..#####..##.
+..##.......##..
+..####...####..
+...#########...
+.....#####.....
+...............`);
+pintado("signo-deshacer", `
+....ll.........
+...ltt.........
+..lttt.........
+.lttttllllll...
+ltttttttttttl..
+cttttttttttttl.
+.cttttcccctttt.
+..cttt....cttt.
+...ctt.....ltt.
+....cc.....ltt.
+.....llllllttt.
+.....ltttttttc.
+.....lttttttc..
+.....ccccccc...
+...............`, PIEZA, `
+...............
+....##.........
+...###.........
+..####.........
+.###########...
+#############..
+.#############.
+..####....####.
+...###.....###.
+....##.....###.
+...........###.
+.....#########.
+.....########..
+.....#######...
+...............`);
+pintado("signo-guardar", `
+.....lllll.....
+.....ltttt.....
+.....ltttt.....
+..llltttttlll..
+..ctttttttttc..
+...ctttttttc...
+....ctttttc....
+.....ctttc.....
+.ll...ccc...ll.
+.lt.........lt.
+.ltllllllllltt.
+.ltttttttttttt.
+.ltttttttttttt.
+.ccccccccccccc.
+...............`, PIEZA, `
+...............
+.....#####.....
+.....#####.....
+.....#####.....
+..###########..
+...#########...
+....#######....
+.....#####.....
+......###......
+.##.........##.
+.##.........##.
+.#############.
+.#############.
+.#############.
+...............`);
+pintado("signo-copiar", `
+.lllllllll.....
+.ltttttttt.....
+.ltttttttt.....
+.lttcccccc.....
+.ltt.lllllllll.
+.ltt.ltttttttt.
+.ltt.ltttttttt.
+.ltt.ltccccctt.
+.ltt.ltttttttt.
+.ccc.ltccccctt.
+.....ltttttttt.
+.....ltttttttt.
+.....ltttttttt.
+.....ccccccccc.
+...............`, PIEZA, `
+...............
+.#########.....
+.#########.....
+.##............
+.##............
+.##..#########.
+.##..#########.
+.##..#########.
+.##..##.....##.
+.##..#########.
+.....##.....##.
+.....#########.
+.....#########.
+.....#########.
+...............`);
+pintado("signo-cerrar", `
+.lll.......lll.
+.lttl.....lttt.
+.ltttl...ltttt.
+.cttttl.lttttc.
+..cttttlttttc..
+...ctttttttc...
+....ctttttc....
+....ltttttl....
+...ltttttttl...
+..lttttcttttl..
+.lttttc.cttttl.
+.ltttc...ctttt.
+.lttc.....cttt.
+.ccc.......ccc.
+...............`, PIEZA, `
+...............
+.###.......###.
+.####.....####.
+.#####...#####.
+..#####.#####..
+...#########...
+....#######....
+.....#####.....
+....#######....
+...#########...
+..#####.#####..
+.#####...#####.
+.####.....####.
+.###.......###.
+...............`);
 
 // Los de las teclas de música, al doble y en el color del foco, para el aviso que dice a quién han obedecido
-for (const n of ["anterior", "pausa", "reproducir", "siguiente"]) guardar(`../avisos/${n}`, doble(mapa(SIGNOS[n], { "#": ACE })), 48, 48);
+for (const [n, filas] of Object.entries(TECLAS)) guardar(`../avisos/${n}`, doble(mapa(filas, { l: mez(ACE, BLANCO, 0.5), t: ACE, c: mez(ACE, FONDO, 0.4) })), 48, 48);
 guardar("../avisos/musica-pausa", doble(mapa(NOTA, { l: mez(SUP, APA, 0.9), m: mez(SUP, APA, 0.65), s: mez(SUP, APA, 0.35) })), 48, 48);   // no suena nada
 
 // ---- Botones grandes (apagar, bloquear, capturar...): 24x24 celdas de 3 píxeles en 60x60, sin perros y con la forma de siempre.

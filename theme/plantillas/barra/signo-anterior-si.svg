@@ -1,3 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" shape-rendering="crispEdges">
-<path fill="#@fondo@" d="M10 8h6v32h-6zM35 8h3v32h-3zM32 11h3v26h-3zM29 14h3v20h-3zM26 18h3v12h-3zM22 21h4v6h-4z"/>
+<path fill="#@fondo@" d="M3 3h10v42h-10zM35 3h10v42h-10zM32 6h3v36h-3zM29 10h3v28h-3zM26 13h3v22h-3zM22 16h4v16h-4zM19 19h3v10h-3z"/>
 </svg>
