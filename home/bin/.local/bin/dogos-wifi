@@ -349,9 +349,9 @@ def dibujar(guardadas, otras):
             ver.update(todas=not ver["todas"], baja=0)
             pintar(True)
         n = len(otras) - VISIBLES
-        hoja.boton(0, y, 36, mas, texto=tr("Ver menos") if ver["todas"] else trn("Ver {n} más", "Ver {n} más", n).format(n=n))
-    hoja.boton(432, y, 36, avanzadas, signo="engranaje", clases="solo", ancho=36, derecha=True, ayuda=tr("Opciones avanzadas"))
-    return hoja, y + 36
+        hoja.boton(0, y, 40, mas, texto=tr("Ver menos") if ver["todas"] else trn("Ver {n} más", "Ver {n} más", n).format(n=n))
+    hoja.boton(432, y, 40, avanzadas, signo="engranaje", clases="solo", ancho=40, derecha=True, ayuda=tr("Opciones avanzadas"))
+    return hoja, y + 40
 
 
 def las_otras(hoja, y, otras):

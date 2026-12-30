@@ -16,6 +16,7 @@ Por eso se dibuja en celdas, y el tamaño se cuenta así:
 | Aviso grande de volumen y brillo | **80x25** | 160x50 | 128x40 |
 | Aviso grande del micrófono | **30x30** | 60x60 | 48x48 |
 | Signos de los paneles (pausa, candado, ojo...) | **15x15** | 30x30 | 24x24 |
+| Ajustes y apagar en botones de 64 | **25x25** | 50x50 | 40x40 |
 | Los de música en el aviso | **15x15**, al doble | 60x60 | 48x48 |
 
 ## Si tienes una imagen más grande

@@ -56,7 +56,7 @@ entry selection { background: @apagado; color: @fondo; }
 #lleno .tema { font-size: 18px; }
 .pie { background: @superficie; }
 #lleno { background: alpha(@fondo, 0.96); }
-.medio { background: no-repeat 0 0 / 36px 36px; }
+.medio { background: no-repeat 0 0 / 40px 40px; }
 scrollbar { background: none; }
 scrollbar slider { background: @apagado; min-width: 4px; min-height: 40px; border-radius: 2px; }
 """ + "".join(f"""
@@ -172,7 +172,7 @@ class Menu:
         if cosa.icono:
             return self.Gtk.Image(gicon=cosa.icono, pixel_size=lado)
         grande = lado > 32
-        s = self.Gtk.Box(width_request=36 if grande else 24, height_request=36 if grande else 24, halign=self.Gtk.Align.CENTER, valign=self.Gtk.Align.CENTER)
+        s = self.Gtk.Box(width_request=40 if grande else 24, height_request=40 if grande else 24, halign=self.Gtk.Align.CENTER, valign=self.Gtk.Align.CENTER)
         for clase in ("medio" if grande else "signo", cosa.signo):
             s.get_style_context().add_class(clase)
         hueco = self.Gtk.Box(width_request=lado, height_request=lado, halign=self.Gtk.Align.CENTER, valign=self.Gtk.Align.CENTER)
@@ -369,12 +369,12 @@ class Desplegable(Menu):
 
 class Pantalla(Menu):
     """A pantalla completa, con los iconos más grandes. El campo y la lista miden como cuatro programas."""
-    ICONO, FICHA, TEMA, ENTRE, SIGNO, BOTON, COLUMNAS = 64, 160, 168, 24, 36, 60, (4, 7)
+    ICONO, FICHA, TEMA, ENTRE, SIGNO, BOTON, COLUMNAS = 64, 160, 168, 24, 40, 64, (4, 7)
 
     def montar(self, ancho, alto):
         Gtk, p = self.Gtk, self.p
         p.llenar()
-        libre = alto - p.caja.get_margin_top() - (24 + 48 + 24) - (8 + 24 + 8 + 60 + 24)
+        libre = alto - p.caja.get_margin_top() - (24 + 48 + 24) - (8 + 24 + 8 + 64 + 24)
         medida, _ = self.colocar(ancho, libre)
 
         def centro(columnas):  # a mano: en múltiplos de 4 los bordes salen nítidos
