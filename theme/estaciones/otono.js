@@ -1,16 +1,25 @@
 // Otoño: un claro de la Selva Negra (Alemania) con prado, lago y bosque mixto.
 // Toby: descansa abrigado con un jersey de lana sobre su manta. Charlotte: en rosca, en una cama de hojas.
-const { P, W, H, LUZ, hex, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, oleaje, sombra, resplandor } = require("./comun");
+const { P, W, H, LUZ, hex, nocturno, momento, luz, FASES, luna, cieloEstrellado, bruma, cielos, cordillera, loma, monte, terreno, astro, cumulo, mov, copia, detras, oleaje, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
+const HORA = {
+  amanecer: { cielo: "#ffdf9c #fbd8a6 #edd0b6 #d2c8c8 #b1bbce #97abc8", aire: "#f2d6b2", sol: [255, 248, 222], halo: [255, 232, 180], nube: "#b9aebc #d6c2bc #f0d8bc #ffeccb", destello: [255, 236, 190], reflejo: 0.24, tono: { claro: [1, 0.93, 0.82], oscuro: [0.92, 0.92, 1.06], velo: [244, 222, 190], k: 0.12 } },
+  dia: { cielo: "#f8e3bd #f0dfc6 #dcdccd #c2d1d1 #a6c4d0 #8fb5c9", sol: [255, 246, 218], halo: [255, 240, 204], nube: "#cdbfb4 #e0d4c6 #f0e7d8 #fcf6e9", destello: [255, 243, 212], reflejo: 0.22 },
+  // El horizonte es amarillo y lo alto, ciruela: las copas naranjas caen sobre el malva y no se confunden
+  atardecer: { cielo: "#fbd67c #f0c484 #d0a88f #a08c9f #747699 #565d84", aire: "#bd9a8e", sol: [255, 238, 186], halo: [255, 212, 140], nube: "#6b6384 #8d7a90 #bb9a92 #eac592", destello: [255, 214, 142], reflejo: 0.27, tono: { claro: [0.93, 0.71, 0.55], oscuro: [0.62, 0.52, 0.7], velo: [96, 66, 100], k: 0.07 } },
+  noche: { cielo: "#5d5470 #4b4767 #393b5b #2a2f4d #1f2440 #171a30", nube: "#3a3a56 #474761 #585871 #6f6f86", destello: [204, 190, 190], reflejo: 0.22 },
+};
+
 // despejado: para el menú de arranque, sin el abedul que caería entre las cabezas de los perros
-module.exports = function otono(n, { toby, charlotte, despejado } = {}) {
-  const t1 = (v) => (n ? nocturno(v, 1.14, 0.46) : v), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.1, 0.4)) : l), agua = 142;
-  const cielo = n ? hex("#5d5470 #4b4767 #393b5b #2a2f4d #1f2440 #171a30") : hex("#f8e3bd #f0dfc6 #dcdccd #c2d1d1 #a6c4d0 #8fb5c9");
-  cielos(b, cielo, 116); if (n) estrellas(b, 31, 130, 76);
-  const nube = n ? hex("#3a3a56 #474761 #585871 #6f6f86") : hex("#cdbfb4 #e0d4c6 #f0e7d8 #fcf6e9");
+module.exports = function otono(m, { toby, charlotte, despejado } = {}, fase = "llena") {
+  m = momento(m); const n = m === "noche", enc = n || m === "atardecer", hora = HORA[m], tono = luz(m, hora.tono); // enc: luces encendidas
+  const t1 = (v) => (n ? nocturno(v, 1.14, 0.46) : tono(v, 0.55)), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.1, 0.4)) : l.map((v) => tono(v))), agua = 142;
+  const cielo = hex(hora.cielo);
+  cielos(b, cielo, 116); if (n) cieloEstrellado(b, 31, 130, 76, fase);
+  const nube = hex(hora.nube);
   [[286, 46, 70, 12], [92, 62, 46, 4]].forEach(([x, y, a, s]) => cumulo(b, x, y, a, nube, s));
-  const aire = cielo[1], r = P.rng(14), corteza = c(hex("#2c2224 #46342f #63493d #836451")), abeto = c(hex("#1b302c #284539 #3a5c47 #527557 #75956a"));
+  const aire = hora.aire ? o.uno(hora.aire) : cielo[1], r = P.rng(14), corteza = c(hex("#2c2224 #46342f #63493d #836451")), abeto = c(hex("#1b302c #284539 #3a5c47 #527557 #75956a"));
   // Lomas de abetos, una tras otra: cada una más clara y azul que la anterior
   const azul = c(hex("#26424a #355760 #486d72 #5f8583"));
   [[cordillera(104, 40, 150, 44), 0.66, 6, 3.2, 4], [loma(103, 15, 92, 8), 0.46, 9, 3.4, 5], [loma(117, 11, 74, 21), 0.26, 13, 4.2, 6]].forEach(([l, haze, h, paso, s], i) => {
@@ -35,20 +44,24 @@ module.exports = function otono(n, { toby, charlotte, despejado } = {}) {
   for (let fila = 0; fila < 2; fila++) { let k = fila * 5; for (let x = -6; x < W + 8; x += (fila ? 10 : 8) * (0.7 + r() * 0.7)) { const tipo = orden[k++ % 12]; arbol(tipo, x, ribera(x) + fila * 3 + 1, alto(x) * (tipo === "abeto" ? 1.28 : 0.84) * (0.8 + r() * 0.35) * (fila ? 0.82 : 1), fila ? 0.05 : 0.2, Math.round(x * 3 + fila * 777 + 40)); } }
   const verdin = c(hex("#3a4a2c #5a6636 #7f8344")); // la orilla lejana es hierba y juncos, sin línea de barro
   P.grass(b, { x0: 0, x1: W, count: 420, ground: (x) => agua - 1 - P.hash(Math.round(x * 3), 7) * 3, hmin: 1, hmax: 4, cols: verdin, seed: 33 });
+  if (m === "amanecer") bruma(b, agua - 6, 40, 6, [250, 228, 194], 0.5, 65);
+  // El sol va algo a la izquierda y la luna, a la derecha; en el menú de arranque, los dos en el mismo sitio
+  const ax = n && !despejado ? 212 : 176, reflejo = n && !despejado ? 0.36 * (fase ? FASES[fase].brillo / FASES.llena.brillo : 0) : hora.reflejo;
   // Lago: refleja el bosque; el sol se pinta después para que no se duplique
   const suave = (v) => { const u = P.clamp(v); return u * u * (3 - 2 * u); };
   const frente = (x) => 206 - 5 * P.clamp((80 - x) / 80) - 46 * suave((x - 126) / 140) - 14 * suave((x - 290) / 80) + 4 * (P.fbm(x * 0.05, 6, 2, 4) - 0.5);
   const prado = c(hex("#3f4a29 #5d6a33 #7f8a41 #a3a553 #c5bd70 #e0d596"));
   const cielos0 = copia(b), lago = (b, t, T) => {
   P.reflect(b, { y0: agua, y1: H, t, T, wob: (x, d) => (oleaje(x * 0.05, d * 0.7, t, T, 0.32, 4, 2, 61) - 0.5) * (1.5 + d * 0.35), cols: c(hex("#a8a896 #7f8d90 #586b78")), keep: 0.76, falloff: 0.005, squash: 1.5 });
-  for (let y = agua + 1; y < H; y++) for (let x = 0; x < W; x++) { const d = y - agua, v = oleaje(x * 0.035, d * 0.85, t, T, 0.3, 4, 2, 77) - 0.5 + Math.exp(-(((x - 176) / (5 + d * 0.13)) ** 2)) * 0.22; if (v > 0.23) P.blend(b, x, y, n ? [204, 190, 190] : [255, 243, 212], v > 0.33 ? 0.6 : 0.26); }
+  for (let y = agua + 1; y < H; y++) for (let x = 0; x < W; x++) { const d = y - agua, v = oleaje(x * 0.035, d * 0.85, t, T, 0.3, 4, 2, 77) - 0.5 + Math.exp(-(((x - ax) / (5 + d * 0.13)) ** 2)) * reflejo; if (v > 0.23) P.blend(b, x, y, hora.destello, v > 0.33 ? 0.6 : 0.26); }
   for (let x = 0; x < W; x++) if (P.fbm(x * 0.03, 3, 2, 12) > 0.44) P.blend(b, x, agua + 1, aire, 0.4);
   // Prado del claro
   // Orilla cercana: el fondo asoma en el agua baja y la hierba la cubre a trozos, sin borde marcado
   for (let x = 0; x < W; x++) { const q = frente(x), an = 5 + 7 * P.fbm(x * 0.04, 2, 2, 18); for (let y = Math.floor(q - an); y < q + 1; y++) P.blend(b, x, y, prado[1], [0, 0.14, 0.28, 0.44, 0.6][P.band(P.clamp(1 - (q - y) / an), 5, x, y, 0.9)]); }
   };
   lago(b, 0, 240);
-  astro(b, 176, 44, 10, n ? [246, 234, 212] : [255, 246, 218], n ? [150, 136, 168] : [255, 240, 204], n);
+  if (!n) astro(b, ax, 44, 10, hora.sol, hora.halo);
+  else if (fase) luna(b, ax, 44, 10, fase, (y) => P.ramp(cielo, 1 - y / 116), [246, 234, 212], [150, 136, 168], [160, 150, 184]);
   const orilla0 = copia(b);
   terreno(b, (x) => frente(x) + (P.fbm(x * 0.5, 4, 2, 41) - 0.5) * 3, prado, { s: 99, sx: 0.028, sy: 0.1, relieve: 4 });
   despejado || arbol("abedul", 318, frente(318) + 6, 62, 0.05, 23); arbol("arce", 240, frente(240) + 3, 26, 0.06, 51); arbol("tilo", 334, frente(334) + 2, 17, 0.08, 77, { depth: 2 });
@@ -76,15 +89,15 @@ module.exports = function otono(n, { toby, charlotte, despejado } = {}) {
   { const s = c(hex("#8f2420 #c93a2e #ea6a50 #fff3e2 #cbbfa9")); [[344, 207], [348, 209], [341, 209]].forEach(([x, y], k) => { b.pset(x, y, s[3]); b.pset(x + 1, y, s[4]); if (!k) { b.pset(x, y - 1, s[3]); y--; } b.pset(x - 1, y - 1, s[2]); b.pset(x, y - 1, s[1]); b.pset(x + 1, y - 1, s[1]); b.pset(x + 2, y - 1, s[0]); b.pset(x, y - 2, s[k ? 1 : 3]); b.pset(x + 1, y - 2, s[1]); }); } // setas
   if (charlotte) {
     const x = toby ? 188 : 264, y = toby ? 183 : 182;
-    o.hojarasca(b, x + 23, y + 23, t1); o.apoyo(b, "charlotte/rosca3", x, y, n ? [14, 16, 30] : [74, 32, 22], 0.9); if (n && !toby) resplandor(b, 252, 202, 50);
+    o.hojarasca(b, x + 23, y + 23, t1); o.apoyo(b, "charlotte/rosca3", x, y, n ? [14, 16, 30] : [74, 32, 22], 0.9); if (enc && !toby) resplandor(b, 252, 202, 50);
     o.perro(b, "charlotte/rosca3", x, y, t1); o.hojarasca(b, x + 23, y + 23, t1, true);
-    if (n && !toby) { resplandor(b, 262, 200, 24, [255, 190, 104], 0.7); o.farolillo(b, 249, 209, true, t1); }
+    if (enc && !toby) { resplandor(b, 262, 200, 24, [255, 190, 104], 0.7); o.farolillo(b, 249, 209, true, t1); }
   }
   if (toby) { // unos 52 px por metro: manta de 1,6 m
     o.tela(b, [[254, 194], [318, 192], [328, 208], [246, 210]], o.escoces, t1, { fleco: o.uno("#d9a441"), s: 8 });
-    o.apoyo(b, "toby/abrigado", 265, 183, n ? [14, 16, 30] : [40, 40, 34], 0.9); if (n) resplandor(b, 244, 202, 50);
+    o.apoyo(b, "toby/abrigado", 265, 183, n ? [14, 16, 30] : [40, 40, 34], 0.9); if (enc) resplandor(b, 244, 202, 50);
     o.perro(b, "toby/abrigado", 265, 183, t1); hojas(7, 248, 264, 194, 208); hojas(7, 308, 324, 194, 208);
-    if (n) { resplandor(b, 252, 200, 22, [255, 190, 104], 0.7); o.farolillo(b, 240, 209, true, t1); }
+    if (enc) { resplandor(b, 252, 200, 22, [255, 190, 104], 0.7); o.farolillo(b, 240, 209, true, t1); }
   }
   if (mov.activo) { // hojas que se lleva el viento y agua que apenas se mueve
     const q = P.rng(52), vuelan = Array.from({ length: 34 }, () => ({ x: 292 + q() * 96, y: 62 + q() * 56, ini: q(), vida: 0.42 + q() * 0.2, cae: 62 + q() * 52, lado: -50 - q() * 130, fase: q() * 7, am: 4 + q() * 6, p: caidas[(q() * 3) | 0] }));

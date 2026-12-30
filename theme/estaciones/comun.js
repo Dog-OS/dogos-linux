@@ -12,6 +12,21 @@ const nocturno = (c, k = 1, frio = 0.55) => {
   const l = Math.max(0.02, (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255), g = (0.055 + 0.56 * l ** 1.45) * k;
   return P.mix(c.map((v) => v * (g / l)), [0.64, 0.9, 1.22].map((v) => v * g * 255), frio).map((v) => Math.min(255, Math.round(v)));
 };
+// Momentos del día. Las escenas aceptan también true (noche) y false (día), como antes.
+const momento = (m) => (m === true ? "noche" : m || "dia");
+// Los siete dibujos de cada escena. La noche a secas es la de luna llena; leerMomento("noche_nueva") da ["noche", "nueva"]
+const NOMBRES = ["amanecer", "dia", "atardecer", "noche", "noche_nueva", "noche_creciente", "noche_menguante"];
+const leerMomento = (nombre) => { const [m, fase = "llena"] = nombre.split("_"); return [m, fase]; };
+// Sol bajo: lo claro toma el color del sol y lo oscuro el del cielo; `velo` es la bruma que lo aclara todo
+const SOL = {
+  amanecer: { claro: [1.0, 0.9, 0.87], oscuro: [0.92, 0.9, 1.06], velo: [240, 214, 216], k: 0.1 },
+  atardecer: { claro: [0.94, 0.72, 0.65], oscuro: [0.68, 0.5, 0.74], velo: [120, 70, 110], k: 0.07 },
+};
+// luz(momento)(color, fuerza): el tono de la hora. De día no toca nada; con fuerza 0.5, para perros y objetos, solo tiñe
+const luz = (m, propia) => { // `propia`: el sol bajo de cada estación, si no es el de la playa
+  const q = SOL[m] && (propia || SOL[m]); if (m === "noche") return (c) => nocturno(c, 1.08); if (!q) return (c) => c;
+  return (c, f = 1) => { const l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255; return P.mix(c, P.mix(c.map((v, i) => v * (q.oscuro[i] + (q.claro[i] - q.oscuro[i]) * l)), q.velo, q.k), f).map((v) => Math.min(255, Math.round(v))); };
+};
 // Más pasos de color en el cielo: las franjas dejan de verse duras
 const cielos = (b, cols, y1) => P.sky(b, { cols: Array.from({ length: 13 }, (_, i) => P.ramp(cols, i / 12)), y1, dither: 0.6 });
 
@@ -40,18 +55,50 @@ function terreno(b, borde, cols, { s = 1, sx = 0.02, sy = 0.07, relieve = 5, x0 
   P.surface(b, { height: h, cols, relief: relieve, light: LUZ, ambient: 0.4, gain, dither, mask: (x, y) => x >= x0 && x < x1 && y >= borde(x) });
 }
 
-function astro(b, x0, y0, r, col, halo, luna) {
+function astro(b, x0, y0, r, col, halo) {
   for (let y = y0 - r * 4; y <= y0 + r * 4; y++) for (let x = x0 - r * 4; x <= x0 + r * 4; x++) {
     const d = Math.hypot(x - x0, y - y0);
-    if (d <= r + 0.2) {
-      const mancha = luna && P.fbm(x * 0.2, y * 0.2, 2, 8) > 0.56;
-      b.pset(x, y, mancha ? P.mix(col, halo, 0.28) : col);
-    } else P.blend(b, x, y, halo, [0, 0.07, 0.16, 0.28][P.band(P.clamp(1 - (d - r) / (r * 3)) ** 1.6, 4, x, y)]);
+    if (d <= r + 0.2) b.pset(x, y, col);
+    else P.blend(b, x, y, halo, [0, 0.07, 0.16, 0.28][P.band(P.clamp(1 - (d - r) / (r * 3)) ** 1.6, 4, x, y)]);
   }
 }
 function estrellas(b, s, n, hasta) {
   const r = P.rng(s);
   for (let i = 0; i < n; i++) { const x = r() * W, y = r() ** 1.4 * hasta, v = r(); P.blend(b, x, y, [226, 234, 248], v < 0.7 ? 0.3 : v < 0.93 ? 0.6 : 1); }
+}
+// Las cuatro lunas del hemisferio norte. `lado`: 1 iluminada a la derecha, -1 a la izquierda, 0 entera; `corte`: dónde
+// cae el límite de la sombra, de 0 (cuarto) a 1 (nada); `halo` y `brillo`, su luz en el cielo y en el agua
+const FASES = {
+  nueva: { lado: 1, corte: 1, halo: 0, brillo: 0.12, estrellas: 110 },
+  creciente: { lado: 1, corte: 0.36, halo: 0.6, brillo: 0.52 },
+  llena: { lado: 0, halo: 1, brillo: 0.76 },
+  menguante: { lado: -1, corte: 0.36, halo: 0.6, brillo: 0.52 },
+};
+// `ceniza`: el tono de la parte en sombra. `fondo(y)` es el color del cielo: la parte en sombra es ese color algo aclarado, y es opaca
+function luna(b, x0, y0, r, fase, fondo, col = [245, 241, 226], halo = [124, 156, 200], ceniza = [138, 160, 196]) {
+  const q = FASES[fase], R = r * (q.halo < 1 ? 2.8 : 4), giro = q.lado * 0.3;
+  for (let y = y0 - r * 4; y <= y0 + r * 4; y++) for (let x = x0 - r * 4; x <= x0 + r * 4; x++) {
+    const dx = x - x0, dy = y - y0, d = Math.hypot(dx, dy);
+    if (d > r + 0.2) { // el halo sale de la parte iluminada
+      const e = Math.hypot(dx - q.lado * r * 0.35, dy); if (q.halo) P.blend(b, x, y, halo, [0, 0.07, 0.16, 0.28][P.band(P.clamp(1 - (e - r) / (R - r)) ** 1.6, 4, x, y)] * q.halo);
+      continue;
+    }
+    const mancha = P.fbm((dx + 74) * 0.2, (dy + 46) * 0.2, 2, 8) > 0.56, sombra = P.mix(fondo(y), ceniza, mancha ? 0.1 : 0.16);
+    // Coordenadas inclinadas: la luz viene un poco de abajo, de donde está el sol
+    const u = (dx * Math.cos(giro) + dy * Math.sin(giro)) * q.lado, v = -dx * Math.sin(giro) + dy * Math.cos(giro);
+    const clara = !q.lado || (q.corte < 1 && u > q.corte * Math.sqrt(Math.max(0, (r + 0.2) ** 2 - v * v)));
+    const filo = q.corte === 1 && d > r - 0.75;
+    b.pset(x, y, clara ? (mancha ? P.mix(col, halo, q.lado ? 0.12 : 0.28) : col) : filo ? P.mix(sombra, [168, 188, 218], u > 0 ? 0.38 : 0.08) : sombra);
+  }
+}
+// Cielo de noche: con luna nueva se ven más estrellas
+const cieloEstrellado = (b, s, n, hasta, fase) => { estrellas(b, s, n, hasta); if (FASES[fase]?.estrellas) estrellas(b, 33, FASES[fase].estrellas, 56); };
+// Bruma en bandas alrededor de la fila `y`, más densa a trozos
+function bruma(b, y, arriba, abajo, col, fuerza, s) {
+  for (let j = y - arriba; j <= y + abajo; j++) for (let x = 0; x < W; x++) {
+    const v = 1 - (j < y ? (y - j) / arriba : (j - y) / abajo);
+    P.blend(b, x, j, col, [0, 0.25, 0.5, 0.75, 1][P.band(P.clamp(v + (P.fbm(x * 0.015, j * 0.09, 2, s) - 0.5) * 0.6 * Math.min(1, v * 3)), 5, x, j, 0.3)] * fuerza);
+  }
 }
 // Cúmulo: burbujas de aire con base plana, iluminadas como un cuerpo
 function cumulo(b, x, base, ancho, cols, s, haze = 0, hazeCol) {
@@ -124,4 +171,4 @@ function resplandor(b, x0, y0, r, col = [255, 190, 104], fuerza = 1) {
     b.pset(x, y, P.mix(c, col.map((q) => Math.min(255, q * (0.3 + l * 1.15))), Math.min(1, a * 1.75)));
   }
 }
-module.exports = { P, W, H, LUZ, hex, rampa, nocturno, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, escala, mov, perros, copia, detras, oleaje, fino, sombra, resplandor };
+module.exports = { P, W, H, LUZ, hex, rampa, nocturno, momento, NOMBRES, leerMomento, luz, FASES, luna, cieloEstrellado, bruma, cielos, cordillera, loma, monte, terreno, astro, estrellas, cumulo, pinoNevado, escala, mov, perros, copia, detras, oleaje, fino, sombra, resplandor };

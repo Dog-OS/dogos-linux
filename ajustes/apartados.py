@@ -6,6 +6,7 @@ import tomllib
 from pathlib import Path
 
 import catalogo
+import cielo
 import propios
 from idioma import tr
 
@@ -110,7 +111,8 @@ def todo(ajustes, muestra):
             return None
         campos = ("titulo", "ayuda", "tipo", "rango", "unidad", "valor", "texto", "elegir")
         opciones = [{"valor": o, "titulo": t, "muestra": muestra(a, o)} for o, t in a.get("opciones", {}).items()]
-        return {"clave": clave, "clase": "ajuste", "opciones": opciones} | {c: a[c] for c in campos if c in a}
+        hecho = {"clave": clave, "clase": "ajuste", "opciones": opciones} | {c: a[c] for c in campos if c in a}
+        return hecho | {"ayuda": horas_de_hoy()} if clave == "momento" else hecho
 
     def fila(clave):
         a = bruto["accion"].get(clave)
@@ -150,14 +152,20 @@ def todo(ajustes, muestra):
         apartados.append({"clave": a["clave"], "tema": tr(a["tema"]), "titulo": tr(a["titulo"]), "icono": a["icono"],
                           "busca": tr(a["busca"]) if "busca" in a else "", "bloques": bloques})
     valores = {k: a["valor"] for k, a in ajustes.items()}
-    return {"textos": textos(), "paisaje": str(REPO / "theme/fondos"), "ahora": momento_ahora(), "apartados": apartados, "acerca": acerca(), "homenaje": homenaje(),
+    return {"textos": textos(), "paisaje": str(REPO / "theme/fondos"), "ahora": cielo.dibujo(cielo.momento()), "luna": cielo.dibujo("noche"), "apartados": apartados, "acerca": acerca(), "homenaje": homenaje(),
             "piezas": [[k, a["titulo"], catalogo.propias(k)] for k, a in ajustes.items() if "pieza" in a],
             "ajustes": {k: ajuste(k) for k in ("barra", "letra")}, "valores": valores,
             "atajos": [[tr(t), [[teclas.split(), tr(que)] for teclas, que in lista]] for t, lista in bruto["atajos"].items()]}
 
 
-def momento_ahora():
-    return "dia" if 7 <= time.localtime().tm_hour < 19 else "noche"
+def horas_de_hoy():
+    """Las del sol en la ciudad del clima, y la luna."""
+    luna = {"nueva": tr("luna nueva"), "creciente": tr("luna creciente"), "llena": tr("luna llena"), "menguante": tr("luna menguante")}[cielo.fase()]
+    horas = [f"{h.hour}:{h.minute:02}" for h, _ in cielo.tramos()]
+    if not horas:  # cerca de los polos hay días sin amanecer
+        return tr("Hoy el sol no sale o no se pone. De noche, {luna}").format(luna=luna)
+    return tr("Hoy amanece a las {amanecer}, es de día a las {dia}, atardece a las {atardecer} y anochece a las {noche}, con {luna}").format(
+        amanecer=horas[0], dia=horas[1], atardecer=horas[2], noche=horas[3], luna=luna)
 
 
 def por_fecha():

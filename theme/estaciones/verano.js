@@ -1,6 +1,6 @@
 // Verano: la bahía de Santa Marta (Colombia), con El Morro al fondo y una canoa de pescadores.
 // Toby: dormido en una toalla, bajo un parasol de colores. Charlotte: tendida de lado en la suya.
-const { P, W, H, LUZ, hex, nocturno, cielos, monte, terreno, astro, estrellas, cumulo, mov, copia, detras, oleaje, fino, sombra, resplandor } = require("./comun");
+const { P, W, H, LUZ, hex, nocturno, momento, luz, FASES, luna, cieloEstrellado, cielos, monte, terreno, astro, cumulo, mov, copia, detras, oleaje, fino, sombra, resplandor } = require("./comun");
 const o = require("./objetos");
 
 // Perfil de El Morro tomado de fotografías: cresta larga a la izquierda y pared a la derecha
@@ -35,14 +35,26 @@ function palmera(b, x0, base, alto, inc, L, s, c) {
   const coco = c(hex("#4a3423 #76522f #a37a45")); [[-3, 2], [2, 3], [-1, 4], [4, 1]].forEach(([i, j]) => { for (let a = 0; a < 3; a++) for (let d = 0; d < 3; d++) b.pset(px + i + a, py + j + d, coco[a + d < 2 ? 2 : a + d < 4 ? 1 : 0]); });
 }
 
-module.exports = function verano(n, { toby, charlotte } = {}) {
-  const t1 = (v) => (n ? nocturno(v, 1.12, 0.5) : v), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.08)) : l), hor = 104;
-  const cielo = n ? hex("#4a6a8f #375379 #274165 #1b3152 #142442 #0f1a34") : hex("#f3ead2 #d9e8e2 #b3dbe6 #8cc8e0 #6bb1d8 #549bcb");
-  cielos(b, cielo, hor); if (n) estrellas(b, 21, 170, 88);
+// Lo que cambia con la hora, además del tono general de `luz`
+const HORA = {
+  amanecer: { cielo: "#f8dcbc #f4cdbd #e8c5cc #cbc6dc #a9c1df #8fb6dc", sol: [255, 247, 226], halo: [255, 236, 208], nube: "#bdb6cf #dcc6d2 #f3d9d4 #fff0e0", destello: [255, 236, 218], espuma: [255, 247, 240], reflejo: 0.7 },
+  dia: { cielo: "#f3ead2 #d9e8e2 #b3dbe6 #8cc8e0 #6bb1d8 #549bcb", sol: [255, 250, 226], halo: [255, 248, 224], nube: "#b7cddd #d6e3ea #eef3f4 #fffefa", destello: [244, 252, 244], espuma: [255, 255, 250], reflejo: 0.62 },
+  atardecer: { cielo: "#f0ab74 #e58f78 #c97c88 #9f6d95 #776292 #575582", sol: [255, 232, 178], halo: [255, 190, 134], nube: "#6f5a86 #9a6b8c #cf8688 #f2b08c", destello: [255, 200, 148], espuma: [250, 220, 208], reflejo: 0.85 },
+  noche: { cielo: "#4a6a8f #375379 #274165 #1b3152 #142442 #0f1a34", nube: "#2f4a6e #3b587d #4a688d #5f7ea2", destello: [150, 178, 206], espuma: [190, 206, 224], reflejo: 0 },
+};
+
+// `fase`, solo de noche: nueva, creciente, llena, menguante o null (sin luna)
+module.exports = function verano(m, { toby, charlotte } = {}, fase = "llena") {
+  m = momento(m); const n = m === "noche", enc = n || m === "atardecer", q = HORA[m], tono = luz(m), bajo = m === "amanecer" || m === "atardecer"; // enc: luces encendidas
+  const t1 = (v) => (n ? nocturno(v, 1.12, 0.5) : tono(v, 0.55)), b = new P.Buf(W, H), c = (l) => l.map((v) => tono(v)), hor = 104;
+  const cielo = hex(q.cielo);
+  cielos(b, cielo, hor); if (n) cieloEstrellado(b, 21, 170, 88, fase);
   const sx = 74;
-  astro(b, sx, 46, 10, n ? [245, 241, 226] : [255, 250, 226], n ? [124, 156, 200] : [255, 248, 224], n);
-  const nube = n ? hex("#2f4a6e #3b587d #4a688d #5f7ea2") : hex("#b7cddd #d6e3ea #eef3f4 #fffefa");
-  [[214, 58, 84, 5], [20, 84, 52, 8]].forEach(([x, y, a, s]) => cumulo(b, x, y, a, nube, s));
+  const lx = 243, ly = 44; // la luna, entre El Morro y la palmera; de noche la nube se aparta
+  if (!n) astro(b, sx, 46, 10, q.sol, q.halo);
+  else if (fase) luna(b, lx, ly, 10, fase, (y) => P.ramp(cielo, 1 - y / hor));
+  const nube = hex(q.nube);
+  [[n ? 150 : 214, 58, 84, 5], [20, 84, 52, 8]].forEach(([x, y, a, s]) => cumulo(b, x, y, a, nube, s));
   const aire = cielo[1], leja = (l, k) => l.map((v) => P.mix(v, aire, k));
   // Cerros secos de la bahía, a la derecha
   monte(b, (x) => 110 - Math.max(0, x - 246) * 0.2 * (0.8 + 0.4 * P.fbm(x * 0.05, 8, 3, 9)), hor, leja(c(hex("#4c6b66 #648279 #83998a #a4b19b")), 0.5), { s: 14 });
@@ -55,14 +67,16 @@ module.exports = function verano(n, { toby, charlotte } = {}) {
   for (let i = 0; i < 46; i++) { const u = 0.05 + rr() * 0.9, x = mx + u * mw, y = cima(x) + (rr() ** 1.6) * (hor - cima(x)) * (u > 0.68 ? 0.3 : 0.8); matas.push({ x, y: Math.min(y, hor - 3), r: 1.4 + rr() * 1.8, z: rr() * 3 }); }
   P.foliage(b, matas, { cols: mata, cell: 1.5, edge: 0.6, light: LUZ, gain: 1.25, seed: 3 });
   const cal = leja(c(hex("#a9a396 #d8d2c2 #f7f3e6")), 0.08); // faro y restos del fuerte
-  { const x = Math.round(mx + mw * 0.71), y = Math.round(cima(x)); for (let j = 0; j < 11; j++) for (let i = 0; i < 3; i++) b.pset(x + i, y - j, j > 7 && j < 10 ? (n ? [255, 226, 150] : leja(c(hex("#c94f43")), 0.1)[0]) : cal[2 - i]); b.pset(x + 1, y - 11, cal[0]); b.rect(x - 11, y - 1, x - 3, y + 2, cal[1]); b.rect(x - 11, y - 1, x - 3, y, cal[2]); for (const i of [-9, -6]) b.pset(x + i, y + 1, cal[0]); }
+  { const x = Math.round(mx + mw * 0.71), y = Math.round(cima(x)); for (let j = 0; j < 11; j++) for (let i = 0; i < 3; i++) b.pset(x + i, y - j, j > 7 && j < 10 ? (enc ? [255, 226, 150] : leja(c(hex("#c94f43")), 0.1)[0]) : cal[2 - i]); b.pset(x + 1, y - 11, cal[0]); b.rect(x - 11, y - 1, x - 3, y + 2, cal[1]); b.rect(x - 11, y - 1, x - 3, y, cal[2]); for (const i of [-9, -6]) b.pset(x + i, y + 1, cal[0]); }
   { const x = mx + 26, y = Math.round(cima(x)) + 1; b.rect(x, y - 1, x + 13, y + 3, cal[1]); b.rect(x, y - 1, x + 13, y, cal[2]); for (let i = 2; i < 13; i += 3) b.rect(x + i, y + 1, x + i + 1, y + 3, cal[0]); }
-  if (n) resplandor(b, mx + mw * 0.71 + 1, cima(mx + mw * 0.71) - 8, 9, [255, 214, 140], 0.9);
+  if (enc) resplandor(b, mx + mw * 0.71 + 1, cima(mx + mw * 0.71) - 8, 9, [255, 214, 140], 0.9);
+
+  if (m === "amanecer") for (let y = hor - 26; y <= hor; y++) for (let x = 0; x < W; x++) P.blend(b, x, y, [247, 220, 208], [0, 0.12, 0.24, 0.38, 0.5][P.band(P.clamp((y - hor + 26) / 26 + (P.fbm(x * 0.015, y * 0.09, 2, 61) - 0.5) * 0.5), 5, x, y, 0.3)]); // bruma sobre el agua
 
   // Mar en calma: ondas bajas en perspectiva, del azul profundo al turquesa transparente
   const orilla = (x) => 190 - 30 * P.clamp(x / 384) ** 1.1 - 13 * P.clamp((x - 170) / 214) ** 1.6 + (P.fbm(x * 0.022, 4, 2, 7) - 0.5) * 9;
-  const mar = c(hex("#286a90 #3581a1 #4599ae #60b1b6 #8bcabe #bce2cb")), destello = n ? [150, 178, 206] : [244, 252, 244];
-  const arenoso = (l) => (n ? l.map((v) => nocturno(v, 1.02, 0.74)) : l), arena = arenoso(hex("#c4954f #d9ad60 #e9c477 #f2d58d #f9e4a8 #fdf0c6")), mojada = arenoso(hex("#a57c47 #bd935a #d2aa6d"));
+  const destello = q.destello, mar = c(hex("#286a90 #3581a1 #4599ae #60b1b6 #8bcabe #bce2cb")).map((v, i) => (bajo ? P.mix(v, m === "amanecer" ? cielo[2] : [122, 88, 142], 0.36 - i * 0.03) : v)); // con el sol bajo, el agua devuelve el cielo
+  const arenoso = (l) => (n ? l.map((v) => nocturno(v, 1.02, 0.74)) : c(l)), arena = arenoso(hex("#c4954f #d9ad60 #e9c477 #f2d58d #f9e4a8 #fdf0c6")), mojada = arenoso(hex("#a57c47 #bd935a #d2aa6d"));
   terreno(b, orilla, arena, { s: 80, sx: 0.034, sy: 0.11, relieve: 1.5, gain: 1.14, dither: 0.3 });
   // El mar completo en el instante t; con t = 0 es el fondo fijo. La orilla avanza y retrocede cada
   // 6 s, y las ondas nacen lejos, crecen y se deshacen en la arena
@@ -75,12 +89,16 @@ module.exports = function verano(n, { toby, charlotte } = {}) {
     const pend = (oleaje(x * kx, z * 9, t, T, 0.2, 3, 3, 71) - 0.5) * 0.36 + (oleaje(x * kx * 2.2 + 40, z * 21, t, T, 0.25, 4, 2, 73) - 0.5) * 0.36;
     const fondo = (P.fbm(x * 0.02, y * 0.07, 2, 90) - 0.5) * 0.3 * u; // bajíos de arena y manchas de algas
     b.pset(x, y, mar[P.band(P.clamp(u ** 1.7 * 0.92 + 0.05 + pend * 0.36 + fondo), 6, x, y, 0.2)]);
-    const cam = Math.exp(-(((x - sx) / (8 + d * 0.3)) ** 2)), br = pend * 2.4 + cam * 0.62;
-    if (br > 0.62) P.blend(b, x, y, destello, br > 0.86 ? 0.8 : 0.4);
+    const cam = Math.exp(-(((x - sx) / (8 + d * 0.3)) ** 2)), br = pend * 2.4 + cam * q.reflejo, op = (v) => (v > 0.86 ? 0.8 : v > 0.62 ? 0.4 : 0);
+    P.blend(b, x, y, destello, op(br));
+    if (n && fase) { // reflejo de la luna: solo lo que añade al brillo que el agua ya tenía. Acaba antes de la espuma
+      const cl = Math.exp(-(((x - lx) / (7 + d * 0.18)) ** 2)) * P.clamp((orilla(x) - 22 - y) / 10), mas = 1 - (1 - op(pend * 2.4 + cl * FASES[fase].brillo)) / (1 - op(br));
+      P.blend(b, x, y, destello, mas);
+    }
   }
   for (let j = 1; j < 9; j++) for (let x = mx - 2; x < mx + mw + 2; x++) { const w = Math.round((P.fbm(x * 0.09, j, 2, 44) - 0.5) * (2 + j)), q = b.get(x + w, hor - Math.round(j * 1.5)); if (x + w > mx && cima(x + w) < hor - j * 1.5) P.blend(b, x, hor + j, P.unpack(q), 0.5 - j * 0.045); } // reflejo del Morro
   const bote = 121 + Math.round(Math.sin(2 * Math.PI * 6 * t / T) * 0.8); // la canoa sube y baja un píxel
-  o.canoa(b, 46, bote, t1, { farol: n }); if (n) resplandor(b, 72, bote - 7, 24, [255, 196, 112], 0.8);
+  o.canoa(b, 46, bote, t1, { farol: enc }); if (enc) resplandor(b, 72, bote - 7, 24, [255, 196, 112], 0.8);
 
   const paso = (4 * t / T) % 1, NUDOS = [[-26, 0.5, 0], [-17, 0.7, 0.4], [-8, 1, 0.62], [0, 1.4, 0.8]], mez = (a, b) => a + (b - a) * paso;
   const lineas = [[0, 1.9, 1, 0, 0], ...[2, 1, 0].map((i) => [...NUDOS[i].map((v, k) => mez(v, NUDOS[i + 1][k])), NUDOS[i][0], NUDOS[i + 1][0]])];
@@ -91,7 +109,7 @@ module.exports = function verano(n, { toby, charlotte } = {}) {
       // Lejos avanzan parejas; solo al llegar siguen el vaivén de la orilla. La forma pasa poco a poco de una a la siguiente
       const forma = mez(P.fbm(x * 0.05, de, 3, 15), P.fbm(x * 0.05, a, 3, 15)), grosor = mez(P.fbm(x * 0.09, de + 3, 2, 19), P.fbm(x * 0.09, a + 3, 2, 19));
       const yc = orilla(x) + (q - orilla(x)) * P.clamp(1 + des / 9) + des + (forma - 0.5) * 5, g = gr * (0.6 + grosor * 0.9);
-      for (let y = Math.floor(yc - g); y <= yc + g; y++) { const v = (1 - Math.abs(y - yc) / g) * k + (P.fbm(x * 0.3, y * 0.5, 2, 23) - 0.5) * 0.6; if (v > 0.14) P.blend(b, x, y, n ? [190, 206, 224] : [255, 255, 250], v > 0.5 ? 0.92 : v > 0.3 ? 0.6 : 0.3); }
+      for (let y = Math.floor(yc - g); y <= yc + g; y++) { const v = (1 - Math.abs(y - yc) / g) * k + (P.fbm(x * 0.3, y * 0.5, 2, 23) - 0.5) * 0.6; if (v > 0.14) P.blend(b, x, y, HORA[m].espuma, v > 0.5 ? 0.92 : v > 0.3 ? 0.6 : 0.3); }
     }
   }
   };
@@ -113,8 +131,8 @@ module.exports = function verano(n, { toby, charlotte } = {}) {
     const x = toby ? 0 : 84, [pose, cx, cy, desde] = mov.ojos ? ["charlotte/panza", 160 + x, 180, 197] : ["charlotte/tendida", 164 + x, 185]; // al bloquear, panza arriba
     o.tela(b, [[168 + x, 191], [225 + x, 189], [232 + x, 211], [157 + x, 213]], o.coral, t1, { fleco: o.uno("#fbe9d0"), s: 6 }); if (!toby) suSombra();
     o.apoyo(b, pose, cx, cy, n ? [12, 18, 34] : [120, 52, 48], 0.9, desde);
-    if (!toby) { parasol(); if (n) resplandor(b, 238, 202, 50); }
-    o.perro(b, pose, cx, cy, t1); if (n && !toby) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
+    if (!toby) { parasol(); if (enc) resplandor(b, 238, 202, 50); }
+    o.perro(b, pose, cx, cy, t1); if (enc && !toby) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
   }
   if (toby) { // en esta fila hay unos 42 px por metro: toalla de 1,7 m y parasol de 2 m
     const [pose, tx, ty, desde] = mov.ojos ? ["toby/panza", 249, 178, 197] : ["toby/estirado", 256, 187];
@@ -122,8 +140,8 @@ module.exports = function verano(n, { toby, charlotte } = {}) {
     suSombra();
     o.apoyo(b, pose, tx, ty, n ? [12, 18, 34] : [70, 48, 52], 0.9, desde);
     parasol();
-    if (n) resplandor(b, 238, 202, 50);
-    o.perro(b, pose, tx, ty, t1); if (n) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
+    if (enc) resplandor(b, 238, 202, 50);
+    o.perro(b, pose, tx, ty, t1); if (enc) { resplandor(b, 250, 202, 20, [255, 190, 104], 0.7); o.farolillo(b, 234, 208, true, t1); }
   }
   if (mov.activo) b.vivo = (f, t, T) => { if (t % 2 === 0 || !b.agua) { b.agua = copia(seco); mareando(b.agua, t - t % 2, T); } detras(f, b.agua, mojado, b, hor, H); };
   return b;

@@ -1,0 +1,11 @@
+# Lo llama dogos-tema.timer. Si el cielo sigue igual, termina enseguida y no toca nada
+[Unit]
+Description=DogOS: pone el paisaje de la hora
+After=graphical-session.target dogos-tema.service
+Requisite=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/dogos-tema hora
+# Sin una línea en el registro cada cinco minutos
+LogLevelMax=notice

@@ -1,9 +1,11 @@
 [Unit]
-Description=DogOS: cambia entre día y noche
+Description=DogOS: mira la hora del amanecer, el atardecer y la luna
 PartOf=graphical-session.target
 
+# Las horas cambian cada día y con la ciudad: en vez de apuntarlas aquí, se mira cada cinco minutos (lib/cielo.py)
 [Timer]
-OnCalendar=*-*-* 07,19:00:00
+OnCalendar=*:0/5
+Unit=dogos-cielo.service
 
 [Install]
 WantedBy=graphical-session.target

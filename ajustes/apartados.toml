@@ -11,7 +11,8 @@ bloques = [
     { vista = "paisaje" },
     { titulo = "Quién te acompaña", muestras = "tema" },
     { titulo = "Estación", muestras = "estacion" },
-    { filas = ["momento", "fondo"] },
+    { titulo = "Hora del paisaje", muestras = "momento" },
+    { filas = ["fondo"] },
 ]
 
 [[apartado]]

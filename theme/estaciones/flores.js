@@ -16,7 +16,7 @@ const ALTO = { tulipan: 0.36, margarita: 0.3, amapola: 0.38, aciano: 0.36, dient
 const CABEZA = { tulipan: 0.105, margarita: 0.1, amapola: 0.105, aciano: 0.1, diente: 0.1 };
 
 module.exports = (b, c, noche) => {
-  const flor = (h) => (noche ? c(hex(h)).map((v) => P.mix(v, [150, 170, 220], 0.06)) : hex(h)), paleta = Object.fromEntries(Object.entries(COLOR).map(([k, l]) => [k, l.map(flor)]));
+  const flor = (h) => (noche ? c(hex(h)).map((v) => P.mix(v, [150, 170, 220], 0.06)) : c(hex(h))), paleta = Object.fromEntries(Object.entries(COLOR).map(([k, l]) => [k, l.map(flor)]));
   const hoja = c(hex("#24462f #356440 #4f8449 #79a659")), polen = c(hex("#d99a22 #f6cf52 #3a2a2e")), blanco = c(hex("#d3d9df #ffffff")), malva = c(hex("#5d4a8c #8069b4 #ac98d8"));
   const aire = (v, h, a) => (h > 0.02 ? P.mix(v, a, h) : v);
   function planta(tipo, x, y, m, h1, h2, haze = 0, cielo, tono = 0) {

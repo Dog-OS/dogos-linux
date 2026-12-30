@@ -1,16 +1,25 @@
 // Primavera: parque japonés con cerezos y un prado lleno de flores distintas.
 // Toby: hecho una rosca en la manta de picnic, junto a la cesta. Charlotte: también en rosca, en su mantita
 // lila; sola, con la pelota, y si están los dos, entre las flores, al lado de él.
-const { P, W, H, LUZ, hex, rampa, nocturno, cielos, loma, terreno, astro, estrellas, cumulo, escala, mov, sombra, resplandor } = require("./comun");
+const { P, W, H, LUZ, hex, rampa, nocturno, momento, luz, luna, cieloEstrellado, bruma, cielos, loma, terreno, astro, cumulo, escala, mov, sombra, resplandor } = require("./comun");
 const o = require("./objetos"), jardin = require("./flores");
 
-module.exports = function primavera(n, { toby, charlotte, despejado } = {}) {
-  const t1 = (v) => (n ? nocturno(v, 1.14, 0.5) : v), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.08, 0.5)) : l), VX = 170, HOR = 116, m = escala(HOR, 1.5);
-  const cielo = n ? hex("#5a5f88 #454f78 #334065 #263253 #1c2545 #151b36") : hex("#f8e6dc #efe3dd #d8dfe4 #b9d5e4 #9bc8e2 #83badc");
-  cielos(b, cielo, 122); if (n) estrellas(b, 11, 130, 80);
-  astro(b, ...(despejado ? [262, 30] : [62, 42]), 10, n ? [243, 240, 230] : [255, 248, 224], n ? [128, 142, 190] : [255, 244, 220], n);
-  const nube = n ? hex("#39446a #455178 #536089 #66739b") : hex("#d3cfdc #e6e1e6 #f4eeec #fffaf4");
-  [[206, 50, 78, 3], [16, 86, 46, 7], [132, 78, 42, 15]].forEach(([x, y, a, s]) => cumulo(b, x, y, a, nube, s));
+const HORA = {
+  amanecer: { cielo: "#fdf0d8 #f8e4dc #e9d9e8 #d2d3ec #b8cce9 #a0c0e3", sol: [255, 250, 232], halo: [255, 242, 220], nube: "#c6c4dc #dcd5e6 #f0e3ea #fff4ec", tono: { claro: [0.98, 0.94, 0.95], oscuro: [0.96, 1, 1.12], velo: [226, 220, 236], k: 0.13 } },
+  dia: { cielo: "#f8e6dc #efe3dd #d8dfe4 #b9d5e4 #9bc8e2 #83badc", sol: [255, 248, 224], halo: [255, 244, 220], nube: "#d3cfdc #e6e1e6 #f4eeec #fffaf4" },
+  atardecer: { cielo: "#f7cba2 #eeb3a4 #d59eb0 #b192b8 #8d87b4 #6f76a2", sol: [255, 238, 200], halo: [255, 208, 170], nube: "#8a7da6 #ad8fae #d3a5b0 #f3c6b0", tono: { claro: [0.93, 0.78, 0.77], oscuro: [0.68, 0.6, 0.86], velo: [128, 100, 146], k: 0.08 } },
+  noche: { cielo: "#5a5f88 #454f78 #334065 #263253 #1c2545 #151b36", nube: "#39446a #455178 #536089 #66739b" },
+};
+
+module.exports = function primavera(m0, { toby, charlotte, despejado } = {}, fase = "llena") {
+  const m1 = momento(m0), n = m1 === "noche", enc = n || m1 === "atardecer", hora = HORA[m1], tono = luz(m1, hora.tono); // enc: luces encendidas
+  const t1 = (v) => (n ? nocturno(v, 1.14, 0.5) : tono(v, 0.55)), b = new P.Buf(W, H), c = (l) => (n ? l.map((v) => nocturno(v, 1.08, 0.5)) : l.map((v) => tono(v))), VX = 170, HOR = 116, m = escala(HOR, 1.5);
+  const cielo = hex(hora.cielo);
+  cielos(b, cielo, 122); if (n) cieloEstrellado(b, 11, 130, 80, fase);
+  if (!n) astro(b, ...(despejado ? [262, 30] : [62, 42]), 10, hora.sol, hora.halo);
+  else if (fase) luna(b, ...(despejado ? [262, 30] : [250, 38]), 10, fase, (y) => P.ramp(cielo, 1 - y / 122), [243, 240, 230], [128, 142, 190], [146, 156, 198]); // de noche las nubes le dejan sitio
+  const nube = hex(hora.nube);
+  (n && !despejado ? [[124, 50, 78, 3], [16, 86, 46, 7], [196, 80, 42, 15]] : [[206, 50, 78, 3], [16, 86, 46, 7], [132, 78, 42, 15]]).forEach(([x, y, a, s]) => cumulo(b, x, y, a, nube, s));
   const aire = cielo[1], leja = (l, k) => l.map((v) => P.mix(v, aire, k)), r = P.rng(4);
   const verde = c(rampa(6, { hue: 100, shift: 34, sat: 0.36, light: [0.2, 0.6] })), bosque = c(hex("#2f5244 #42694f #5b835c #7c9f6d")), sakura = c(hex("#9c5877 #c27e9b #dd9fb6 #eebccb #f8d8df #fff0f0")), corteza = c(hex("#33252b #503b3d #6f5551 #8d7267"));
   // Colinas suaves, cada una más cercana y con más color
@@ -33,9 +42,9 @@ module.exports = function primavera(n, { toby, charlotte, despejado } = {}) {
   // Prado: cada especie crece en manchas, como cuando se siembra sola
   const f = jardin(b, c, n), ESPECIES = ["tulipan", "margarita", "amapola", "aciano", "diente", "lavanda"], PESO = [0.13, 0.03, 0.02, 0.0, 0.03, 0.03];
   const girasoles = [[8, 206, 1], [30, 200, 2], [52, 205, 3], [18, 190, 4], [42, 186, 5], [68, 191, 6], [4, 178, 7], [60, 174, 8], [84, 178, 9], [28, 172, 10], [100, 170, 11]].map(([x, y, s]) => ({ y, dib: () => f.girasol(x, y, m(y), s * 17, 0.82) }));
-  const objetos = [...girasoles,
+  const objetos = [...girasoles, ...(m1 === "amanecer" ? [{ y: 146, dib: () => bruma(b, 126, 34, 28, [244, 232, 236], 0.62, 63) }] : []),
     { y: 187, dib: () => { if (despejado) return; sombra(b, 252, 188, 11, 2, verde[0], 0.45); // despejado: para el menú de arranque, sin farol y con el sol fuera del panel
-      o.farolPiedra(b, 246, 188, t1, n); } },
+      o.farolPiedra(b, 246, 188, t1, enc); } },
     { y: 186.5, dib: () => despejado || f.jazmin(304, 189, 54, 20, 5, LUZ) }, { y: 188.5, dib: () => f.jazmin(262, 190, 14, 7, 8, LUZ) },
     { y: 185, dib: () => { sombra(b, 366, 189, 44, 4, verde[0], 0.45); P.branchTree(b, { x: 358, base: 188, trunk: 54, width: 7, depth: 5, spread: 0.66, up: 0.1, decay: 0.72, lean: -0.1, clumpR: [8, 13], tipClumps: 4, cols: sakura, bark: corteza, seed: 6, light: LUZ, cell: 2.5, gain: 1.22 }); } },
     { y: 192, dib: () => f.jazmin(378, 196, 28, 15, 12, LUZ) }].sort((p, q) => p.y - q.y);
@@ -57,18 +66,18 @@ module.exports = function primavera(n, { toby, charlotte, despejado } = {}) {
   for (let i = 0; i < 170; i++) { const x = Math.round(250 + r() * 134), y = Math.round(190 + r() ** 0.8 * 25); if (claro(x, y) < 0.35) continue; b.pset(x, y, sakura[3 + ((r() * 3) | 0)]); if (r() < 0.4) b.pset(x + 1, y, sakura[3]); } // pétalos caídos
   if (charlotte) {
     const [x, y] = toby ? [188, 179] : [280, 180], noche = n ? [12, 18, 34] : [70, 44, 84];
-    o.tela(b, toby ? [[184, 191], [239, 189], [247, 208], [173, 210]] : [[272, 191], [346, 189], [358, 207], [260, 209]], o.cuadrosLila, t1, { s: 5 }); if (n && !toby) resplandor(b, 338, 202, 44);
+    o.tela(b, toby ? [[184, 191], [239, 189], [247, 208], [173, 210]] : [[272, 191], [346, 189], [358, 207], [260, 209]], o.cuadrosLila, t1, { s: 5 }); if (enc && !toby) resplandor(b, 338, 202, 44);
     o.apoyo(b, "charlotte/rosca2", x, y, noche, 0.9); o.perro(b, "charlotte/rosca2", x, y, t1);
     if (toby) [[178, 211, "margarita"], [185, 213, "margarita"], [243, 211, "margarita"], [250, 209, "diente"]].forEach(([i, j, tipo], k) => f.planta(tipo, i, j, 26, 0.3 + k * 0.1, 0.4, 0, aire, k)?.pinta());
-    else { sombra(b, 337, 202, 4, 1.4, noche, 0.45); o.pelota(b, 334, 198, t1); [[268, 203], [326, 204], [330, 193], [312, 207], [278, 193]].forEach(([i, j]) => { b.pset(i, j, sakura[4]); b.pset(i + 1, j, sakura[3]); }); if (n) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 348, 206, true, t1); } }
+    else { sombra(b, 337, 202, 4, 1.4, noche, 0.45); o.pelota(b, 334, 198, t1); [[268, 203], [326, 204], [330, 193], [312, 207], [278, 193]].forEach(([i, j]) => { b.pset(i, j, sakura[4]); b.pset(i + 1, j, sakura[3]); }); if (enc) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 348, 206, true, t1); } }
   }
-  if (n && !despejado) resplandor(b, 232, 162, 52, [255, 196, 116], 0.9);
+  if (enc && !despejado) resplandor(b, 232, 162, 52, [255, 196, 116], 0.9);
   if (toby) { // unos 52 px por metro: manta de 1,6 m
     o.tela(b, [[272, 191], [346, 189], [358, 207], [260, 209]], o.cuadros, t1, { s: 5 });
     sombra(b, 346, 199, 9, 2, n ? [14, 20, 40] : [90, 40, 60], 0.4); o.cesta(b, 322, 187, t1);
-    o.apoyo(b, "toby/rosca2", 274, 181, n ? [12, 18, 34] : [84, 36, 48], 0.9); if (n) resplandor(b, 338, 202, 44);
+    o.apoyo(b, "toby/rosca2", 274, 181, n ? [12, 18, 34] : [84, 36, 48], 0.9); if (enc) resplandor(b, 338, 202, 44);
     o.perro(b, "toby/rosca2", 274, 181, t1); [[268, 203], [318, 204], [330, 202], [300, 206], [302, 185]].forEach(([x, y]) => { b.pset(x, y, sakura[4]); b.pset(x + 1, y, sakura[3]); });
-    if (n) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 344, 207, true, t1); }
+    if (enc) { resplandor(b, 316, 198, 24, [255, 190, 104], 0.6); o.farolillo(b, 344, 207, true, t1); }
   }
   if (mov.activo) { // pétalos que se sueltan de los cerezos y bajan meciéndose
     const q = P.rng(41), petalos = Array.from({ length: 74 }, (_, i) => ({ x: i % 3 ? 262 + q() * 130 : q() * 300, y: i % 3 ? 44 + q() * 62 : 84 + q() * 34, ini: q(), vida: 0.6 + q() * 0.3, cae: 78 + q() * 60, lado: -26 - q() * 74, fase: q() * 7, am: 2 + q() * 4, tono: q() }));

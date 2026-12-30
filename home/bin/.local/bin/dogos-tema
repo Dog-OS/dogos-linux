@@ -8,12 +8,12 @@ Uso: dogos-tema CLAVE VALOR     cambia una cosa, por ejemplo: dogos-tema wifi cl
 
 Las claves y sus valores están en ajustes/catalogo.toml ("dogos-ajustes lista" los enseña). Algunos:
   tema      toby, charlotte, dos (los dos perros) o paisaje (solo naturaleza)
-  momento   auto es de día de 7 a 19 y de noche el resto, según la hora real
+  momento   auto sigue al sol de la ciudad del clima: amanecer, dia, atardecer o noche (lib/cielo.py)
   letra     la de todo el escritorio, menos los dibujos de píxeles y las terminales
   fondo     cargador es animado solo con el cargador puesto; con batería, fijo
   entrada   el inicio de sesión: una estación, o igual que el escritorio
-systemd usa además: "aplicar" (al entrar, a las 7 y a las 19), "colores" (antes de la barra)
-y "energia" (al enchufar o desenchufar el cargador). "colores" escribe también los textos, y lo usa dogos-idioma.
+systemd usa además: "aplicar" (al entrar), "hora" (cada cinco minutos: solo hace algo si el cielo
+ha cambiado), "colores" (antes de la barra) y "energia" (al enchufar o desenchufar el cargador). "colores" escribe también los textos, y lo usa dogos-idioma.
 """
 import hashlib
 import json
@@ -32,6 +32,7 @@ REPO = Path(__file__).resolve().parents[4]  # siguiendo el enlace de Stow
 TEMA = REPO / "theme"
 sys.path[:0] = [str(REPO / "ajustes"), str(REPO / "lib")]
 import catalogo  # noqa: E402
+import cielo  # noqa: E402
 import equipo  # noqa: E402
 import idioma  # noqa: E402
 import textos  # noqa: E402
@@ -157,7 +158,9 @@ def avisar_entrada(e):
     estacion = e["estacion"] if e["entrada"] == "igual" else e["entrada"]
     # "nadie" y no vacío: con un valor vacío SDDM se queda con el de theme.conf
     perros = "nadie" if e["tema"] == "paisaje" else e["tema"]
-    escribir(ENTRADA / "sddm.conf", f"[General]\nestacion={estacion}\nperros={perros}\nmomento={e['momento']}\nletra={FAMILIAS[e['letra']][0]}\nidioma={idioma.elegido()}\n")
+    # Al encender nadie ha entrado aún: usa las horas de la última vez, en minutos. De un día a otro cambian uno o dos
+    horas = " ".join(str(h.hour * 60 + h.minute) for h, _ in cielo.tramos()) or "nunca"
+    escribir(ENTRADA / "sddm.conf", f"[General]\nestacion={estacion}\nperros={perros}\nmomento={e['momento']}\nhoras={horas}\nletra={FAMILIAS[e['letra']][0]}\nidioma={idioma.elegido()}\n")
 
 
 def vestir_entrada(e):
@@ -242,15 +245,9 @@ def entender(palabras):
     return pedido
 
 
-def momento_real(e):
-    if e["momento"] != "auto":
-        return e["momento"]
-    return "dia" if 7 <= time.localtime().tm_hour < 19 else "noche"
-
-
 def main():
     palabras, e = sys.argv[1:], leer_eleccion()
-    orden = palabras[0] if len(palabras) == 1 and palabras[0] in ("aplicar", "colores", "energia") else None
+    orden = palabras[0] if len(palabras) == 1 and palabras[0] in ("aplicar", "hora", "colores", "energia") else None
     if palabras == ["ver"]:
         print(json.dumps(e, ensure_ascii=False))
         return
@@ -267,10 +264,13 @@ def main():
         escribir(ESTADO / "eleccion.json", json.dumps(e, indent=2) + "\n")
         vestir_entrada(e)
         return
-    momento = momento_real(e)
-
-    escena = f"{e['estacion']}-{momento}" + de_quien(e["tema"])
-    fijo = [TEMA / f"fondos/{escena}.png", "--transition-type", "fade", "--transition-duration", "0.6", "--transition-fps", "60"]
+    hora = cielo.momento() if e["momento"] == "auto" else e["momento"]
+    momento = cielo.tono(hora)  # los colores: solo hay de día y de noche
+    escena = f"{e['estacion']}-{cielo.dibujo(hora)}" + de_quien(e["tema"])
+    puesta = ESTADO / "escena"
+    if orden == "hora" and puesta.exists() and puesta.read_text() == escena:
+        return
+    fijo = [TEMA / f"fondos/{escena}.png", "--transition-type", "fade", "--transition-duration", "2" if orden == "hora" else "0.6", "--transition-fps", "60"]
     if orden == "energia":
         apuntado = ESTADO / "movimiento"
         antes = apuntado.read_text() if apuntado.exists() else ""
@@ -279,7 +279,7 @@ def main():
                 poner_fondo(*fijo)
         return
     cambio = generar(e, momento)
-    vestir_bloqueo(escena)
+    vestir_bloqueo(f"{e['estacion']}-{hora}" + de_quien(e["tema"]))  # ahí no se ve la luna
     if orden == "colores":
         avisar_entrada(e)
         return
@@ -303,6 +303,7 @@ def main():
             break
         time.sleep(0.1)
     poner_fondo(*fijo)
+    escribir(puesta, escena)
     # Después del fondo, que es lo que se está mirando. Si uno falla, lo demás sigue
     propios = Path(__file__).resolve().parent
     subprocess.run([str(propios / "dogos-iconos"), f"dogos-{e['estacion']}-{momento}"], check=False)

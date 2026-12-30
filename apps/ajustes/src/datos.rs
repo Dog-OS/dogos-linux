@@ -13,8 +13,10 @@ pub struct Datos {
     pub acerca: Vec<(String, String)>,
     /// La carpeta de los paisajes.
     pub paisaje: String,
-    /// "dia" o "noche", según el reloj.
+    /// El momento de ahora, con el nombre de su paisaje: "dia", "noche_creciente"...
     pub ahora: String,
+    /// La noche con la luna de hoy.
+    pub luna: String,
     pub homenaje: Vec<String>,
     /// De cada icono de la barra: su clave, su título y los que ha añadido la persona.
     pub piezas: Vec<(String, String, Vec<String>)>,

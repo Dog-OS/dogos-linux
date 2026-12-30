@@ -88,6 +88,9 @@ pub fn pagina(app: &Rc<App>, apartado: &Apartado) -> gtk::Widget {
                 Fila::Accion(a) => fila_accion(app, &datos, a),
             })));
         } else if let Some(a) = &b.muestras {
+            if !a.ayuda.is_empty() {
+                grupo.append(&letrero(&a.ayuda, "nota"));
+            }
             grupo.append(&muestras(app, &datos, a));
         } else if let Some(o) = &b.orden {
             grupo.append(&orden(app, &datos, o));
@@ -120,8 +123,13 @@ pub fn pagina(app: &Rc<App>, apartado: &Apartado) -> gtk::Widget {
 
 /// El paisaje que quedaría con lo elegido, aunque no esté aplicado.
 fn escena(app: &App, datos: &Datos) -> String {
-    let momento = match app.vale(datos, "momento") {
-        m if m == "auto" => datos.ahora.clone(),
+    escena_a(app, datos, &app.vale(datos, "momento"))
+}
+
+fn escena_a(app: &App, datos: &Datos, momento: &str) -> String {
+    let momento = match momento {
+        "auto" => &datos.ahora,
+        "noche" => &datos.luna,
         m => m,
     };
     let perro = match app.vale(datos, "tema") {
@@ -309,7 +317,15 @@ fn muestras(app: &Rc<App>, datos: &Datos, a: &Ajuste) -> gtk::Grid {
     rejilla(columnas(app, a.opciones.len()), a.opciones.iter().map(|o| {
         let b = elegible(app, a, &o.valor);
         b.add_css_class("muestra");
-        let (d, alto) = imagen(app, datos, o);
+        let (d, alto) = if a.clave == "momento" {
+            // El cielo es lo que cambia: el sol está a la izquierda y la luna, a la derecha
+            let ruta = escena_a(app, datos, &o.valor);
+            let d = dibujo::muestra(&ruta, (if ruta.contains("-noche") { 0.68 } else { 0.22 }, 0.12));
+            d.set_hexpand(true);
+            (d, 88)
+        } else {
+            imagen(app, datos, o)
+        };
         b.set_child(Some(&con_nombre(&d, alto, &o.titulo)));
         b.upcast()
     }))

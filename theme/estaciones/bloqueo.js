@@ -9,11 +9,11 @@ const X = {
   primavera: { toby: 192, charlotte: 192, dos: 170 }, verano: { toby: 178, charlotte: 178, dos: 146 },
   otono: { toby: 188, charlotte: 188, dos: 162 }, invierno: { toby: 150, charlotte: 150, dos: 110 },
 };
-const fondoDe = (e, m) => fs.readFileSync(path.join(__dirname, `../temas/${e}.toml`), "utf8").split(`[${m}]`)[1].match(/fondo\s*=\s*"#(\w{6})"/)[1].match(/../g).map((v) => parseInt(v, 16));
+const fondoDe = (e, m) => fs.readFileSync(path.join(__dirname, `../temas/${e}.toml`), "utf8").split(`[${m === "amanecer" || m === "dia" ? "dia" : "noche"}]`)[1].match(/fondo\s*=\s*"#(\w{6})"/)[1].match(/../g).map((v) => parseInt(v, 16));
 
 function escena(nombre) {
   const [e, m, quien] = nombre.split("-");
-  const una = (ojos) => { mov.ojos = ojos; const b = P.crop(require("./" + e)(m === "noche", perros(quien)), X[e][quien] ?? X[e].toby, ALTO, ANCHO, ALTO); mov.ojos = null; return b; };
+  const una = (ojos) => { mov.ojos = ojos; const b = P.crop(require("./" + e)(m, perros(quien)), X[e][quien] ?? X[e].toby, ALTO, ANCHO, ALTO); mov.ojos = null; return b; };
   const dormidos = una("dormidos"), despiertos = una("despiertos"), cambian = new Map();
   for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) if (dormidos.get(x, y) !== despiertos.get(x, y))
     cambian.set(`${x},${y}`, P.unpack(despiertos.get(x, y)).slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join(""));
@@ -61,7 +61,8 @@ const campo = ([x, y, w, a, v]) => `input-field {
 }
 `;
 
-const TODAS = ["primavera", "verano", "otono", "invierno"].flatMap((e) => ["dia", "noche"].flatMap((m) => ["", "-toby", "-charlotte", "-dos"].map((q) => `${e}-${m}${q}`)));
+const MOMENTOS = ["amanecer", "dia", "atardecer", "noche"]; // aquí no se ve la luna: una noche basta
+const TODAS = ["primavera", "verano", "otono", "invierno"].flatMap((e) => MOMENTOS.flatMap((m) => ["", "-toby", "-charlotte", "-dos"].map((q) => `${e}-${m}${q}`)));
 const [carpeta, ...pedidas] = process.argv.slice(2);
 if (!carpeta || pedidas.some((p) => !TODAS.includes(p))) { console.error("Uso: node bloqueo.js CARPETA [" + TODAS.join(" ") + "]"); process.exit(1); }
 fs.mkdirSync(carpeta, { recursive: true });

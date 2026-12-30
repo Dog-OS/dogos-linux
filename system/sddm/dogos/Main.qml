@@ -8,13 +8,25 @@ Rectangle {
 
     // ---- Qué paisaje toca. Un valor raro en la configuración no puede dejar la pantalla en blanco
     readonly property string estacion: Datos.colores[config.estacion] ? config.estacion : "invierno"
-    readonly property string momento: ["dia", "noche"].includes(config.momento) ? config.momento
-                                      : ahora.getHours() >= 7 && ahora.getHours() < 19 ? "dia" : "noche"
+    readonly property var momentos: ["amanecer", "dia", "atardecer", "noche"]
+    readonly property var horas: {
+        const dichas = String(config.horas).split(" ").map(Number);
+        return dichas.length === 4 && dichas.every(h => h >= 0 && h < 1440) ? dichas : [390, 480, 1080, 1170];
+    }
+    readonly property string momento: {
+        if (momentos.includes(config.momento))
+            return config.momento;
+        const minuto = ahora.getHours() * 60 + ahora.getMinutes();
+        for (let i = 3; i >= 0; i--)
+            if (minuto >= horas[i])
+                return momentos[i];
+        return "noche";
+    }
     readonly property string escena: {
         const con = `${estacion}-${momento}-${config.perros}`;
         return Datos.ojos[con] ? con : `${estacion}-${momento}`;
     }
-    readonly property var tono: Datos.colores[estacion][momento]
+    readonly property var tono: Datos.colores[estacion][momento === "amanecer" || momento === "dia" ? "dia" : "noche"]
     readonly property color discreto: Qt.tint(tono.apagado, Qt.alpha(tono.texto, 0.4))
     readonly property string letra: config.letra || "Noto Sans"  // la del escritorio; la hora es dibujo y va siempre en píxeles
     property date ahora: new Date()

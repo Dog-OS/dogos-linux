@@ -21,11 +21,10 @@ opciones = { primavera = "Primavera", verano = "Verano", otono = "Otoño", invie
 
 [momento]
 grupo = "Aspecto"
-titulo = "Día o noche"
-ayuda = "Según la hora: de día de 7:00 a 19:00, y de noche el resto"
+titulo = "Hora del paisaje"
 poner = "dogos-tema momento"
 inicial = "auto"
-opciones = { auto = "Según la hora", dia = "Siempre de día", noche = "Siempre de noche" }
+opciones = { auto = "Según la hora", amanecer = "Amanecer", dia = "Día", atardecer = "Atardecer", noche = "Noche" }
 
 [letra]
 grupo = "Aspecto"

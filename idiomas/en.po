@@ -1396,6 +1396,32 @@ msgstr "It also wants to make your day easier, with an unusual style and without
 msgid "Gracias por usarlo. Y gracias a ellos dos, por la compañía."
 msgstr "Thank you for using it. And thanks to the two of them, for their company."
 
+#: ajustes/apartados.py
+msgid "luna nueva"
+msgstr "a new moon"
+
+#: ajustes/apartados.py
+msgid "luna creciente"
+msgstr "a waxing moon"
+
+#: ajustes/apartados.py
+msgid "luna llena"
+msgstr "a full moon"
+
+#: ajustes/apartados.py
+msgid "luna menguante"
+msgstr "a waning moon"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "Hoy el sol no sale o no se pone. De noche, {luna}"
+msgstr "Today the sun doesn’t rise or doesn’t set. At night, {luna}"
+
+#: ajustes/apartados.py
+#, python-brace-format
+msgid "Hoy amanece a las {amanecer}, es de día a las {dia}, atardece a las {atardecer} y anochece a las {noche}, con {luna}"
+msgstr "Today sunrise starts at {amanecer}, day at {dia}, sunset at {atardecer} and night at {noche}, with {luna}"
+
 #: ajustes/propios.py
 #, python-brace-format
 msgid "No puedo leer {archivo}: tiene que ser un PNG"
@@ -1475,24 +1501,28 @@ msgid "Invierno"
 msgstr "Winter"
 
 #: ajustes/catalogo.toml
-msgid "Día o noche"
-msgstr "Day or night"
-
-#: ajustes/catalogo.toml
-msgid "Según la hora: de día de 7:00 a 19:00, y de noche el resto"
-msgstr "By the time of day: day from 7:00 to 19:00, night the rest"
+msgid "Hora del paisaje"
+msgstr "Landscape time"
 
 #: ajustes/catalogo.toml
 msgid "Según la hora"
 msgstr "By the time of day"
 
 #: ajustes/catalogo.toml
-msgid "Siempre de día"
-msgstr "Always day"
+msgid "Amanecer"
+msgstr "Sunrise"
 
 #: ajustes/catalogo.toml
-msgid "Siempre de noche"
-msgstr "Always night"
+msgid "Día"
+msgstr "Day"
+
+#: ajustes/catalogo.toml
+msgid "Atardecer"
+msgstr "Sunset"
+
+#: ajustes/catalogo.toml
+msgid "Noche"
+msgstr "Night"
 
 #: ajustes/catalogo.toml
 msgid "Letra"
@@ -2298,6 +2328,18 @@ msgstr "Failed"
 #: home/zsh/.config/zsh/dogos.zsh
 msgid "Tardó {tiempo}"
 msgstr "Took {tiempo}"
+
+#~ msgid "Día o noche"
+#~ msgstr "Day or night"
+
+#~ msgid "Según la hora: de día de 7:00 a 19:00, y de noche el resto"
+#~ msgstr "By the time of day: day from 7:00 to 19:00, night the rest"
+
+#~ msgid "Siempre de día"
+#~ msgstr "Always day"
+
+#~ msgid "Siempre de noche"
+#~ msgstr "Always night"
 
 #~ msgid "Todo se aplica al momento"
 #~ msgstr "Changes apply straight away"

@@ -87,6 +87,16 @@ def momento(ahora=None):
     return next((cual for hora, cual in reversed(hoy) if ahora >= hora), "noche")
 
 
+# Hay dos juegos de colores para la barra y las ventanas: así no cambian cuatro veces al día
+def tono(cual):
+    return "dia" if cual in ("amanecer", "dia") else "noche"
+
+
+def dibujo(cual):
+    """El nombre del momento en los paisajes: la noche lleva su luna. La llena es "noche", a secas."""
+    return cual if cual != "noche" or fase() == "llena" else f"noche_{fase()}"
+
+
 def fase(cuando=None):
     """La fase más cercana. Cada una dura una semana larga, centrada en su día."""
     edad = ((cuando or time.time()) - UNA_NUEVA) / MES_LUNAR
