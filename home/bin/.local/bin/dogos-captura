@@ -1,0 +1,268 @@
+#!/usr/bin/python3 -I
+"""Capturas y grabaciones cortas de la pantalla. Se copian solas; guardarlas se pregunta después.
+
+Uso: dogos-captura            menú (SUPER+Shift+S). Si se está grabando, para
+     dogos-captura zona       un rectángulo, o una ventana con un clic (SUPER+S)
+     dogos-captura pantalla   la pantalla entera (Impr)
+     dogos-captura grabar     vídeo sin sonido de una zona, 10 minutos como mucho
+     dogos-captura parar      termina la grabación
+     dogos-captura dibujar IMAGEN   flechas, textos y pegatinas encima
+"""
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+import captura  # noqa: E402
+from idioma import tr  # noqa: E402
+from panel import COMUN, TECLAS, Panel, poner_estilo, unico  # noqa: E402
+
+YO = str(Path(__file__).resolve())
+LIMITE = 600  # segundos: para que un olvido no llene el disco
+ESPERA = 8    # lo que tarda la tarjeta en irse sola
+
+FICHA = COMUN + """
+#tarjeta { background: @fondo; border: 4px solid @acento; border-radius: 8px; padding: 8px; }
+#foto { background: @superficie; border-radius: 4px; }
+"""
+
+
+def menu():
+    if not unico("dogos-captura"):
+        return
+    p = Panel("dogos-captura", COMUN + TECLAS + "#panel { padding: 20px; }")
+    p.centrar()
+    elegido = []
+    # Al traducir: debajo de cada icono, una palabra; hasta 13 letras
+    cosas = [("zona", "zona", tr("Rectángulo")), ("pantalla", "pantalla", tr("Pantalla")), ("grabar", "grabar", tr("Vídeo o GIF"))]
+    fila = p.fila(cosas, lambda c: (elegido.append(c), p.Gtk.main_quit()))
+    marco = p.Gtk.Box(name="panel")
+    marco.add(fila)
+    p.cambiar(marco)
+    fila.get_children()[0].grab_focus()
+    p.abrir()
+    if elegido:
+        p.ventana.destroy()  # que no salga en la foto
+        while p.Gtk.events_pending():
+            p.Gtk.main_iteration()
+        time.sleep(0.15)
+        os.execv(YO, [YO, elegido[0]])
+
+
+def ventanita(nombre, bordes, margen=0):
+    """Una ventana por encima de todo que no quita el teclado al programa donde vas a pegar."""
+    import gi
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("GtkLayerShell", "0.1")
+    from gi.repository import Gdk, Gtk, GtkLayerShell as Capa
+    v = Gtk.Window(name="fuera")
+    v.set_visual(v.get_screen().get_rgba_visual())
+    Capa.init_for_window(v)
+    Capa.set_namespace(v, nombre)
+    Capa.set_layer(v, Capa.Layer.OVERLAY)
+    Capa.set_exclusive_zone(v, -1)
+    for borde in bordes:
+        Capa.set_anchor(v, getattr(Capa.Edge, borde), True)
+        Capa.set_margin(v, getattr(Capa.Edge, borde), margen)
+    return Gdk, Gtk, Capa, v
+
+
+def ficha(archivo):
+    """La tarjeta de abajo a la derecha: ya está copiada, ¿la guardo?"""
+    anterior = Path(os.environ["XDG_RUNTIME_DIR"]) / "dogos-ficha.pid"
+    if anterior.exists():  # una captura nueva sustituye a la tarjeta de la anterior
+        unico("dogos-ficha")
+        time.sleep(0.05)
+    unico("dogos-ficha")
+    Gdk, Gtk, _, v = ventanita("dogos-ficha", ("BOTTOM", "RIGHT"), 16)
+    from gi.repository import GdkPixbuf, GLib, Pango
+    poner_estilo(Gtk, Gdk, FICHA)
+    video = archivo.suffix != ".png"
+    ahora = {"archivo": archivo, "encima": False, "quedan": ESPERA, "ocupado": False}
+
+    imagen = archivo
+    if video:
+        imagen = archivo.with_suffix(".jpg")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", archivo, "-frames:v", "1", imagen], check=False)
+    todo = Gtk.Box(name="tarjeta", orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    try:
+        # Al doble: GTK dibuja así y la pantalla lo reduce
+        original = GdkPixbuf.Pixbuf.new_from_file(str(imagen))
+        z = min(320 / original.get_width(), 180 / original.get_height(), 1)
+        w, h = max(1, round(original.get_width() * z)), max(1, round(original.get_height() * z))
+        mini = original.scale_simple(w * 2, h * 2, GdkPixbuf.InterpType.BILINEAR)
+        foto = Gtk.DrawingArea(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        foto.set_size_request(w, h)
+
+        def pintar(_, cr):
+            cr.scale(0.5, 0.5)
+            Gdk.cairo_set_source_pixbuf(cr, mini, 0, 0)
+            cr.paint()
+        foto.connect("draw", pintar)
+        hueco = Gtk.EventBox(name="foto")
+        hueco.set_size_request(320, max(h, 96))
+        hueco.add(foto)
+        hueco.connect("button-press-event", lambda *_: abrir())
+        todo.add(hueco)
+    except GLib.Error:
+        pass
+
+    def abrir():
+        if ahora["archivo"].suffix == ".png":
+            subprocess.Popen([YO, "dibujar", str(ahora["archivo"])], start_new_session=True)
+        else:
+            subprocess.Popen(["xdg-open", str(ahora["archivo"])], start_new_session=True)
+        Gtk.main_quit()
+
+    dice = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=1, hexpand=True)
+    linea = Gtk.Box(spacing=8, height_request=40)
+    linea.pack_start(dice, True, True, 0)
+
+    def boton(signo, texto, accion, clase=""):
+        b = Gtk.Button(relief=Gtk.ReliefStyle.NONE, can_focus=False)
+        b.set_size_request(40 if not texto else -1, 40)
+        d = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        if signo:
+            s = Gtk.Box(width_request=24, height_request=24)
+            for c in ("signo", signo):
+                s.get_style_context().add_class(c)
+            d.add(s)
+        if texto:
+            d.add(Gtk.Label(label=texto))
+        b.add(d)
+        for c in (["solo"] if not texto else []) + clase.split():
+            b.get_style_context().add_class(c)
+        b.connect("clicked", lambda *_: accion())
+        return b
+
+    def fin(texto):
+        dice.set_text(texto)
+        for b in botones:
+            b.hide()
+        ahora["quedan"] = 3
+
+    def guardar():
+        try:
+            sitio = captura.guardar(ahora["archivo"])
+        except OSError:
+            return fin(tr("No se ha podido guardar"))
+        # Al traducir: {sitio} es una carpeta, como «Imágenes/Capturas»
+        fin(tr("Guardado en {sitio}").format(sitio=f"{sitio.parent.parent.name}/{sitio.parent.name}" if sitio.parent.parent != Path.home() else sitio.parent.name))
+
+    def gif():
+        ahora["ocupado"] = True
+        dice.set_text(tr("Preparando el GIF…"))
+        for b in botones[:2]:
+            b.hide()
+
+        def listo(hecho):
+            ahora.update(ocupado=False, quedan=ESPERA)
+            if not hecho:
+                botones[0].show()
+                return dice.set_text(tr("No se ha podido"))
+            ahora["archivo"] = hecho
+            captura.copiar(hecho)
+            botones[0].show()
+            dice.set_text(f"GIF · {captura.peso(hecho)}")
+        threading.Thread(target=lambda: GLib.idle_add(listo, captura.a_gif(archivo)), daemon=True).start()
+
+    # Al traducir: el botón guarda la captura; ya está copiada
+    botones = [boton("guardar", tr("Guardar"), guardar, "si"), boton(None, "GIF", gif) if video else boton("lapiz", None, abrir), boton("cerrar", None, Gtk.main_quit)]
+    dice.set_text(tr("Copiado"))
+    for b in reversed(botones):
+        linea.pack_end(b, False, False, 0)
+    todo.add(linea)
+    sitio = Gtk.EventBox()
+    sitio.add(todo)
+    sitio.connect("enter-notify-event", lambda *_: ahora.update(encima=True))
+    sitio.connect("leave-notify-event", lambda _, e: e.detail != Gdk.NotifyType.INFERIOR and ahora.update(encima=False, quedan=max(ahora["quedan"], 3)))
+    v.add(sitio)
+
+    def pasa():
+        if not ahora["encima"] and not ahora["ocupado"]:
+            ahora["quedan"] -= 1
+            if ahora["quedan"] < 0:
+                Gtk.main_quit()
+        return True
+    GLib.timeout_add_seconds(1, pasa)
+    v.show_all()
+    Gtk.main()
+
+
+def grabar():
+    if captura.grabando() or not (zona := captura.elegir_zona()):
+        return
+    x, y, w, h = captura.par(zona)
+    archivo = captura.nueva("mp4")
+    proceso = captura.empezar((x, y, w, h), archivo)
+    if not proceso:
+        subprocess.run(["notify-send", "-a", "dogos-captura", tr("No se ha podido grabar"), tr("La pantalla no se deja grabar ahora mismo. Prueba otra vez.")], check=False)
+        return
+    # Un marco por fuera de lo que se graba, para saber qué se ve. No recibe clics
+    Gdk, Gtk, Capa, v = ventanita("dogos-grabando", ("TOP", "LEFT"))
+    import cairo
+    from gi.repository import GLib
+    poner_estilo(Gtk, Gdk, "#marco { border: 4px solid @alerta; border-radius: 4px; }")
+    pantalla = next((p for p in captura.pantallas() if p[1] <= x < p[1] + p[3] and p[2] <= y < p[2] + p[4]), None)
+    for i in range(Gdk.Display.get_default().get_n_monitors()):
+        m = Gdk.Display.get_default().get_monitor(i)
+        if pantalla and (m.get_geometry().x, m.get_geometry().y) == pantalla[1:3]:
+            Capa.set_monitor(v, m)
+    if pantalla and (w < pantalla[3] - 8 or h < pantalla[4] - 8):  # si es la pantalla entera, no hay «fuera»
+        Capa.set_margin(v, Capa.Edge.LEFT, x - pantalla[1] - 4)
+        Capa.set_margin(v, Capa.Edge.TOP, y - pantalla[2] - 4)
+        marco = Gtk.Box(name="marco")
+        marco.set_size_request(w + 8, h + 8)
+        v.add(marco)
+        v.show_all()
+        v.get_window().input_shape_combine_region(cairo.Region(), 0, 0)
+    inicio, visto = time.monotonic(), [0]
+    captura.en_la_barra(0)
+
+    def pasa():
+        va = int(time.monotonic() - inicio)
+        if proceso.poll() is not None:
+            Gtk.main_quit()
+            return False
+        if va >= LIMITE:
+            captura.parar()
+        if va != visto[0]:
+            visto[0] = va
+            captura.en_la_barra(va)
+        return True
+    GLib.timeout_add(200, pasa)
+    Gtk.main()
+    v.destroy()
+    while Gtk.events_pending():
+        Gtk.main_iteration()
+    captura.CORRIENDO.unlink(missing_ok=True)
+    captura.en_la_barra()
+    if archivo.exists() and archivo.stat().st_size:
+        captura.ligero(archivo)
+        captura.copiar(archivo)
+        os.execv(YO, [YO, "ficha", str(archivo)])
+
+
+match sys.argv[1:]:
+    case []:
+        captura.parar() if captura.grabando() else menu()
+    case ["zona"]:
+        if zona := captura.elegir_zona():
+            ficha(captura.foto(zona))
+    case ["pantalla"]:
+        ficha(captura.foto())
+    case ["grabar"]:
+        grabar()
+    case ["parar"]:
+        captura.parar()
+    case ["ficha", archivo]:
+        ficha(Path(archivo))
+    case ["dibujar", archivo] if Path(archivo).is_file():
+        from dibujar_captura import abrir
+        abrir(Path(archivo).resolve())
+    case _:
+        sys.exit(__doc__.strip())

@@ -102,16 +102,40 @@ tooltip label { color: @texto; padding: 8px 12px; font-size: 1.125em; }
 #custom-clima.lluvia { background-image: url("../../.local/state/dogos/barra/cielo-lluvia.svg"); }
 #custom-clima.nieve { background-image: url("../../.local/state/dogos/barra/cielo-nieve.svg"); }
 #custom-clima.tormenta { background-image: url("../../.local/state/dogos/barra/cielo-tormenta.svg"); }
-#custom-teclado { min-width: 24px; }
+/* Las letras, arriba, y debajo un teclado. Son parte del dibujo: letra de píxeles, y a 17,07 cada celda suya mide como las del teclado */
+#custom-teclado { min-width: 28px; background: url("../../.local/state/dogos/barra/teclado.svg") no-repeat 50% 16px / 28px 12px; }
+#custom-teclado { font-family: "Jersey 10"; font-size: 17.07px; font-weight: 400; padding-bottom: 12px; }
 
 /* ---- Avisos */
-#custom-avisos { min-width: 24px; background-size: 24px 24px; background-position: 0 4px; background-image: url("../../.local/state/dogos/barra/campana.svg"); }
+#custom-avisos { min-width: 28px; background-size: 24px 24px; background-position: 0 4px; background-image: url("../../.local/state/dogos/barra/campana.svg"); }
 #custom-avisos.avisos { background-image: url("../../.local/state/dogos/barra/campana-avisos.svg"); }
 #custom-avisos.callada { background-image: url("../../.local/state/dogos/barra/campana-callada.svg"); }
-#custom-avisos.numero { padding-left: 28px; min-width: 20px; }
+/* Con número, un poco más ancho: la chapa asoma por fuera de la campana */
+#custom-avisos.n1, #custom-avisos.n2, #custom-avisos.n3, #custom-avisos.n4, #custom-avisos.n5, #custom-avisos.n6, #custom-avisos.n7, #custom-avisos.n8, #custom-avisos.n9, #custom-avisos.mas { background-size: 28px 24px; }
+#custom-avisos.avisos.n1 { background-image: url("../../.local/state/dogos/barra/campana-avisos-1.svg"); }
+#custom-avisos.avisos.n2 { background-image: url("../../.local/state/dogos/barra/campana-avisos-2.svg"); }
+#custom-avisos.avisos.n3 { background-image: url("../../.local/state/dogos/barra/campana-avisos-3.svg"); }
+#custom-avisos.avisos.n4 { background-image: url("../../.local/state/dogos/barra/campana-avisos-4.svg"); }
+#custom-avisos.avisos.n5 { background-image: url("../../.local/state/dogos/barra/campana-avisos-5.svg"); }
+#custom-avisos.avisos.n6 { background-image: url("../../.local/state/dogos/barra/campana-avisos-6.svg"); }
+#custom-avisos.avisos.n7 { background-image: url("../../.local/state/dogos/barra/campana-avisos-7.svg"); }
+#custom-avisos.avisos.n8 { background-image: url("../../.local/state/dogos/barra/campana-avisos-8.svg"); }
+#custom-avisos.avisos.n9 { background-image: url("../../.local/state/dogos/barra/campana-avisos-9.svg"); }
+#custom-avisos.avisos.mas { background-image: url("../../.local/state/dogos/barra/campana-avisos-mas.svg"); }
+#custom-avisos.callada.n1 { background-image: url("../../.local/state/dogos/barra/campana-callada-1.svg"); }
+#custom-avisos.callada.n2 { background-image: url("../../.local/state/dogos/barra/campana-callada-2.svg"); }
+#custom-avisos.callada.n3 { background-image: url("../../.local/state/dogos/barra/campana-callada-3.svg"); }
+#custom-avisos.callada.n4 { background-image: url("../../.local/state/dogos/barra/campana-callada-4.svg"); }
+#custom-avisos.callada.n5 { background-image: url("../../.local/state/dogos/barra/campana-callada-5.svg"); }
+#custom-avisos.callada.n6 { background-image: url("../../.local/state/dogos/barra/campana-callada-6.svg"); }
+#custom-avisos.callada.n7 { background-image: url("../../.local/state/dogos/barra/campana-callada-7.svg"); }
+#custom-avisos.callada.n8 { background-image: url("../../.local/state/dogos/barra/campana-callada-8.svg"); }
+#custom-avisos.callada.n9 { background-image: url("../../.local/state/dogos/barra/campana-callada-9.svg"); }
+#custom-avisos.callada.mas { background-image: url("../../.local/state/dogos/barra/campana-callada-mas.svg"); }
 #custom-musica { min-width: 24px; background-image: url("../../.local/state/dogos/barra/musica.svg"); background-size: 24px 24px; background-position: 0 4px; }
 #custom-musica.pausa { background-image: url("../../.local/state/dogos/barra/musica-pausa.svg"); color: @apagado; }
 #custom-musica.numero { padding-left: 28px; min-width: 12px; }
+#custom-grabando { min-width: 24px; padding: 0 12px 0 28px; background: url("../../.local/state/dogos/barra/grabando.svg") no-repeat 0 4px / 24px 24px; color: @alerta; }
 #window { color: @apagado; }
 
 @import url("../../.local/state/dogos/barra/sonido.css");

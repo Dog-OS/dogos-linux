@@ -22,3 +22,11 @@ hl.window_rule({
     size   = "640 480",
     center = true,
 })
+
+-- Dibujar sobre una captura: flota, al tamaño de la imagen.
+hl.window_rule({
+    name  = "dibujar-captura",
+    match = { class = "^dogos-captura$" },
+    float  = true,
+    center = true,
+})

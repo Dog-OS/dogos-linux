@@ -13,7 +13,8 @@
   "custom/menu": {
     "format": " ",
     // -wm uwsm: abre cada app como unidad de systemd. -nofs: sin búsqueda de archivos.
-    "on-click": "setsid -f nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7",
+    // -pbpoweroff: el botón de abajo, que abre el panel de apagar, reiniciar y cerrar sesión (SUPER+Shift+E).
+    "on-click": "setsid -f env PATH=$HOME/.local/bin:$PATH nwg-drawer -wm uwsm -term foot -fm dolphin -nofs -is 48 -c 7 -pbpoweroff dogos-sesion -pbuseicontheme",
     "on-click-right": "setsid -f $HOME/.local/bin/dogos-ajustes"
   },
 
@@ -66,6 +67,15 @@
   },
 
   // Campana: notificaciones sin revisar. Se actualiza con una señal; el intervalo es por si acaso
+  // Se está grabando la pantalla: el tiempo, y un clic para. Sin grabación el archivo no existe y no sale nada
+  "custom/grabando": {
+    "exec": "cat $XDG_RUNTIME_DIR/dogos-grabando 2>/dev/null",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 11,
+    "on-click": "$HOME/.local/bin/dogos-captura parar"
+  },
+
   "custom/avisos": {
     "exec": "$HOME/.local/bin/dogos-avisos barra",
     "return-type": "json",
@@ -123,7 +133,6 @@
     "exec": "$HOME/.local/bin/dogos-teclado barra",
     "return-type": "json",
     "interval": "once",
-    "align": 0,
     "signal": 10,       // al cambiar de idioma o de teclado (modulos/entrada.lua)
     "on-click": "$HOME/.local/bin/dogos-teclado"   // el mismo menú que SUPER+Espacio
   },

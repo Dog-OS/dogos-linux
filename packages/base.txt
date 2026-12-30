@@ -55,6 +55,7 @@ pipewire-alsa
 pipewire-pulse
 playerctl
 plymouth
+python-cairo
 python-gobject
 qt5-wayland
 qt6-wayland
@@ -78,6 +79,7 @@ vpl-gpu-rt
 vulkan-intel
 vulkan-tools
 waybar
+wf-recorder
 wget
 wireplumber
 wpa_supplicant

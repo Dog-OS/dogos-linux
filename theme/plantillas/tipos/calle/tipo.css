@@ -2,8 +2,7 @@
    tiene sitio para el más largo */
 #custom-menu { margin: 0 16px 0 12px; }
 #custom-musica, #privacy, #tray { margin-right: 24px; }
-#custom-avisos { margin-right: 16px; }
-#custom-avisos.numero { margin-right: 8px; }
+#custom-avisos { margin-right: 12px; }
 #clock { margin-right: 8px; }
 #clock.fecha { margin-right: 12px; }
 #network, #pulseaudio { margin-right: 16px; }

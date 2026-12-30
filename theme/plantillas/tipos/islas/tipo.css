@@ -6,11 +6,11 @@ window#waybar { background: transparent; }
 #workspaces { margin: 0 8px; }
 #workspaces.apps { margin: 0 8px 0 0; }
 #custom-musica, #privacy, #tray { margin: 0 12px; }
-#custom-avisos { margin: 0 16px 0 12px; }
-#custom-avisos.numero { margin-right: 8px; }
+#custom-avisos { margin: 0 12px 0 12px; }
 #clock { margin-right: 8px; }
 #clock.fecha { margin-right: 12px; }
 #network, #pulseaudio { margin-right: 16px; }
 #custom-clima { margin-right: 8px; }
 #custom-teclado { margin-right: 12px; }
 #battery { margin-right: 4px; }
+#custom-grabando { margin-left: 8px; }  /* es lo primero de la isla: que no toque el borde */

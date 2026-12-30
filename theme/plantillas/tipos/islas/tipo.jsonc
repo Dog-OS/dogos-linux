@@ -5,7 +5,7 @@
   "margin-top": 4, "margin-left": 8, "margin-right": 8,
   "group/izquierda": { "orientation": "horizontal", "modules": ["custom/menu", "hyprland/workspaces#apps"] },
   "group/centro":    { "orientation": "horizontal", "modules": ["hyprland/workspaces"] },
-  "group/derecha":   { "orientation": "horizontal", "modules": ["custom/musica", "privacy", "tray", "custom/avisos", "clock", "clock#fecha", "custom/clima", "network", "pulseaudio", "custom/teclado", "battery"] },
+  "group/derecha":   { "orientation": "horizontal", "modules": ["custom/grabando", "custom/musica", "privacy", "tray", "custom/avisos", "clock", "clock#fecha", "custom/clima", "network", "pulseaudio", "custom/teclado", "battery"] },
   "modules-left":   ["group/izquierda"],
   "modules-center": ["group/centro"],
   "modules-right":  ["group/derecha"]

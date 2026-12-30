@@ -29,6 +29,15 @@ def unico(nombre):
     return True
 
 
+def poner_estilo(Gtk, Gdk, css):
+    """Los colores y la letra de la estación, y el CSS de cada programa."""
+    # Tema neutro: el de los programas (dogos-tema) cambiaría la letra y los márgenes
+    Gtk.Settings.get_default().props.gtk_theme_name = "Adwaita"
+    estilo = Gtk.CssProvider()
+    estilo.load_from_data(((ESTADO / "colores.css").read_text() + BASE + css.replace("ESTADO", str(ESTADO))).encode())
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), estilo, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+
+
 class Panel:
     """La ventana. "caja" es el hueco donde cada programa pone lo suyo con cambiar()."""
 
@@ -40,11 +49,7 @@ class Panel:
         from gi.repository import Gdk, Gtk, GtkLayerShell, Pango
         self.Gdk, self.Gtk, self.Pango = Gdk, Gtk, Pango
 
-        # Tema neutro: el de los programas (dogos-tema) cambiaría la letra y los márgenes
-        Gtk.Settings.get_default().props.gtk_theme_name = "Adwaita"
-        estilo = Gtk.CssProvider()
-        estilo.load_from_data(((ESTADO / "colores.css").read_text() + BASE + css.replace("ESTADO", str(ESTADO))).encode())
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), estilo, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        poner_estilo(Gtk, Gdk, css)
 
         # Ocupa toda la pantalla, transparente: un clic fuera del panel lo cierra. También cubre la barra, para que
         # el ratón deje de estar en ella: si no, el texto emergente del icono taparía el panel
@@ -76,6 +81,32 @@ class Panel:
             self.caja.get_child().destroy()
         self.caja.add(contenido)
         self.caja.show_all()
+
+    def centrar(self):
+        """En medio de la pantalla y con lo de detrás en penumbra: para lo que pide decidir algo."""
+        self.caja.set_properties(halign=self.Gtk.Align.CENTER, valign=self.Gtk.Align.CENTER, margin=0)
+        self.ventana.get_style_context().add_class("penumbra")
+
+    def fila(self, cosas, accion):
+        """Una fila de botones grandes: [(clave, dibujo, nombre)]. Con flechas e Intro o con el ratón; nunca hay dos encendidos."""
+        fila = self.Gtk.Box(spacing=8, halign=self.Gtk.Align.CENTER)
+        for clave, dibujo, nombre in cosas:
+            b = self.Gtk.Button(relief=self.Gtk.ReliefStyle.NONE)
+            dentro = self.Gtk.Box(orientation=self.Gtk.Orientation.VERTICAL, spacing=8, valign=self.Gtk.Align.CENTER)
+            dentro.add(self.grande(dibujo))
+            dentro.add(self.Gtk.Label(label=nombre))
+            b.add(dentro)
+            b.get_style_context().add_class("tecla")
+            b.connect("clicked", lambda _, c=clave: accion(c))
+            b.connect("enter-notify-event", lambda b, _: b.grab_focus())
+            fila.add(b)
+        return fila
+
+    def grande(self, dibujo):
+        d = self.Gtk.Box(halign=self.Gtk.Align.CENTER)
+        for clase in ("grande", dibujo):
+            d.get_style_context().add_class(clase)
+        return d
 
     def abrir(self):
         """Lo enseña y espera a que se cierre."""
@@ -176,7 +207,20 @@ def vestir(panel, pieza, css):
     pieza.get_style_context().add_provider(estilo, panel.Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
 
 
-SIGNOS = ("anterior", "pausa", "reproducir", "siguiente", "puntos", "ojo", "ojo-no")  # los que van en botones
+GRANDES = ("bloquear", "suspender", "salir", "reiniciar", "apagar", "zona", "pantalla", "grabar")
+TECLAS = """
+.penumbra { background: alpha(black, 0.4); }
+.grande { min-width: 60px; min-height: 60px; background: no-repeat 0 0 / 60px 60px; }
+button.tecla { min-width: 132px; min-height: 124px; padding: 0; }
+button.tecla label { font-size: 16px; }
+button.tecla:focus, button.tecla:hover { background: @acento; }
+button.tecla:focus label, button.tecla:hover label { color: @fondo; }
+""" + "".join(f"""
+.{g} {{ background-image: url("ESTADO/barra/grande-{g}.svg"); }}
+button.tecla:focus .{g}, button.tecla:hover .{g} {{ background-image: url("ESTADO/barra/grande-{g}-si.svg"); }}
+""" for g in GRANDES)
+
+SIGNOS = ("anterior", "pausa", "reproducir", "siguiente", "puntos", "ojo", "ojo-no", "flecha", "lapiz", "marco", "letra", "pixelar", "pegatina", "deshacer", "guardar", "copiar", "cerrar")  # los que van en botones
 # Fichas, botones y signos que comparten los paneles nuevos. Un botón "si" está encendido
 COMUN = """
 * { font-weight: 500; font-size: 18px; }

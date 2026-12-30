@@ -141,7 +141,7 @@ class Vista:
         self.todas = []
         for uso, v in enumerate(todas):
             nombre, icono = programas.programa(v["class"])
-            numero = v["workspace"].get("id", 0)  # el oculto (SUPER+S) no tiene número
+            numero = v["workspace"].get("id", 0)  # el oculto (SUPER+O) no tiene número
             self.todas.append({"uso": uso, "direccion": v["address"], "id": v["stableId"], "nombre": nombre, "icono": icono,
                                "titulo": programas.titulo_limpio(v["title"], nombre, v["class"]), "aqui": v["focusHistoryID"] == 0,
                                "escritorio": numero if numero > 0 else MAGICO, "sitio": tuple(v["at"]), "grupo": v["grouped"]})

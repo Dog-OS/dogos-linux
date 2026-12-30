@@ -26,8 +26,15 @@ hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-avisos si
 
 ---- Sesión ----
 hl.bind(mod .. " + L", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-bloqueo"))  -- bloquear la pantalla
--- "uwsm stop" cierra los programas en orden antes de salir.
-hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
+-- Bloquear, suspender, cerrar sesión, reiniciar y apagar. También con el botón de encendido del equipo:
+-- dogos-encendido.service evita que apague directamente.
+hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-sesion"))
+hl.bind("XF86PowerOff",        hl.dsp.exec_cmd("$HOME/.local/bin/dogos-sesion"))
+
+---- Capturas ----
+hl.bind(mod .. " + S",         hl.dsp.exec_cmd("$HOME/.local/bin/dogos-captura zona"))      -- un rectángulo o una ventana
+hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("$HOME/.local/bin/dogos-captura"))           -- menú; si se está grabando, para
+hl.bind("Print",               hl.dsp.exec_cmd("$HOME/.local/bin/dogos-captura pantalla"))  -- pantalla completa
 
 ---- Ventana activa ----
 hl.bind(mod .. " + Q", hl.dsp.window.close())
@@ -110,8 +117,8 @@ for i = 1, 10 do
 end
 
 -- Escritorio oculto que aparece y desaparece
-hl.bind(mod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+hl.bind(mod .. " + O",         hl.dsp.workspace.toggle_special("magic"))
+hl.bind(mod .. " + SHIFT + O", hl.dsp.window.move({ workspace = "special:magic" }))
 
 ---- Ratón ----
 hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

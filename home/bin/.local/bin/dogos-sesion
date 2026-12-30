@@ -1,0 +1,96 @@
+#!/usr/bin/python3 -I
+"""Panel para bloquear, suspender, cerrar sesión, reiniciar y apagar.
+
+Uso: dogos-sesion       lo abre o lo cierra (SUPER+Shift+E, el botón de encendido y el del menú de programas)
+
+Flechas e Intro, o el ratón. Lo que cierra programas pregunta antes.
+"""
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lib"))
+from idioma import tr  # noqa: E402
+from panel import COMUN, TECLAS, Panel, unico  # noqa: E402
+
+PROPIOS = Path(__file__).resolve().parent
+# Lo que hace cada una, de menos a más. "uwsm stop" cierra los programas en orden antes de salir
+ORDENES = {"bloquear": [str(PROPIOS / "dogos-bloqueo")], "suspender": ["systemctl", "suspend"], "salir": ["uwsm", "stop"],
+           "reiniciar": ["systemctl", "reboot"], "apagar": ["systemctl", "poweroff"]}
+# Al traducir: debajo de cada icono, una o dos palabras; hasta 13 letras
+NOMBRES = {"bloquear": tr("Bloquear"), "suspender": tr("Suspender"), "salir": tr("Cerrar sesión"), "reiniciar": tr("Reiniciar"), "apagar": tr("Apagar")}
+PREGUNTAS = {"salir": tr("¿Cerrar la sesión?"), "reiniciar": tr("¿Reiniciar el equipo?"), "apagar": tr("¿Apagar el equipo?")}
+
+CSS = COMUN + TECLAS + """
+#panel { padding: 20px; }
+button.pie { min-width: 176px; min-height: 44px; padding: 0; background: @superficie; }
+button.pie:focus, button.pie:hover { background: @acento; }
+button.pie:focus label, button.pie:hover label { color: @fondo; }
+.pregunta { font-size: 22px; font-weight: 700; }
+"""
+
+
+def main():
+    if len(sys.argv) != 1:
+        sys.exit(__doc__.strip())
+    if not unico("dogos-sesion"):
+        return
+    p = Panel("dogos-sesion", CSS)
+    p.centrar()
+    Gtk = p.Gtk
+    hacer, preguntando = [], []
+    intro = {"pulsado": False, "viejo": False}  # viejo: es el mismo que abrió la pregunta, que sigue sin soltarse
+
+    def mira(_, e):
+        if e.type in (p.Gdk.EventType.KEY_PRESS, p.Gdk.EventType.KEY_RELEASE):
+            intro["pulsado"] = e.type == p.Gdk.EventType.KEY_PRESS
+            intro["viejo"] = intro["viejo"] and intro["pulsado"]
+        # Una tecla mantenida se repite: si no se para aquí, el mismo Intro que pregunta apagaría el equipo
+        return intro["viejo"]
+    p.ventana.connect("event", mira)
+
+    def ya(que):
+        hacer.append(ORDENES[que])
+        Gtk.main_quit()
+
+    def inicio(elegida="bloquear"):
+        preguntando.clear()
+        marco = Gtk.Box(name="panel")
+        fila = p.fila([(c, c, n) for c, n in NOMBRES.items()], lambda c: preguntar(c) if c in PREGUNTAS else ya(c))
+        marco.add(fila)
+        p.cambiar(marco)
+        fila.get_children()[list(NOMBRES).index(elegida)].grab_focus()
+
+    def preguntar(que):
+        preguntando.append(que)
+        intro["viejo"] = intro["pulsado"]
+        marco = Gtk.Box(name="panel", orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        marco.add(p.grande(que))
+        titulo = Gtk.Label(label=PREGUNTAS[que])
+        titulo.get_style_context().add_class("pregunta")
+        marco.add(titulo)
+        aviso = Gtk.Label(label=tr("Se cerrarán todos los programas. Guarda antes tu trabajo."))
+        aviso.get_style_context().add_class("apagado")
+        marco.add(aviso)
+        pie = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER, margin_top=16)
+        for texto, accion in ((tr("Cancelar"), lambda: inicio(que)), (NOMBRES[que], lambda: ya(que))):
+            b = Gtk.Button(label=texto, relief=Gtk.ReliefStyle.NONE)
+            b.get_style_context().add_class("pie")
+            b.connect("clicked", lambda _, a=accion: a())
+            b.connect("enter-notify-event", lambda b, _: b.grab_focus())
+            pie.add(b)
+        marco.add(pie)
+        p.cambiar(marco)
+        pie.get_children()[1].grab_focus()  # ya se ha elegido: Intro confirma y Esc vuelve atrás
+
+    p.antes_de_cerrar = lambda: preguntando and (inicio(preguntando[-1]), True)[1]
+    inicio()
+    p.abrir()
+    if hacer:
+        p.ventana.destroy()  # que no salga en la foto del bloqueo ni al despertar
+        while Gtk.events_pending():
+            Gtk.main_iteration()
+        os.execvp(hacer[0][0], hacer[0])
+
+
+main()

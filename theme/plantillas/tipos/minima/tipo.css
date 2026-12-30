@@ -11,11 +11,12 @@
 #workspaces button.active.empty:nth-child(even) { background-image: url("par-duerme.svg"); }
 #clock { margin-right: 8px; }
 #clock.fecha { margin-right: 12px; }
-#custom-avisos { margin-right: 16px; }
-#custom-avisos.numero { margin-right: 8px; }
+#custom-avisos { margin-right: 12px; }
 #custom-musica, #custom-musica.numero { padding-left: 32px; }
 #custom-musica, #privacy, #tray, #network { margin-right: 16px; }
-#custom-teclado { margin-right: 12px; }
+/* Aquí no caben las letras encima del teclado: van a su lado */
+#custom-teclado { margin-right: 12px; padding: 0 0 0 36px; min-width: 16px; background: url("teclado-minima.svg") no-repeat 0 4px / 28px 16px; font-family: "@letra@"; font-size: @tamano@px; font-weight: 500; }
+#custom-grabando { background-position: 0 0; }
 /* Solo el texto, con cualquier icono: "window#waybar" gana a las clases por nivel y a bateria.css */
 window#waybar #battery { background-image: none; padding: 0; min-width: 44px; margin-right: 4px; color: @texto; font-family: "@letra@"; font-size: @tamano@px; font-weight: 500; font-feature-settings: "tnum"; }
 window#waybar #battery.warning:not(.charging) { color: @acento; }

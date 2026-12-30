@@ -55,6 +55,13 @@ def carpetas(tema):
                 (destino / f"{otro}.svg").symlink_to(f"{primero}.svg")
 
 
+def encendido(tema):
+    """El botón del menú de programas. "-symbolic" quiere decir que cada programa lo pinta del color de su texto."""
+    destino = tema / "actions/escalable"
+    destino.mkdir(parents=True)
+    shutil.copy(DIBUJOS / "encendido.svg", destino / "system-shutdown-symbolic.svg")
+
+
 def xcursor(forma, colores):
     """Formato clásico: una cabecera, un índice y cada imagen en ARGB, a varios tamaños."""
     marcos, trozos, indice = forma["marcos"], [], []
@@ -110,11 +117,13 @@ def main():
     if not marca.exists() or marca.read_bytes() != origen:
         try:
             carpetas(nuevo)
+            encendido(nuevo)
             cursor(nuevo, nombre)
             (nuevo / "index.theme").write_text(
-                f"[Icon Theme]\nName={nombre}\nComment=Carpetas y cursor de DogOS\nInherits=breeze-dark,Adwaita,hicolor\nDirectories=places/22,places/24,places/escalable\n\n"
+                f"[Icon Theme]\nName={nombre}\nComment=Carpetas y cursor de DogOS\nInherits=breeze-dark,Adwaita,hicolor\nDirectories=places/22,places/24,places/escalable,actions/escalable\n\n"
                 "[places/22]\nSize=22\nContext=Places\nType=Fixed\n\n[places/24]\nSize=24\nContext=Places\nType=Fixed\n\n"
-                "[places/escalable]\nSize=48\nMinSize=8\nMaxSize=512\nContext=Places\nType=Scalable\n")
+                "[places/escalable]\nSize=48\nMinSize=8\nMaxSize=512\nContext=Places\nType=Scalable\n\n"
+                "[actions/escalable]\nSize=48\nMinSize=8\nMaxSize=512\nContext=Actions\nType=Scalable\n")
             (nuevo / "origen").write_bytes(origen)
             shutil.rmtree(final, ignore_errors=True)
             nuevo.replace(final)

@@ -44,6 +44,54 @@ msgstr "Notifica"
 msgid "Todo tranquilo"
 msgstr "Tutto tranquillo"
 
+#. Al traducir: debajo de cada icono, una palabra; hasta 13 letras
+#: home/bin/.local/bin/dogos-captura
+msgid "Rectángulo"
+msgstr "Rettangolo"
+
+#: home/bin/.local/bin/dogos-captura
+msgid "Pantalla"
+msgstr "Schermo"
+
+#: home/bin/.local/bin/dogos-captura
+msgid "Vídeo o GIF"
+msgstr "Video o GIF"
+
+#: home/bin/.local/bin/dogos-captura
+msgid "No se ha podido guardar"
+msgstr "Impossibile salvare"
+
+#. Al traducir: {sitio} es una carpeta, como «Imágenes/Capturas»
+#: home/bin/.local/bin/dogos-captura
+#, python-brace-format
+msgid "Guardado en {sitio}"
+msgstr "Salvato in {sitio}"
+
+#: home/bin/.local/bin/dogos-captura
+msgid "Preparando el GIF…"
+msgstr "Preparo la GIF…"
+
+#: home/bin/.local/bin/dogos-captura
+msgid "No se ha podido"
+msgstr "Non è riuscito"
+
+#. Al traducir: el botón guarda la captura; ya está copiada
+#: home/bin/.local/bin/dogos-captura lib/dibujar_captura.py
+msgid "Guardar"
+msgstr "Salva"
+
+#: home/bin/.local/bin/dogos-captura
+msgid "Copiado"
+msgstr "Copiato"
+
+#: home/bin/.local/bin/dogos-captura
+msgid "No se ha podido grabar"
+msgstr "Impossibile registrare"
+
+#: home/bin/.local/bin/dogos-captura
+msgid "La pantalla no se deja grabar ahora mismo. Prueba otra vez."
+msgstr "In questo momento non è possibile registrare lo schermo. Riprova."
+
 #: home/bin/.local/bin/dogos-idioma
 msgid "Falta generarlo en el sistema para las fechas y los demás programas. Cómo se hace, en idiomas/LEEME.md."
 msgstr "Va ancora generata nel sistema per le date e gli altri programmi. Come si fa: idiomas/LEEME.md."
@@ -186,6 +234,47 @@ msgstr "Pausa tutto"
 #: home/bin/.local/bin/dogos-musica
 msgid "Reproducir todo"
 msgstr "Riproduci tutto"
+
+#. Al traducir: debajo de cada icono, una o dos palabras; hasta 13 letras
+#: home/bin/.local/bin/dogos-sesion
+msgid "Bloquear"
+msgstr "Blocca"
+
+#: home/bin/.local/bin/dogos-sesion
+msgid "Suspender"
+msgstr "Sospendi"
+
+#: home/bin/.local/bin/dogos-sesion
+msgid "Cerrar sesión"
+msgstr "Esci"
+
+#: home/bin/.local/bin/dogos-sesion system/sddm/dogos/Main.qml
+msgid "Reiniciar"
+msgstr "Riavvia"
+
+#: home/bin/.local/bin/dogos-sesion system/sddm/dogos/Main.qml
+msgid "Apagar"
+msgstr "Spegni"
+
+#: home/bin/.local/bin/dogos-sesion
+msgid "¿Cerrar la sesión?"
+msgstr "Terminare la sessione?"
+
+#: home/bin/.local/bin/dogos-sesion
+msgid "¿Reiniciar el equipo?"
+msgstr "Riavviare il computer?"
+
+#: home/bin/.local/bin/dogos-sesion
+msgid "¿Apagar el equipo?"
+msgstr "Spegnere il computer?"
+
+#: home/bin/.local/bin/dogos-sesion
+msgid "Se cerrarán todos los programas. Guarda antes tu trabajo."
+msgstr "Tutti i programmi verranno chiusi. Prima salva il tuo lavoro."
+
+#: home/bin/.local/bin/dogos-sesion home/bin/.local/bin/dogos-wifi
+msgid "Cancelar"
+msgstr "Annulla"
 
 #: home/bin/.local/bin/dogos-weather
 msgid ""
@@ -465,10 +554,6 @@ msgid "Conectar"
 msgstr "Connetti"
 
 #: home/bin/.local/bin/dogos-wifi
-msgid "Cancelar"
-msgstr "Annulla"
-
-#: home/bin/.local/bin/dogos-wifi
 #, python-brace-format
 msgid "Teclado {idioma}"
 msgstr "Tasti: {idioma}"
@@ -603,6 +688,18 @@ msgstr "Con internet"
 #: home/bin/.local/bin/dogos-wifi
 msgid "Pero sin internet"
 msgstr "Ma senza internet"
+
+#: lib/captura.py
+msgid "Capturas"
+msgstr "Schermate"
+
+#: lib/captura.py
+msgid "Captura"
+msgstr "Schermata"
+
+#: lib/captura.py
+msgid "Grabando la pantalla. Un clic para parar"
+msgstr "Registrazione dello schermo. Fai clic per fermarla"
 
 #. Al traducir: el estado del cielo, hasta 12 letras
 #: lib/clima_dibujo.py
@@ -759,6 +856,62 @@ msgstr "Il sole non tramonta per tutto il giorno"
 #: lib/clima_dibujo.py
 msgid "El sol no sale en todo el día"
 msgstr "Il sole non sorge per tutto il giorno"
+
+#: lib/dibujar_captura.py
+msgid "Dibujar en la captura"
+msgstr "Disegna sulla schermata"
+
+#: lib/dibujar_captura.py
+msgid "Flecha"
+msgstr "Freccia"
+
+#: lib/dibujar_captura.py
+msgid "Lápiz"
+msgstr "Matita"
+
+#: lib/dibujar_captura.py
+msgid "Marco"
+msgstr "Riquadro"
+
+#: lib/dibujar_captura.py
+msgid "Texto"
+msgstr "Testo"
+
+#: lib/dibujar_captura.py
+msgid "Tapar"
+msgstr "Nascondi"
+
+#: lib/dibujar_captura.py
+msgid "Pegatinas"
+msgstr "Adesivi"
+
+#: lib/dibujar_captura.py
+msgid "Deshacer"
+msgstr "Annulla"
+
+#: lib/dibujar_captura.py
+msgid "Copiar"
+msgstr "Copia"
+
+#: lib/dibujar_captura.py
+msgid "Salir"
+msgstr "Esci"
+
+#: lib/dibujar_captura.py
+msgid "Seguir dibujando"
+msgstr "Continua a disegnare"
+
+#: lib/dibujar_captura.py
+msgid "Escribe y pulsa Intro"
+msgstr "Scrivi e premi Invio"
+
+#: lib/dibujar_captura.py
+msgid "No se ha podido guardar, pero está copiada"
+msgstr "Impossibile salvare, ma è copiata"
+
+#: lib/dibujar_captura.py
+msgid "¿Salir sin copiar el dibujo?"
+msgstr "Uscire senza copiare il disegno?"
 
 #: lib/musica.py
 msgid "Otra pestaña"
@@ -1238,14 +1391,6 @@ msgstr "Sessione: {sesion}"
 #: system/sddm/dogos/Main.qml
 msgid "Teclado: {teclado}"
 msgstr "Tastiera: {teclado}"
-
-#: system/sddm/dogos/Main.qml
-msgid "Reiniciar"
-msgstr "Riavvia"
-
-#: system/sddm/dogos/Main.qml
-msgid "Apagar"
-msgstr "Spegni"
 
 #: home/bin/.local/bin/dogos-nivel
 msgid "Micro apagado"

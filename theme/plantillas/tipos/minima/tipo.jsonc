@@ -6,5 +6,5 @@
   "network": { "format-wifi": "", "format-ethernet": "" },
   "modules-left":   ["custom/menu", "hyprland/window"],
   "modules-center": ["hyprland/workspaces"],
-  "modules-right":  ["custom/musica", "privacy", "tray", "network", "custom/avisos", "clock", "clock#fecha", "custom/teclado", "battery"]
+  "modules-right":  ["custom/grabando", "custom/musica", "privacy", "tray", "network", "custom/avisos", "clock", "clock#fecha", "custom/teclado", "battery"]
 }

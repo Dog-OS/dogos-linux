@@ -5,5 +5,5 @@
   "custom/musica": { "format": "{text}" },
   "modules-left":   ["custom/menu", "hyprland/workspaces#apps"],
   "modules-center": ["hyprland/workspaces"],
-  "modules-right":  ["custom/musica", "privacy", "tray", "custom/avisos", "clock", "clock#fecha", "custom/clima", "network", "pulseaudio", "custom/teclado", "battery"]
+  "modules-right":  ["custom/grabando", "custom/musica", "privacy", "tray", "custom/avisos", "clock", "clock#fecha", "custom/clima", "network", "pulseaudio", "custom/teclado", "battery"]
 }

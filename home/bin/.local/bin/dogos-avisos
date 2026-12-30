@@ -85,10 +85,8 @@ def borrar(numeros):
 
 def barra():
     cuantas, mudo = len(pendientes()), callado()
-    print(json.dumps({
-        "text": str(cuantas) if cuantas else " ",  # sin texto, Waybar escondería la campana
-        "class": ["callada" if mudo else "avisos" if cuantas else "vacia"] + (["numero"] if cuantas else []),
-    }))
+    # El número va en el dibujo. Sin texto, Waybar escondería la campana
+    print(json.dumps({"text": " ", "class": ["callada" if mudo else "avisos" if cuantas else "vacia"] + ([f"n{cuantas}" if cuantas < 10 else "mas"] if cuantas else [])}))
 
 
 def panel():
