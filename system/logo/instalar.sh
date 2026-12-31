@@ -86,6 +86,10 @@ probar)
     echo "Al encender: Elegir núcleo > Arch Linux · prueba"
     ;;
 fijar)
+    if [[ ! -s $prueba ]] && fijado && cmp -s "$aqui/imagen.bmp" "$nuestro/imagen.bmp" && con_imagen "$nuestro/imagen.bmp" "$zen"; then
+        echo "Ya estaba fijado: linux-zen arranca con este logo. No hay nada más que hacer."
+        exit
+    fi
     [[ -s $prueba ]] || no "Primero hay que probarlo: sudo $0 probar. No he cambiado nada."
     de_version "$prueba" || no "El núcleo se ha actualizado desde la prueba. Repite probar. No he cambiado nada."
     animado "$prueba" || no "La prueba que hay es la antigua, sin animación. Repite probar. No he cambiado nada."
